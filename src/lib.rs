@@ -38,6 +38,8 @@ pub fn view_from_live_ptr(
 
 /// The top-level main application module.
 pub mod app;
+/// Internationalization (i18n) support (English and Simplified Chinese).
+pub mod i18n;
 /// Function for loading and saving persistent application/session state.
 pub mod persistence;
 /// The settings screen and settings-related content/widgets.

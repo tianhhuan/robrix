@@ -506,7 +506,7 @@ script_mod! {
     mod.widgets.SettingsSearchBar = RoomFilterInputBar {
         input +: {
             has_mic: false
-            text_input +: { empty_text: "Search settings…" }
+            text_input +: { empty_text: #(crate::i18n::tr("Search settings…", "搜索设置…")) }
         }
     }
 

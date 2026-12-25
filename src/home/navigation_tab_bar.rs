@@ -34,6 +34,7 @@
 use makepad_widgets::*;
 use serde::{Deserialize, Serialize};
 use crate::{
+    i18n::tr,
     login::login_screen::LoginAction,
     logout::logout_confirm_modal::LogoutAction,
     profile::{
@@ -143,14 +144,14 @@ script_mod! {
     }
 
     mod.widgets.HomeButton = mod.widgets.NavigationTabButton {
-        tooltip_text: "All Rooms"
+        tooltip_text: #(tr("All Rooms", "所有房间"))
         icon_box := mod.widgets.NavigationTabIcon {
             icon +: { draw_icon +: { svg: (ICON_HOME) } }
         }
     }
 
     mod.widgets.AddRoomButton = mod.widgets.NavigationTabButton {
-        tooltip_text: "Add/Join Room"
+        tooltip_text: #(tr("Add/Join Room", "添加/加入房间"))
         icon_box := mod.widgets.NavigationTabIcon {
             width: 27, height: 27
             icon +: { draw_icon +: { svg: (ICON_ADD) } }
@@ -161,7 +162,7 @@ script_mod! {
     // hover animation. Its toggling is independent of navigation selection,
     // so the parent never calls `set_selected` on it.
     mod.widgets.ToggleSpacesBarButton = mod.widgets.NavigationTabButton {
-        tooltip_text: "Toggle Spaces"
+        tooltip_text: #(tr("Toggle Spaces", "切换空间"))
         icon_box := mod.widgets.NavigationTabIcon {
             icon +: { draw_icon +: { svg: (ICON_SQUARES) } }
         }

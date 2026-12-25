@@ -2,7 +2,7 @@
 
 use makepad_widgets::*;
 use matrix_sdk::{RoomDisplayName, RoomState, ruma::{OwnedRoomId, owned_room_id, owned_server_name}};
-use crate::{app::AppStateAction, home::{invite_screen::LeaveRoomResultAction, rooms_list::RoomsListRef}, logout::logout_confirm_modal::LogoutAction, room::BasicRoomDetails, utils::RoomNameId};
+use crate::{app::AppStateAction, home::{invite_screen::LeaveRoomResultAction, rooms_list::RoomsListRef}, i18n::tr, logout::logout_confirm_modal::LogoutAction, room::BasicRoomDetails, utils::RoomNameId};
 
 /// Below this width, the Robrix room panel centers its text and button.
 const ROBRIX_ROOM_PANEL_CENTERING_WIDTH: f64 = 405.0;
@@ -122,7 +122,7 @@ script_mod! {
                 Label {
                     width: Fill, padding: 0
                     align: Align{x: 0.5}
-                    text: "Welcome to Robrix!"
+                    text: #(tr("Welcome to Robrix!", "欢迎使用 Robrix！"))
                     draw_text +: {
                         color: (COLOR_TEXT)
                         text_style: theme.font_bold { font_size: 28 }
@@ -160,7 +160,7 @@ script_mod! {
                     }
                     Label {
                         width: Fill, padding: 0
-                        text: "Check out our Matrix room"
+                        text: #(tr("Check out our Matrix room", "欢迎加入我们的 Matrix 房间"))
                         draw_text +: {
                             color: (COLOR_TEXT_ON_ACCENT)
                             text_style: theme.font_bold { font_size: 17 }
@@ -179,7 +179,10 @@ script_mod! {
 
                         robrix_room_description := Label {
                             width: Fill, padding: 0
-                            text: "Feel free to ask questions, share feedback, or catch up on the latest announcements."
+                            text: #(tr(
+                                "Feel free to ask questions, share feedback, or catch up on the latest announcements.",
+                                "欢迎随时提问、分享反馈或关注最新公告。",
+                            ))
                             draw_text +: {
                                 color: (COLOR_TEXT_ON_ACCENT_MUTED)
                                 text_style: theme.font_regular { font_size: 13, line_spacing: 1.35 }
@@ -203,7 +206,7 @@ script_mod! {
                                 color_down: (COLOR_ROBRIX_PURPLE)
                                 text_style: theme.font_bold { font_size: 11 }
                             }
-                            text: "Join the Robrix room"
+                            text: #(tr("Join the Robrix room", "加入 Robrix 房间"))
                         }
                     }
                 }
@@ -225,7 +228,7 @@ script_mod! {
 
                 Label {
                     width: Fill, padding: 0
-                    text: "Here are some tips to get started"
+                    text: #(tr("Here are some tips to get started", "快速上手小贴士"))
                     draw_text +: {
                         color: (COLOR_TEXT)
                         text_style: theme.font_bold { font_size: 16 }
@@ -244,14 +247,20 @@ script_mod! {
                                     draw_bg.color: (COLOR_BG_LAVENDER)
                                     icon +: { draw_icon +: { svg: (ICON_SQUARES), color: (COLOR_TEXT_PURPLE) } }
                                 }
-                                title +: { text: "Arrange your workspace" }
+                                title +: { text: #(tr("Arrange your workspace", "自由布局工作区")) }
                             }
-                            body_view +: { body +: { text: "Open rooms from the rooms list on the left, then drag & drop tabs to rearrange them into multiple panes, side by side!" } }
+                            body_view +: { body +: { text: #(tr(
+                                "Open rooms from the rooms list on the left, then drag & drop tabs to rearrange them into multiple panes, side by side!",
+                                "从左侧房间列表打开房间，拖动标签页即可将它们并排拆分为多个分栏！",
+                            )) } }
                         }
                         hint +: {
                             draw_bg.color: (COLOR_WELCOME_TIP_HINT_BG_WORKSPACE)
                             hint_label +: {
-                                text: "There's no limits on dockable tabs, so go wild!"
+                                text: #(tr(
+                                    "There's no limits on dockable tabs, so go wild!",
+                                    "可停靠的标签页数量不限，随心排列吧！",
+                                ))
                                 draw_text.color: (COLOR_WELCOME_TIP_HINT_TEXT_WORKSPACE)
                             }
                         }
@@ -264,14 +273,20 @@ script_mod! {
                                     draw_bg.color: (COLOR_WELCOME_TIP_BADGE_BG_SETTINGS)
                                     icon +: { draw_icon +: { svg: (ICON_SETTINGS), color: (COLOR_ACTIVE_PRIMARY) } }
                                 }
-                                title +: { text: "Explore more options" }
+                                title +: { text: #(tr("Explore more options", "探索更多选项")) }
                             }
-                            body_view +: { body +: { text: "Tap/click your profile icon to open all app and user settings." } }
+                            body_view +: { body +: { text: #(tr(
+                                "Tap/click your profile icon to open all app and user settings.",
+                                "点击你的头像图标即可打开所有应用与用户设置。",
+                            )) } }
                         }
                         hint +: {
                             draw_bg.color: (COLOR_WELCOME_TIP_HINT_BG_SETTINGS)
                             hint_label +: {
-                                text: "Try zooming the UI! It's super fast and fine-tuned; keyboard shortcuts work too."
+                                text: #(tr(
+                                    "Try zooming the UI! It's super fast and fine-tuned; keyboard shortcuts work too.",
+                                    "试试缩放界面！渲染流畅精细，也支持快捷键操作。",
+                                ))
                                 draw_text.color: (COLOR_WELCOME_TIP_HINT_TEXT_SETTINGS)
                             }
                         }
@@ -284,14 +299,20 @@ script_mod! {
                                     draw_bg.color: (COLOR_WELCOME_TIP_BADGE_BG_NAVIGATION)
                                     icon +: { draw_icon +: { svg: (ICON_JUMP), color: (COLOR_WELCOME_TIP_ICON_NAVIGATION) } }
                                 }
-                                title +: { text: "Use mouse buttons" }
+                                title +: { text: #(tr("Use mouse buttons", "使用鼠标按键")) }
                             }
-                            body_view +: { body +: { text: "Just like a browser: navigate backwards and forwards through your history of visited rooms, or middle-click to close a tab." } }
+                            body_view +: { body +: { text: #(tr(
+                                "Just like a browser: navigate backwards and forwards through your history of visited rooms, or middle-click to close a tab.",
+                                "就像浏览器一样：前进/后退切换浏览过的房间历史，中键点击可关闭标签页。",
+                            )) } }
                         }
                         hint +: {
                             draw_bg.color: (COLOR_WELCOME_TIP_HINT_BG_NAVIGATION)
                             hint_label +: {
-                                text: "Full keyboard navigation and custom shortcuts are coming soon!"
+                                text: #(tr(
+                                    "Full keyboard navigation and custom shortcuts are coming soon!",
+                                    "完整键盘导航与自定义快捷键即将推出！",
+                                ))
                                 draw_text.color: (COLOR_WELCOME_TIP_HINT_TEXT_NAVIGATION)
                             }
                         }
@@ -308,7 +329,10 @@ script_mod! {
                 Label {
                     width: Fill, padding: 0
                     align: Align{x: 0.5}
-                    text: "Robrix is still being actively developed. You might need another client to do certain administrative actions for now."
+                    text: #(tr(
+                        "Robrix is still being actively developed. You might need another client to do certain administrative actions for now.",
+                        "Robrix 仍在积极开发中，目前某些管理操作可能需要使用其他客户端完成。",
+                    ))
                     draw_text +: {
                         color: (COLOR_WELCOME_FOOTER_TEXT)
                         text_style: theme.font_regular { font_size: 12, line_spacing: 1.35 }
@@ -390,7 +414,11 @@ impl WelcomeScreen {
     /// If the Robrix room is joined already, show "Go to" instead of "Join".
     fn set_robrix_room_joined(&mut self, cx: &mut Cx, is_joined: bool) {
         self.is_robrix_room_joined = Some(is_joined);
-        let button_text = if is_joined { "Go to the Robrix room" } else { "Join the Robrix room" };
+        let button_text = if is_joined {
+            tr("Go to the Robrix room", "前往 Robrix 房间")
+        } else {
+            tr("Join the Robrix room", "加入 Robrix 房间")
+        };
         self.view.button(cx, ids!(join_robrix_room_button)).set_text(cx, button_text);
     }
 

@@ -136,10 +136,14 @@ impl EditedIndicatorRef {
 }
 
 /// Formats the time of a message's edit (or of the original message),
-/// e.g., "Tue Dec 15, 2026, 03:04:12 PM".
+/// e.g., "Tue Dec 15, 2026, 03:04:12 PM" or "2026年12月15日 15:04:12".
 pub fn format_edit_time(time: &DateTime<Local>) -> String {
-    // TODO: use pure_rust_locales crate to format the time based on the chosen Locale.
-    time.format("%a %b %-d, %Y, %r").to_string()
+    let fmt = if crate::i18n::is_zh() {
+        "%Y年%-m月%-d日 %H:%M:%S"
+    } else {
+        "%a %b %-d, %Y, %r"
+    };
+    time.format(fmt).to_string()
 }
 
 

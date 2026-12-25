@@ -4,7 +4,7 @@
 use chrono::{DateTime, Local};
 use makepad_widgets::*;
 
-use crate::utils;
+use crate::{i18n, utils};
 
 
 script_mod! {
@@ -58,11 +58,15 @@ impl Widget for Timestamp {
             _ => false,
         };
         if should_hover_in {
-            // TODO: use pure_rust_locales crate to format the time based on the chosen Locale.
-            let locale_extended_fmt_en_us= "%a %b %-d, %Y, %r";
-            let start = self.dt.format(locale_extended_fmt_en_us);
+            let fmt = if i18n::is_zh() {
+                "%Y年%-m月%-d日 %H:%M:%S"
+            } else {
+                "%a %b %-d, %Y, %r"
+            };
+            let start = self.dt.format(fmt);
             let text = match self.end {
-                Some(end) => format!("{start}\nto {}", end.format(locale_extended_fmt_en_us)),
+                Some(end) if i18n::is_zh() => format!("{start}\n至 {}", end.format(fmt)),
+                Some(end) => format!("{start}\nto {}", end.format(fmt)),
                 None => start.to_string(),
             };
             cx.widget_action(
@@ -86,11 +90,14 @@ impl Widget for Timestamp {
 
 impl Timestamp {
     pub fn set_date_time(&mut self, cx: &mut Cx, dt: DateTime<Local>) {
-        // TODO: use pure_rust_locales crate to format the time based on the chosen Locale.
-        let locale_fmt_en_us = "%-I:%M%P";
+        let fmt = if i18n::is_zh() {
+            "%H:%M"
+        } else {
+            "%-I:%M%P"
+        };
         self.label(cx, ids!(ts_label)).set_text(
             cx,
-            &dt.format(locale_fmt_en_us).to_string()
+            &dt.format(fmt).to_string()
         );
         self.dt = dt;
         self.end = None;

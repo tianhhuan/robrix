@@ -1161,12 +1161,15 @@ pub fn relative_format(millis: MilliSecondsSinceUnixEpoch) -> Option<Cow<'static
 
 /// Formats the given `datetime` relative to the given `now`; see [`relative_format()`].
 pub fn relative_format_at(datetime: DateTime<Local>, now: DateTime<Local>) -> Cow<'static, str> {
+    let is_zh = crate::i18n::is_zh();
     let duration = now - datetime;
     if duration < Duration::seconds(60) {
-        "Just now".into()
+        if is_zh { "刚刚".into() } else { "Just now".into() }
     } else if duration < Duration::minutes(60) {
         let mins = duration.num_minutes();
-        if mins == 1 {
+        if is_zh {
+            format!("{mins} 分钟前").into()
+        } else if mins == 1 {
             "1 min ago".into()
         } else {
             format!("{mins} mins ago").into()
@@ -1175,9 +1178,23 @@ pub fn relative_format_at(datetime: DateTime<Local>, now: DateTime<Local>) -> Co
         // We count calendar days, since a day isn't always 24 hours long (e.g., upon a DST change).
         match (now.date_naive() - datetime.date_naive()).num_days() {
             0 => datetime.format("%H:%M").to_string().into(),
-            1 => "Yesterday".into(),
+            1 => if is_zh { "昨天".into() } else { "Yesterday".into() },
             // A week ago is shown as a date, else it'd have the same day name as today.
-            2..=6 => datetime.format("%A").to_string().into(),
+            2..=6 => {
+                if is_zh {
+                    match datetime.format("%u").to_string().as_str() {
+                        "1" => "周一".into(),
+                        "2" => "周二".into(),
+                        "3" => "周三".into(),
+                        "4" => "周四".into(),
+                        "5" => "周五".into(),
+                        "6" => "周六".into(),
+                        _ => "周日".into(),
+                    }
+                } else {
+                    datetime.format("%A").to_string().into()
+                }
+            }
             _ => datetime.format("%F").to_string().into(),
         }
     }
@@ -1196,18 +1213,23 @@ pub fn relative_format_at(datetime: DateTime<Local>, now: DateTime<Local>) -> Co
 pub fn time_ago(millis: MilliSecondsSinceUnixEpoch) -> Option<Cow<'static, str>> {
     let datetime = unix_time_millis_to_datetime(millis)?;
     let duration = Local::now() - datetime;
+    let is_zh = crate::i18n::is_zh();
     if duration < Duration::hours(1) {
         // Same as the rooms-list format for recent times ("Now", "X mins ago").
         relative_format(millis)
     } else if duration < Duration::hours(24) {
         let hours = duration.num_hours();
-        if hours == 1 {
+        if is_zh {
+            Some(format!("{hours} 小时前").into())
+        } else if hours == 1 {
             Some("1 hour ago".into())
         } else {
             Some(format!("{hours} hours ago").into())
         }
     } else if duration < Duration::hours(48) {
-        Some("yesterday".into())
+        Some(if is_zh { "昨天".into() } else { "yesterday".into() })
+    } else if is_zh {
+        Some(format!("{} 天前", duration.num_days()).into())
     } else {
         Some(format!("{} days ago", duration.num_days()).into())
     }

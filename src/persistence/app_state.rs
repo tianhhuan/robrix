@@ -4,7 +4,7 @@ use makepad_widgets::*;
 use serde::{self, Deserialize, Serialize, de::DeserializeOwned};
 use matrix_sdk::ruma::{OwnedUserId, UserId, events::media_preview_config::MediaPreviewConfigEventContent};
 use crate::{
-    app::AppState, app_data_dir, notifications::NotificationPrefs, persistence::persistent_state_dir,
+    app::AppState, app_data_dir, i18n::Language, notifications::NotificationPrefs, persistence::persistent_state_dir,
     settings::app_preferences::{AppPreferences, Appearance},
 };
 
@@ -13,6 +13,8 @@ const LATEST_APP_STATE_FILE_NAME: &str = "latest_app_state.json";
 const WINDOW_GEOM_STATE_FILE_NAME: &str = "window_geom_state.json";
 
 const APPEARANCE_FILE_NAME: &str = "appearance.json";
+
+const LANGUAGE_FILE_NAME: &str = "language.json";
 
 const SIMPLER_TEXT_RENDERING_FILE_NAME: &str = "simpler_text_rendering.json";
 
@@ -116,6 +118,16 @@ pub fn load_appearance() -> Appearance {
 /// Saves the given [`Appearance`] to persistent storage.
 pub fn save_appearance(appearance: Appearance) -> anyhow::Result<()> {
     save_device_setting(APPEARANCE_FILE_NAME, appearance)
+}
+
+/// Loads the saved [`Language`], or the default ([`Language::Auto`]) if there isn't a valid one.
+pub fn load_language() -> Language {
+    load_device_setting(LANGUAGE_FILE_NAME)
+}
+
+/// Saves the given [`Language`] to persistent storage.
+pub fn save_language(language: Language) -> anyhow::Result<()> {
+    save_device_setting(LANGUAGE_FILE_NAME, language)
 }
 
 /// Loads whether text uses simpler rendering on this device, which is off by default.

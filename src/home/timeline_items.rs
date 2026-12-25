@@ -436,12 +436,29 @@ pub(super) fn divider_span_end(timeline: TimelineInfo, groups: &StateEventGroups
 /// like "Fri Sep 25 – Mon Sep 28, 2026".
 pub(super) fn date_divider_text(millis: MilliSecondsSinceUnixEpoch, span_end: Option<MilliSecondsSinceUnixEpoch>) -> String {
     let Some(start) = unix_time_millis_to_datetime(millis) else { return format!("{millis:?}") };
+    let is_zh = crate::i18n::is_zh();
     match end_if_later_day(start, span_end.and_then(unix_time_millis_to_datetime)) {
         Some(end) if end.year() == start.year() => {
-            format!("{} – {}", start.format("%a %b %-d"), end.format("%a %b %-d, %Y"))
+            if is_zh {
+                format!("{} – {}", start.format("%-m月%-d日"), end.format("%Y年%-m月%-d日"))
+            } else {
+                format!("{} – {}", start.format("%a %b %-d"), end.format("%a %b %-d, %Y"))
+            }
         }
-        Some(end) => format!("{} – {}", start.format("%a %b %-d, %Y"), end.format("%a %b %-d, %Y")),
-        None => start.format("%a %b %-d, %Y").to_string(),
+        Some(end) => {
+            if is_zh {
+                format!("{} – {}", start.format("%Y年%-m月%-d日"), end.format("%Y年%-m月%-d日"))
+            } else {
+                format!("{} – {}", start.format("%a %b %-d, %Y"), end.format("%a %b %-d, %Y"))
+            }
+        }
+        None => {
+            if is_zh {
+                start.format("%Y年%-m月%-d日").to_string()
+            } else {
+                start.format("%a %b %-d, %Y").to_string()
+            }
+        }
     }
 }
 

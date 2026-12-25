@@ -13,6 +13,7 @@ use matrix_sdk::ruma::events::tag::TagName;
 
 use crate::{
     home::rooms_list::SIDE_PADDING,
+    i18n::{self, tr},
     room::room_display_filter::FilterableRoom,
     settings::app_preferences::{AppPreferencesAction, AppPreferencesGlobal},
     shared::styles::apply_lavender_button_style,
@@ -187,6 +188,21 @@ impl BubbleSelection {
         let others = BubbleSelection { included: self.included - filter, excluded: self.excluded - filter };
         BubbleSelection { included: others.included | filter, ..others }.is_contradictory(show_invites_in_unread_filters)
             || BubbleSelection { excluded: others.excluded | filter, ..others }.is_contradictory(show_invites_in_unread_filters)
+    }
+}
+
+/// Returns the localized label for the given room filter bubble.
+fn bubble_label(filter: BubbleFilters) -> &'static str {
+    match filter {
+        BubbleFilters::Unreads => tr("Unreads", "未读"),
+        BubbleFilters::Mentions => tr("Mentions", "提及"),
+        BubbleFilters::People => tr("People", "私聊"),
+        BubbleFilters::Rooms => tr("Rooms", "群组"),
+        BubbleFilters::ModAdmin => tr("Mod/Admin", "管理"),
+        BubbleFilters::Favorites => tr("Favorites", "收藏"),
+        BubbleFilters::Invites => tr("Invites", "邀请"),
+        BubbleFilters::LowPriority => tr("Low Priority", "低优先级"),
+        _ => "",
     }
 }
 
@@ -405,7 +421,7 @@ impl Widget for RoomFilterBubbles {
             Some(shown) => (shown, (shown.included ^ selection.included) | (shown.excluded ^ selection.excluded)),
             None => (BubbleSelection::default(), BubbleFilters::all()),
         };
-        for (id, filter, text) in BUBBLES {
+        for (id, filter, _text) in BUBBLES {
             if !restyled.contains(filter) {
                 continue;
             }
@@ -426,10 +442,15 @@ impl Widget for RoomFilterBubbles {
                         color_down: mod.widgets.COLOR_TEXT_ON_ACCENT,
                     }
                 });
-                bubble.set_text(cx, &format!("Not {text}"));
+                let label = bubble_label(filter);
+                if i18n::is_zh() {
+                    bubble.set_text(cx, &format!("排除{label}"));
+                } else {
+                    bubble.set_text(cx, &format!("Not {label}"));
+                }
             } else {
                 apply_lavender_button_style(cx, &mut bubble, selection.included.contains(filter));
-                bubble.set_text(cx, text);
+                bubble.set_text(cx, bubble_label(filter));
             }
         }
         // The active bubbles go at the start of the row, so that's where we scroll to.

@@ -13,6 +13,7 @@ use tokio::sync::watch;
 use crate::{
     app::{AppState, AppStateAction},
     avatar_cache,
+    i18n::{self, tr},
     home::navigation_tab_bar::{NavigationBarAction, SelectedTab},
     profile::user_profile_cache,
     room_preview_cache,
@@ -51,7 +52,7 @@ script_mod! {
             flow: Flow.Right { wrap: true },
             max_lines: 3,
             text_overflow: Ellipsis,
-            text: "All Rooms"
+            text: #(tr("All Rooms", "所有房间"))
             draw_text +: {
                 color: (COLOR_TEXT_TITLE)
                 text_style: TITLE_TEXT {}
@@ -139,7 +140,10 @@ impl Widget for RoomsListHeader {
                         }
                         if matches!(new_state, State::Offline) {
                             enqueue_popup_notification(
-                                "Cannot reach the Matrix homeserver. Please check your connection.",
+                                tr(
+                                    "Cannot reach the Matrix homeserver. Please check your connection.",
+                                    "无法连接到 Matrix 主服务器，请检查网络连接。",
+                                ),
                                 PopupKind::Error,
                                 Some(4.0),
                             );
@@ -176,7 +180,7 @@ impl Widget for RoomsListHeader {
                             self.displayed_space = Some(space_name_id.room_id().clone());
                         }
                         _ => {
-                            header_title.set_text(cx, "All Rooms");
+                            header_title.set_text(cx, tr("All Rooms", "所有房间"));
                             self.displayed_space = None;
                         }
                     }
@@ -244,13 +248,14 @@ impl RoomsListHeader {
     fn show_sync_status_tooltip(&mut self, cx: &mut Cx, scope: &mut Scope, only_if_shown: bool) {
         let sync_status = get_sync_status(cx);
         let (status_text, bg_color) = match sync_status {
-            SyncStatus::Syncing => ("Syncing...", self.tooltip_bg_color_syncing),
-            SyncStatus::Offline => ("Offline", self.tooltip_bg_color_offline),
-            SyncStatus::Synced => ("Fully synced", self.tooltip_bg_color_synced),
+            SyncStatus::Syncing => (tr("Syncing...", "正在同步…"), self.tooltip_bg_color_syncing),
+            SyncStatus::Offline => (tr("Offline", "离线"), self.tooltip_bg_color_offline),
+            SyncStatus::Synced => (tr("Fully synced", "已完全同步"), self.tooltip_bg_color_synced),
         };
         // Until we get a sync response, show when we last synced before Robrix was closed.
         let last_synced_at = get_last_synced_at(cx).or_else(|| scope.data.get::<AppState>()?.last_synced_at);
         let text = match last_synced_at.and_then(time_ago) {
+            Some(age) if i18n::is_zh() => format!("{status_text}\n上次同步：{age}"),
             Some(age) => format!("{status_text}\nLast sync: {}", age.to_ascii_lowercase()),
             None => status_text.to_string(),
         };

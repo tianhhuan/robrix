@@ -3,7 +3,7 @@
 
 use makepad_widgets::*;
 
-use crate::utils::MatchQuality;
+use crate::{i18n::tr, utils::MatchQuality};
 
 /// The scheme and path that start every link to the settings screen, like `robrix://settings/appearance/theme`.
 const SETTINGS_LINK_PREFIX: &str = "robrix://settings";
@@ -53,16 +53,16 @@ impl SettingsCategory {
     /// The category's name, as shown above its settings and in the sidebar.
     pub fn title(self) -> &'static str {
         match self {
-            Self::Account => "Account",
-            Self::Appearance => "Appearance",
-            Self::Messaging => "Messaging",
-            Self::Media => "Media",
-            Self::Notifications => "Notifications",
-            Self::Privacy => "Privacy",
-            Self::Rooms => "Rooms",
-            Self::Encryption => "Encryption",
-            Self::Wallet => "TSP Wallet",
-            Self::About => "About",
+            Self::Account => tr("Account", "账户"),
+            Self::Appearance => tr("Appearance", "外观"),
+            Self::Messaging => tr("Messaging", "消息"),
+            Self::Media => tr("Media", "媒体"),
+            Self::Notifications => tr("Notifications", "通知"),
+            Self::Privacy => tr("Privacy", "隐私"),
+            Self::Rooms => tr("Rooms", "房间"),
+            Self::Encryption => tr("Encryption", "加密"),
+            Self::Wallet => tr("TSP Wallet", "TSP 钱包"),
+            Self::About => tr("About", "关于"),
         }
     }
 
@@ -87,19 +87,19 @@ impl SettingsCategory {
         Self::available().find(|category| category.path().eq_ignore_ascii_case(path))
     }
 
-    /// Other words that people might search for to find this category.
+    /// Other words that people might search for to find this setting.
     fn keywords(self) -> &'static str {
         match self {
-            Self::Account => "profile user me",
-            Self::Appearance => "display look theme layout",
-            Self::Messaging => "messages chat",
-            Self::Media => "images pictures photos",
-            Self::Notifications => "alerts",
-            Self::Privacy => "",
-            Self::Rooms => "",
-            Self::Encryption => "security e2ee keys",
-            Self::Wallet => "tsp",
-            Self::About => "version help support",
+            Self::Account => "profile user me 账户 个人资料 用户",
+            Self::Appearance => "display look theme layout language 外观 显示 主题 语言 布局",
+            Self::Messaging => "messages chat 消息 聊天",
+            Self::Media => "images pictures photos 媒体 图片 照片",
+            Self::Notifications => "alerts 通知 提醒",
+            Self::Privacy => "隐私",
+            Self::Rooms => "房间",
+            Self::Encryption => "security e2ee keys 加密 安全 密钥",
+            Self::Wallet => "tsp 钱包",
+            Self::About => "version help support 关于 版本 帮助 支持",
         }
     }
 
@@ -199,7 +199,8 @@ define_settings! {
     LogOut => Account, account_actions_setting, "log-out", "Log out", "Account management", "logout sign out signout exit leave";
     DeleteAccount => Account, account_actions_setting, "delete-account", "Delete account", "Account management", "remove close deactivate erase homeserver";
 
-    Theme => Appearance, theme_setting, "theme", "Theme", "Display", "appearance dark mode light mode night color colour system";
+    Theme => Appearance, theme_setting, "theme", "Theme", "Display", "appearance dark mode light mode night color colour system 主题 外观 深色 浅色";
+    Language => Appearance, language_setting, "language", "Language", "Display", "language locale i18n chinese english translation 语言 中文 英文 简体 国际化";
     ViewMode => Appearance, view_mode_setting, "view-mode", "View mode", "Display", "force desktop mobile wide narrow layout tablet phone";
     UiZoom => Appearance, ui_zoom_setting, "zoom", "UI zoom", "Display", "scale size bigger smaller larger font text size magnify";
     SimplerTextRendering => Appearance, text_rendering_setting, "text-rendering", "Simpler text rendering", "Display", "font text blurry sharp faster performance older devices";

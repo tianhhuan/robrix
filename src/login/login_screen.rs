@@ -7,6 +7,7 @@ use std::{net::{Ipv4Addr, Ipv6Addr}, ops::Not};
 use makepad_widgets::*;
 use robius_theme::Theme;
 use crate::{
+    i18n::{self, tr},
     settings::{about_settings::{PRIVACY_POLICY_URL, TERMS_OF_USE_URL}, app_preferences::{Appearance, set_appearance}, system_theme},
     shared::password_input::PasswordTextInputWidgetExt,
     sliding_sync::{homeserver_of_user_id, submit_async_request, username_to_full_user_id, BrowserLoginKind, LoginByPassword, LoginMethods, LoginRequest, MatrixRequest},
@@ -84,11 +85,14 @@ script_mod! {
 
     // used for both SSO and Oauth since there's no real difference to the user
     mod.widgets.BrowserLoginButton = mod.widgets.LoginButton {
-        text: "Login with your browser…"
+        text: #(tr("Login with your browser…", "通过浏览器登录…"))
     }
 
     mod.widgets.BrowserLoginHint = mod.widgets.LoginHint {
-        text: "Robrix will open your homeserver's\nsingle sign-on (SSO) page."
+        text: #(tr(
+            "Robrix will open your homeserver's\nsingle sign-on (SSO) page.",
+            "Robrix 将打开你的主服务器的\n单点登录（SSO）页面。",
+        ))
     }
 
     mod.widgets.LoginScreen = set_type_default() do #(LoginScreen::register_widget(vm)) {
@@ -150,7 +154,7 @@ script_mod! {
                             color: (COLOR_TEXT)
                             text_style: TITLE_TEXT {font_size: 16.0}
                         }
-                        text: "Login to Robrix"
+                        text: #(tr("Login to Robrix", "登录 Robrix"))
                     }
 
                     View {
@@ -189,7 +193,7 @@ script_mod! {
                             }
                         }
 
-                        mod.widgets.LoginDivider { divider_label.text: "Homeserver" }
+                        mod.widgets.LoginDivider { divider_label.text: #(tr("Homeserver", "主服务器")) }
                     }
 
                     // THis is shown while waiting for the homeserver to respond.
@@ -207,13 +211,13 @@ script_mod! {
 
                         query_status_label := mod.widgets.LoginHint {
                             width: Fit
-                            text: "Querying homeserver login options..."
+                            text: #(tr("Querying homeserver login options...", "正在查询主服务器登录方式…"))
                         }
                     }
 
                     retry_button := mod.widgets.LoginButton {
                         visible: false
-                        text: "Try again"
+                        text: #(tr("Try again", "重试"))
                     }
 
                     password_view := View {
@@ -226,7 +230,7 @@ script_mod! {
                             width: Fill {max: 275}, height: Fit
                             flow: Flow.Right { wrap: false },
                             padding: 10,
-                            empty_text: "User ID"
+                            empty_text: #(tr("User ID", "用户 ID"))
                             autocapitalize: None,
                             autocorrect: Disabled,
                             content_type: Username,
@@ -237,7 +241,7 @@ script_mod! {
                         }
 
                         login_button := mod.widgets.LoginButton {
-                            text: "Login"
+                            text: #(tr("Login", "登录"))
                             enabled: false
                             draw_bg +: {
                                 color: (COLOR_BG_DISABLED)
@@ -255,7 +259,7 @@ script_mod! {
                         spacing: 15.0
                         align: Align{x: 0.5, y: 0.5}
 
-                        oauth_divider := mod.widgets.LoginDivider { divider_label.text: "or" }
+                        oauth_divider := mod.widgets.LoginDivider { divider_label.text: #(tr("or", "或")) }
 
                         oauth_button := mod.widgets.BrowserLoginButton {}
 
@@ -268,10 +272,10 @@ script_mod! {
                             spacing: 15.0
                             align: Align{x: 0.5, y: 0.5}
 
-                            mod.widgets.LoginDivider { divider_label.text: "Don't have an account?" }
+                            mod.widgets.LoginDivider { divider_label.text: #(tr("Don't have an account?", "还没有账号？")) }
 
                             create_account_button := mod.widgets.LoginButton {
-                                text: "Create an account"
+                                text: #(tr("Create an account", "创建账号"))
                             }
                         }
                     }
@@ -283,7 +287,7 @@ script_mod! {
                         spacing: 15.0
                         align: Align{x: 0.5, y: 0.5}
 
-                        sso_divider := mod.widgets.LoginDivider { divider_label.text: "or" }
+                        sso_divider := mod.widgets.LoginDivider { divider_label.text: #(tr("or", "或")) }
 
                         sso_button := mod.widgets.BrowserLoginButton {}
 
@@ -297,14 +301,14 @@ script_mod! {
                         spacing: 15.0
                         align: Align{x: 0.5, y: 0.5}
 
-                        mod.widgets.LoginDivider { divider_label.text: "Don't have an account?" }
+                        mod.widgets.LoginDivider { divider_label.text: #(tr("Don't have an account?", "还没有账号？")) }
 
                         signup_button := RobrixIconButton {
                             width: Fit, height: Fit
                             padding: Inset{left: 15, right: 15, top: 10, bottom: 10}
                             margin: Inset{bottom: 5}
                             align: Align{x: 0.5, y: 0.5}
-                            text: "Sign up here"
+                            text: #(tr("Sign up here", "在此注册"))
                         }
                     }
 
@@ -316,15 +320,15 @@ script_mod! {
                         align: Align{x: 0.5}
                         margin: Inset{top: 10}
 
-                        mod.widgets.LoginHint { text: "By continuing, you agree to Robrix's" }
+                        mod.widgets.LoginHint { text: #(tr("By continuing, you agree to Robrix's", "继续即表示你同意 Robrix 的")) }
                         View {
                             width: Fit, height: Fit
                             flow: Right
                             spacing: 4
 
-                            terms_of_use_link := mod.widgets.LoginLink { text: "Terms of Use" }
-                            mod.widgets.LoginHint { width: Fit, text: "and" }
-                            privacy_policy_link := mod.widgets.LoginLink { text: "Privacy Policy" }
+                            terms_of_use_link := mod.widgets.LoginLink { text: #(tr("Terms of Use", "使用条款")) }
+                            mod.widgets.LoginHint { width: Fit, text: #(tr("and", "和")) }
+                            privacy_policy_link := mod.widgets.LoginLink { text: #(tr("Privacy Policy", "隐私政策")) }
                         }
                     }
                 }
@@ -500,9 +504,9 @@ impl MatchEvent for LoginScreen {
             None
         };
         if let Some(kind) = browser_login_kind && !self.is_login_pending {
-            login_status_modal_content.set_title(cx, "Logging in...");
-            login_status_modal_content.set_status(cx, "Connecting to the homeserver...");
-            login_status_modal_content.button_ref(cx).set_text(cx, "Cancel");
+            login_status_modal_content.set_title(cx, tr("Logging in...", "正在登录…"));
+            login_status_modal_content.set_status(cx, tr("Connecting to the homeserver...", "正在连接到主服务器…"));
+            login_status_modal_content.button_ref(cx).set_text(cx, tr("Cancel", "取消"));
             login_status_modal.open(cx);
             submit_async_request(MatrixRequest::LoginViaBrowser {
                 homeserver: self.homeserver_to_use(cx),
@@ -520,17 +524,17 @@ impl MatchEvent for LoginScreen {
             let password = password_input.text();
             let homeserver = homeserver_input.text();
             if user_id.is_empty() {
-                login_status_modal_content.set_title(cx, "Missing User ID");
-                login_status_modal_content.set_status(cx, "Please enter a valid User ID.");
-                login_status_modal_content.button_ref(cx).set_text(cx, "Okay");
+                login_status_modal_content.set_title(cx, tr("Missing User ID", "缺少用户 ID"));
+                login_status_modal_content.set_status(cx, tr("Please enter a valid User ID.", "请输入有效的用户 ID。"));
+                login_status_modal_content.button_ref(cx).set_text(cx, tr("Okay", "确定"));
             } else if password.is_empty() {
-                login_status_modal_content.set_title(cx, "Missing Password");
-                login_status_modal_content.set_status(cx, "Please enter a valid password.");
-                login_status_modal_content.button_ref(cx).set_text(cx, "Okay");
+                login_status_modal_content.set_title(cx, tr("Missing Password", "缺少密码"));
+                login_status_modal_content.set_status(cx, tr("Please enter a valid password.", "请输入有效的密码。"));
+                login_status_modal_content.button_ref(cx).set_text(cx, tr("Okay", "确定"));
             } else {
-                login_status_modal_content.set_title(cx, "Logging in...");
-                login_status_modal_content.set_status(cx, "Waiting for a login response...");
-                login_status_modal_content.button_ref(cx).set_text(cx, "Cancel");
+                login_status_modal_content.set_title(cx, tr("Logging in...", "正在登录…"));
+                login_status_modal_content.set_status(cx, tr("Waiting for a login response...", "正在等待登录响应…"));
+                login_status_modal_content.button_ref(cx).set_text(cx, tr("Cancel", "取消"));
                 submit_async_request(MatrixRequest::Login(LoginRequest::LoginByPassword(LoginByPassword {
                     user_id,
                     password,
@@ -557,13 +561,15 @@ impl MatchEvent for LoginScreen {
                     homeserver_input.set_text(cx, homeserver.as_deref().unwrap_or_default());
                     self.enable_login_button(cx);
                     self.query_login_methods(cx);
-                    login_status_modal_content.set_title(cx, "Logging in via CLI...");
-                    login_status_modal_content.set_status(
-                        cx,
-                        &format!("Auto-logging in as user {user_id}...")
-                    );
+                    login_status_modal_content.set_title(cx, tr("Logging in via CLI...", "正在通过 CLI 登录…"));
+                    let cli_status = if i18n::is_zh() {
+                        format!("正在自动登录用户 {user_id}…")
+                    } else {
+                        format!("Auto-logging in as user {user_id}...")
+                    };
+                    login_status_modal_content.set_status(cx, &cli_status);
                     let login_status_modal_button = login_status_modal_content.button_ref(cx);
-                    login_status_modal_button.set_text(cx, "Cancel");
+                    login_status_modal_button.set_text(cx, tr("Cancel", "取消"));
                     login_status_modal_button.set_enabled(cx, false); // Login cancel not yet supported
                     login_status_modal.open(cx);
                 }
@@ -571,7 +577,7 @@ impl MatchEvent for LoginScreen {
                     login_status_modal_content.set_title(cx, title);
                     login_status_modal_content.set_status(cx, status);
                     let login_status_modal_button = login_status_modal_content.button_ref(cx);
-                    login_status_modal_button.set_text(cx, "Cancel");
+                    login_status_modal_button.set_text(cx, tr("Cancel", "取消"));
                     login_status_modal_button.set_enabled(cx, true);
                     login_status_modal.open(cx);
                     self.redraw(cx);
@@ -592,10 +598,10 @@ impl MatchEvent for LoginScreen {
                     login_status_modal.close(cx);
                 }
                 Some(LoginAction::LoginFailure(error)) => {
-                    login_status_modal_content.set_title(cx, "Login Failed.");
+                    login_status_modal_content.set_title(cx, tr("Login Failed.", "登录失败。"));
                     login_status_modal_content.set_status(cx, error);
                     let login_status_modal_button = login_status_modal_content.button_ref(cx);
-                    login_status_modal_button.set_text(cx, "Okay");
+                    login_status_modal_button.set_text(cx, tr("Okay", "确定"));
                     login_status_modal_button.set_enabled(cx, true);
                     login_status_modal.open(cx);
                     self.set_login_pending(cx, false);
@@ -729,7 +735,7 @@ impl LoginScreen {
     fn show_login_methods(&mut self, cx: &mut Cx, state: LoginMethodsState) {
         let status = match state {
             LoginMethodsState::NotQueried => None,
-            LoginMethodsState::Querying => Some("Querying homeserver login options..."),
+            LoginMethodsState::Querying => Some(tr("Querying homeserver login options...", "正在查询主服务器登录方式…")),
             LoginMethodsState::Known(Ok(methods)) if methods.has_oauth || methods.has_password || methods.has_sso => {
                 self.shown_methods = methods.clone();
                 // Say so when the homeserver leaves the user no choice of how to log in.

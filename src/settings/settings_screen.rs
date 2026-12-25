@@ -15,6 +15,7 @@ use makepad_widgets::{
 
 use crate::{
     app::AppState,
+    i18n::{self, tr},
     home::{
         navigation_tab_bar::{NavigationBarAction, get_own_profile},
         rooms_sidebar_toggle::{ANIMATION_DURATION_SECS, SPRING_DECAY_RATE},
@@ -93,7 +94,7 @@ script_mod! {
                         visible: true
                         draw_icon.svg: (ICON_SIDEBAR_HIDE)
                     }
-                    title +: { text: "All Settings" }
+                    title +: { text: #(tr("All Settings", "所有设置")) }
                 }
             }
 
@@ -123,44 +124,44 @@ script_mod! {
 
                             account_category := SettingsCategoryView {
                                 margin: 0
-                                category_title := mod.widgets.SettingsCategoryTitle { icon +: { draw_icon +: { svg: (ICON_USER) } } title +: { text: "Your Matrix Account" } }
+                                category_title := mod.widgets.SettingsCategoryTitle { icon +: { draw_icon +: { svg: (ICON_USER) } } title +: { text: #(tr("Your Matrix Account", "你的 Matrix 账户")) } }
                                 account_settings := AccountSettings {}
                             }
                             appearance_category := SettingsCategoryView {
-                                category_title := mod.widgets.SettingsCategoryTitle { icon +: { draw_icon +: { svg: (ICON_SWITCH_APPEARANCE) } } title +: { text: "Appearance Settings" } }
+                                category_title := mod.widgets.SettingsCategoryTitle { icon +: { draw_icon +: { svg: (ICON_SWITCH_APPEARANCE) } } title +: { text: #(tr("Appearance Settings", "外观设置")) } }
                                 appearance_settings := AppearanceSettings {}
                             }
                             messaging_category := SettingsCategoryView {
-                                category_title := mod.widgets.SettingsCategoryTitle { icon +: { draw_icon +: { svg: (ICON_CHAT) } } title +: { text: "Messaging Settings" } }
+                                category_title := mod.widgets.SettingsCategoryTitle { icon +: { draw_icon +: { svg: (ICON_CHAT) } } title +: { text: #(tr("Messaging Settings", "消息设置")) } }
                                 message_settings := MessageSettings {}
                             }
                             media_category := SettingsCategoryView {
-                                category_title := mod.widgets.SettingsCategoryTitle { icon +: { draw_icon +: { svg: (ICON_ADD_PHOTO) } } title +: { text: "Media Settings" } }
+                                category_title := mod.widgets.SettingsCategoryTitle { icon +: { draw_icon +: { svg: (ICON_ADD_PHOTO) } } title +: { text: #(tr("Media Settings", "媒体设置")) } }
                                 media_settings := MediaSettings {}
                             }
                             notifications_category := SettingsCategoryView {
-                                category_title := mod.widgets.SettingsCategoryTitle { icon +: { draw_icon +: { svg: (ICON_NOTIFICATIONS) } } title +: { text: "Notification Settings" } }
+                                category_title := mod.widgets.SettingsCategoryTitle { icon +: { draw_icon +: { svg: (ICON_NOTIFICATIONS) } } title +: { text: #(tr("Notification Settings", "通知设置")) } }
                                 notification_settings := NotificationSettings {}
                             }
                             privacy_category := SettingsCategoryView {
-                                category_title := mod.widgets.SettingsCategoryTitle { icon +: { draw_icon +: { svg: (ICON_EYE_CLOSED) } } title +: { text: "Privacy Settings" } }
+                                category_title := mod.widgets.SettingsCategoryTitle { icon +: { draw_icon +: { svg: (ICON_EYE_CLOSED) } } title +: { text: #(tr("Privacy Settings", "隐私设置")) } }
                                 privacy_settings := PrivacySettings {}
                             }
                             rooms_category := SettingsCategoryView {
-                                category_title := mod.widgets.SettingsCategoryTitle { icon +: { draw_icon +: { svg: (ICON_HOME) } } title +: { text: "Room Settings" } }
+                                category_title := mod.widgets.SettingsCategoryTitle { icon +: { draw_icon +: { svg: (ICON_HOME) } } title +: { text: #(tr("Room Settings", "房间设置")) } }
                                 rooms_settings := RoomsSettings {}
                                 room_directory_settings := RoomDirectorySettings {}
                             }
                             encryption_category := SettingsCategoryView {
-                                category_title := mod.widgets.SettingsCategoryTitle { icon +: { draw_icon +: { svg: (ICON_LOCK) } } title +: { text: "Encryption Settings" } }
+                                category_title := mod.widgets.SettingsCategoryTitle { icon +: { draw_icon +: { svg: (ICON_LOCK) } } title +: { text: #(tr("Encryption Settings", "加密设置")) } }
                                 encryption_settings := EncryptionSettings {}
                             }
                             wallet_category := SettingsCategoryView {
-                                category_title := mod.widgets.SettingsCategoryTitle { icon +: { draw_icon +: { svg: (ICON_ADD_WALLET) } } title +: { text: "TSP Wallet Settings" } }
+                                category_title := mod.widgets.SettingsCategoryTitle { icon +: { draw_icon +: { svg: (ICON_ADD_WALLET) } } title +: { text: #(tr("TSP Wallet Settings", "TSP 钱包设置")) } }
                                 tsp_settings_screen := TspSettingsScreen {}
                             }
                             about_category := SettingsCategoryView {
-                                category_title := mod.widgets.SettingsCategoryTitle { icon +: { draw_icon +: { svg: (ICON_INFO) } } title +: { text: "About Robrix" } }
+                                category_title := mod.widgets.SettingsCategoryTitle { icon +: { draw_icon +: { svg: (ICON_INFO) } } title +: { text: #(tr("About Robrix", "关于 Robrix")) } }
                                 about_settings := AboutSettings {}
                             }
                         }
@@ -206,7 +207,7 @@ script_mod! {
                                         visible: true
                                         draw_icon.svg: (ICON_SIDEBAR_HIDE)
                                     }
-                                    title +: { text: "All Settings" }
+                                    title +: { text: #(tr("All Settings", "所有设置")) }
                                     close_button +: { visible: false }
                                 }
                             }
@@ -229,43 +230,43 @@ script_mod! {
 
                                 account_button := mod.widgets.SettingsCategoryButton {
                                     icon +: { draw_icon +: { svg: (ICON_USER) } }
-                                    label +: { text: "Account" }
+                                    label +: { text: #(tr("Account", "账户")) }
                                 }
                                 appearance_button := mod.widgets.SettingsCategoryButton {
                                     icon +: { draw_icon +: { svg: (ICON_SWITCH_APPEARANCE) } }
-                                    label +: { text: "Appearance" }
+                                    label +: { text: #(tr("Appearance", "外观")) }
                                 }
                                 messaging_button := mod.widgets.SettingsCategoryButton {
                                     icon +: { draw_icon +: { svg: (ICON_CHAT) } }
-                                    label +: { text: "Messaging" }
+                                    label +: { text: #(tr("Messaging", "消息")) }
                                 }
                                 media_button := mod.widgets.SettingsCategoryButton {
                                     icon +: { draw_icon +: { svg: (ICON_ADD_PHOTO) } }
-                                    label +: { text: "Media" }
+                                    label +: { text: #(tr("Media", "媒体")) }
                                 }
                                 notifications_button := mod.widgets.SettingsCategoryButton {
                                     icon +: { draw_icon +: { svg: (ICON_NOTIFICATIONS) } }
-                                    label +: { text: "Notifications" }
+                                    label +: { text: #(tr("Notifications", "通知")) }
                                 }
                                 privacy_button := mod.widgets.SettingsCategoryButton {
                                     icon +: { draw_icon +: { svg: (ICON_EYE_CLOSED) } }
-                                    label +: { text: "Privacy" }
+                                    label +: { text: #(tr("Privacy", "隐私")) }
                                 }
                                 rooms_button := mod.widgets.SettingsCategoryButton {
                                     icon +: { draw_icon +: { svg: (ICON_HOME) } }
-                                    label +: { text: "Rooms" }
+                                    label +: { text: #(tr("Rooms", "房间")) }
                                 }
                                 encryption_button := mod.widgets.SettingsCategoryButton {
                                     icon +: { draw_icon +: { svg: (ICON_LOCK) } }
-                                    label +: { text: "Encryption" }
+                                    label +: { text: #(tr("Encryption", "加密")) }
                                 }
                                 wallet_button := mod.widgets.SettingsCategoryButton {
                                     icon +: { draw_icon +: { svg: (ICON_ADD_WALLET) } }
-                                    label +: { text: "TSP Wallet" }
+                                    label +: { text: #(tr("TSP Wallet", "TSP 钱包")) }
                                 }
                                 about_button := mod.widgets.SettingsCategoryButton {
                                     icon +: { draw_icon +: { svg: (ICON_INFO) } }
-                                    label +: { text: "About" }
+                                    label +: { text: #(tr("About", "关于")) }
                                 }
                             }
 
@@ -831,8 +832,13 @@ impl SettingsScreen {
 
         let has_results = !self.search_results.is_empty();
         self.view.view(cx, ids!(no_search_results_label)).set_visible(cx, !has_results);
+        let no_match = if i18n::is_zh() {
+            format!("没有匹配“{}”的设置。", self.search_query)
+        } else {
+            format!("No settings match \"{}\".", self.search_query)
+        };
         self.view.label(cx, ids!(no_search_results_label.label))
-            .set_text(cx, &format!("No settings match \"{}\".", self.search_query));
+            .set_text(cx, &no_match);
         self.view.widget(cx, ids!(search_results_list)).set_visible(cx, has_results);
         // Each new search starts at the top of its results.
         self.view.view(cx, ids!(sidebar_list)).set_scroll_pos(cx, Vec2d::default());
@@ -1093,7 +1099,7 @@ fn search_result_item_id(target: SettingsTarget) -> LiveId {
 /// Returns the name of the given category or setting, and where it is, as shown in its search result.
 fn search_result_text(target: SettingsTarget) -> (&'static str, String) {
     match target {
-        SettingsTarget::Category(category) => (category.title(), String::from("Category")),
+        SettingsTarget::Category(category) => (category.title(), tr("Category", "分类").to_string()),
         SettingsTarget::Setting(setting) => {
             let info = setting.info();
             let category_title = info.category.title();

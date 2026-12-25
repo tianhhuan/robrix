@@ -130,7 +130,7 @@ pub(super) async fn set_pusher(client: &Client, user_id: &UserId, endpoint: &End
         app_display_name: PUSHER_APP_NAME.into(),
         device_display_name: device_display_name.unwrap_or_else(|| "Robrix".into()),
         profile_tag: None,
-        lang: "en".into(),
+        lang: crate::i18n::bcp47().into(),
     };
     match timeout(HOMESERVER_TIMEOUT, client.pusher().set(init.into(), false)).await {
         Ok(Ok(())) => {}
