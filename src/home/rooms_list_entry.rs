@@ -3,6 +3,7 @@ use makepad_widgets::*;
 use matrix_sdk::ruma::{OwnedRoomId, RoomId};
 
 use crate::{
+    i18n::{self, tr},
     room::RoomAvatar,
     shared::{
     avatar::{AvatarRef, AvatarWidgetExt},
@@ -35,7 +36,7 @@ script_mod! {
             color: (ROOM_NAME_TEXT_COLOR),
             text_style: USERNAME_TEXT_STYLE { font_size: 10. }
         }
-        text: "[Room name unknown]"
+        text: #(tr("[Room name unknown]", "[未知房间名]"))
     }
 
     mod.widgets.RoomsListEntryTimestamp = Label {
@@ -490,7 +491,7 @@ impl RoomsListEntryContent {
             child_refs.latest_message.show_message_html(cx, &latest.text, should_show_media);
         } else {
             child_refs.timestamp.set_text(cx, "");
-            child_refs.latest_message.show_plaintext(cx, "[No recent messages]");
+            child_refs.latest_message.show_plaintext(cx, tr("[No recent messages]", "[暂无消息]"));
         }
 
         child_refs.unread_badge.update_counts(
@@ -511,7 +512,7 @@ impl RoomsListEntryContent {
     ) {
         let name = room_info.room_name_id.display();
         let name = match room_info.is_space {
-            true => Cow::Owned(format!("[Space] {name}")),
+            true => Cow::Owned(if i18n::is_zh() { format!("[空间] {name}") } else { format!("[Space] {name}") }),
             false => name,
         };
         self.set_room_name(cx, &name);
@@ -519,9 +520,21 @@ impl RoomsListEntryContent {
         // Hide the timestamp field, and use the latest message field to show the inviter.
         child_refs.timestamp.set_text(cx, "");
         let inviter_string = match &room_info.inviter_info {
-            Some(InviterInfo { user_id, display_name: Some(dn), .. }) => format!("Invited by <b>{}</b> ({})", htmlize::escape_text(dn), htmlize::escape_text(user_id.as_str())),
-            Some(InviterInfo { user_id, .. }) => format!("Invited by {}", htmlize::escape_text(user_id.as_str())),
-            None => String::from("You were invited"),
+            Some(InviterInfo { user_id, display_name: Some(dn), .. }) => {
+                if i18n::is_zh() {
+                    format!("由 <b>{}</b>（{}）邀请", htmlize::escape_text(dn), htmlize::escape_text(user_id.as_str()))
+                } else {
+                    format!("Invited by <b>{}</b> ({})", htmlize::escape_text(dn), htmlize::escape_text(user_id.as_str()))
+                }
+            }
+            Some(InviterInfo { user_id, .. }) => {
+                if i18n::is_zh() {
+                    format!("由 {} 邀请", htmlize::escape_text(user_id.as_str()))
+                } else {
+                    format!("Invited by {}", htmlize::escape_text(user_id.as_str()))
+                }
+            }
+            None => tr("You were invited", "你收到了邀请").to_string(),
         };
         child_refs.latest_message.show_html(cx, &inviter_string);
         // an invite cannot ever be tombstoned

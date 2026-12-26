@@ -25,6 +25,7 @@ use tokio::sync::mpsc::UnboundedSender;
 use matrix_sdk::{RoomState, ruma::{events::tag::Tags, room::JoinRuleSummary, MilliSecondsSinceUnixEpoch, OwnedMxcUri, OwnedRoomAliasId, OwnedRoomId, OwnedServerName, OwnedUserId, RoomAliasId, UserId}};
 use crate::{
     app::{AppState, AppStateAction, SelectedRoom},
+    i18n::{self, tr},
     home::{
         home_screen::effective_is_desktop, invite_screen::{InviteScreenAction, JoinRoomResultAction, LeaveRoomResultAction}, navigation_tab_bar::{NavigationBarAction, SelectedTab}, room_context_menu::RoomContextMenuDetails, room_filter_bubbles::{BubbleFilters, BubbleSelection, RoomFilterBubblesAction}, room_screen::{invalidate_entire_room_timeline_states, input_bar_focus}, rooms_list_entry::{ICON_AND_NAME_MAX_WIDTH, ONLY_ICON_MAX_WIDTH, RoomsListEntryAction}, rooms_list_header::RoomsListHeaderAction, space_lobby::{SpaceLobbyAction, SpaceLobbyEntryWidgetExt, SpaceLobbyEntryWidgetRefExt}, spaces_bar::{SpacesBarRef, SpacesListUpdate, enqueue_spaces_list_update}
     },
@@ -135,7 +136,7 @@ script_mod! {
                     color: (MESSAGE_TEXT_COLOR),
                     text_style: REGULAR_TEXT {}
                 }
-                text: "Loading rooms…"
+                text: #(tr("Loading rooms…", "正在加载房间…"))
             }
         }
 
@@ -1043,7 +1044,7 @@ impl RoomsList {
                     self.update_status();
                 }
                 RoomsListUpdate::NotLoaded => {
-                    self.status = "Loading rooms (waiting for homeserver)…".into();
+                    self.status = tr("Loading rooms (waiting for homeserver)…", "正在加载房间（等待主服务器响应）…").into();
                 }
                 RoomsListUpdate::LoadedRooms { max_rooms } => {
                     self.max_known_rooms = max_rooms;
@@ -1281,27 +1282,38 @@ impl RoomsList {
     ///       that must be done separately.
     fn update_status(&mut self) {
         if self.is_selected_space_loading {
-            self.status = "Loading rooms in this space and its subspaces…".into();
+            self.status = tr("Loading rooms in this space and its subspaces…", "正在加载此空间及其子空间中的房间…").into();
             return;
         }
         if self.is_mod_admin_loading() {
-            self.status = "Checking your room roles…".into();
+            self.status = tr("Checking your room roles…", "正在检查你的房间角色…").into();
             return;
         }
 
         let num_rooms = self.displayed_invited_rooms.len() + self.displayed_joined_rooms.len();
 
-        let mut text = match (!self.is_filtering(), num_rooms) {
-            (true, 0)  => "No joined or invited rooms found".to_string(),
-            (true, 1)  => "Loaded 1 room".to_string(),
-            (true, n)  => format!("Loaded {n} rooms"),
-            (false, 0) => "No matching rooms found".to_string(),
-            (false, 1) => "Found 1 matching room".to_string(),
-            (false, n) => format!("Found {n} matching rooms"),
-        };
-        match self.selected_space.is_some() {
-            true => text.push_str(" in this space."),
-            false => text.push('.'),
+        let text = if i18n::is_zh() {
+            let suffix = if self.selected_space.is_some() { "（当前空间）。" } else { "。" };
+            match (!self.is_filtering(), num_rooms) {
+                (true, 0) => format!("未找到已加入或受邀的房间{suffix}"),
+                (true, n) => format!("已加载 {n} 个房间{suffix}"),
+                (false, 0) => format!("未找到匹配的房间{suffix}"),
+                (false, n) => format!("找到 {n} 个匹配的房间{suffix}"),
+            }
+        } else {
+            let mut text = match (!self.is_filtering(), num_rooms) {
+                (true, 0)  => "No joined or invited rooms found".to_string(),
+                (true, 1)  => "Loaded 1 room".to_string(),
+                (true, n)  => format!("Loaded {n} rooms"),
+                (false, 0) => "No matching rooms found".to_string(),
+                (false, 1) => "Found 1 matching room".to_string(),
+                (false, n) => format!("Found {n} matching rooms"),
+            };
+            match self.selected_space.is_some() {
+                true => text.push_str(" in this space."),
+                false => text.push('.'),
+            };
+            text
         };
         self.status = text.into();
     }
@@ -1520,9 +1532,17 @@ impl RoomsList {
                 // We want to show the space's name, otherwise nothing.
                 enqueue_popup_notification(
                     if space_name_id.is_empty() {
-                        format!("Couldn't list the rooms in this space: {reason}")
+                        if i18n::is_zh() {
+                            format!("无法列出此空间中的房间：{reason}")
+                        } else {
+                            format!("Couldn't list the rooms in this space: {reason}")
+                        }
                     } else {
-                        format!("Couldn't list the rooms in space \"{space_name_id}\": {reason}")
+                        if i18n::is_zh() {
+                            format!("无法列出空间“{space_name_id}”中的房间：{reason}")
+                        } else {
+                            format!("Couldn't list the rooms in space \"{space_name_id}\": {reason}")
+                        }
                     },
                     PopupKind::Error,
                     None,
@@ -1533,7 +1553,11 @@ impl RoomsList {
             SpaceRoomListAction::LeaveSpaceResult { space_name_id, result } => match result {
                 Ok(()) => {
                     enqueue_popup_notification(
-                        format!("Successfully left space \"{}\".", space_name_id),
+                        if i18n::is_zh() {
+                            format!("已成功离开空间“{space_name_id}”。")
+                        } else {
+                            format!("Successfully left space \"{}\".", space_name_id)
+                        },
                         PopupKind::Success,
                         Some(4.0),
                     );
@@ -1545,7 +1569,11 @@ impl RoomsList {
                 Err(e) => {
                     error!("Failed to leave space {space_name_id:?}: {e:?}");
                     enqueue_popup_notification(
-                        format!("Failed to leave space \"{space_name_id}\": {}", utils::stringify_leave_space_error(e)),
+                        if i18n::is_zh() {
+                            format!("离开空间“{space_name_id}”失败：{}", utils::stringify_leave_space_error(e))
+                        } else {
+                            format!("Failed to leave space \"{space_name_id}\": {}", utils::stringify_leave_space_error(e))
+                        },
                         PopupKind::Error,
                         None,
                     );
@@ -1928,7 +1956,7 @@ impl Widget for RoomsList {
                 if let Some(RoomDiagnosticsReady { text }) = action.downcast_ref() {
                     cx.copy_to_clipboard(text);
                     enqueue_popup_notification(
-                        "Room diagnostics copied to the clipboard.",
+                        tr("Room diagnostics copied to the clipboard.", "已将房间诊断信息复制到剪贴板。"),
                         PopupKind::Success,
                         Some(4.0),
                     );
@@ -1940,13 +1968,17 @@ impl Widget for RoomsList {
                         Ok(link) => {
                             cx.copy_to_clipboard(link);
                             enqueue_popup_notification(
-                                "Link copied to clipboard.",
+                                tr("Link copied to clipboard.", "已将链接复制到剪贴板。"),
                                 PopupKind::Success,
                                 Some(3.0),
                             );
                         }
                         Err(err) => enqueue_popup_notification(
-                            format!("Failed to generate link: {}", err),
+                            if i18n::is_zh() {
+                                format!("生成链接失败：{err}")
+                            } else {
+                                format!("Failed to generate link: {err}")
+                            },
                             PopupKind::Error,
                             Some(5.0),
                         ),

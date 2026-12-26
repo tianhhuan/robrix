@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use makepad_widgets::*;
 use tokio::sync::Notify;
-use crate::{home::home_screen::effective_is_desktop, sliding_sync::{submit_async_request, MatrixRequest}};
+use crate::{home::home_screen::effective_is_desktop, i18n::{self, tr}, sliding_sync::{submit_async_request, MatrixRequest}};
 use super::logout_state_machine::is_logout_past_point_of_no_return;
 
 script_mod! {
@@ -15,11 +15,11 @@ script_mod! {
         ..mod.widgets.SmallModal
 
         title := ModalTitle {
-            text: "Confirm Logout"
+            text: #(tr("Confirm Logout", "确认退出登录"))
         }
 
         body := ModalBody {
-            text: "Are you sure you want to logout?"
+            text: #(tr("Are you sure you want to logout?", "确定要退出登录吗？"))
         }
 
         buttons_view := ModalButtonsRow {
@@ -29,7 +29,7 @@ script_mod! {
                 padding: 12,
                 draw_icon.svg: (ICON_FORBIDDEN)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Cancel"
+                text: #(tr("Cancel", "取消"))
             }
 
             confirm_button := RobrixNegativeIconButton {
@@ -38,7 +38,7 @@ script_mod! {
                 padding: 12,
                 draw_icon.svg: (ICON_LOGOUT)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Log out now"
+                text: #(tr("Log out now", "立即退出"))
             }
 
             // Replaces the confirm button when a failed logout requires restarting Robrix.
@@ -54,7 +54,7 @@ script_mod! {
                 }
                 draw_icon.svg: (ICON_LOGOUT)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Restart now"
+                text: #(tr("Restart now", "立即重启"))
             }
         }
     }
@@ -182,11 +182,11 @@ impl WidgetMatchEvent for LogoutConfirmModal {
                 self.reset_state(cx);
                 return;
             } else {
-                self.set_message(cx, "Waiting for logout...");
+                self.set_message(cx, tr("Waiting for logout...", "正在等待退出登录…"));
                 confirm_button.set_enabled(cx, false);
 
                 // Change cancel button to "Abort" during logout process
-                cancel_button.set_text(cx, "Abort");
+                cancel_button.set_text(cx, tr("Abort", "中止"));
                 cancel_button.set_enabled(cx, true);
 
                 submit_async_request(MatrixRequest::Logout { is_desktop: effective_is_desktop(cx) });
@@ -199,8 +199,8 @@ impl WidgetMatchEvent for LogoutConfirmModal {
                 Some(LogoutAction::LogoutSuccess) => {
                     // Logout was successful
                     self.final_success = Some(true);
-                    self.set_message(cx, "Logout successful!");
-                    confirm_button.set_text(cx, "Okay");
+                    self.set_message(cx, tr("Logout successful!", "退出登录成功！"));
+                    confirm_button.set_text(cx, tr("Okay", "确定"));
                     confirm_button.set_enabled(cx, true);
                     cancel_button.set_visible(cx, false);
 
@@ -209,8 +209,11 @@ impl WidgetMatchEvent for LogoutConfirmModal {
 
                 Some(LogoutAction::LogoutFailure(error)) => {
                     if is_logout_past_point_of_no_return() {
-                        self.label(cx, ids!(title)).set_text(cx, "Logout error, please restart Robrix.");
-                        self.set_message(cx, "The logout process encountered an error when communicating with the homeserver. Since your login session has been partially invalidated, Robrix must restart in order to continue to properly function.");
+                        self.label(cx, ids!(title)).set_text(cx, tr("Logout error, please restart Robrix.", "退出登录出错，请重启 Robrix。"));
+                        self.set_message(cx, tr(
+                            "The logout process encountered an error when communicating with the homeserver. Since your login session has been partially invalidated, Robrix must restart in order to continue to properly function.",
+                            "退出登录时与主服务器通信出错。由于登录会话已部分失效，必须重启 Robrix 才能继续正常运行。",
+                        ));
 
                         confirm_button.set_visible(cx, false);
                         restart_button.set_visible(cx, true);
@@ -218,8 +221,13 @@ impl WidgetMatchEvent for LogoutConfirmModal {
                         cancel_button.set_visible(cx, false);
 
                     } else {
-                        self.set_message(cx, &format!("Logout failed: {}", error));
-                        confirm_button.set_text(cx, "Okay");
+                        let msg = if i18n::is_zh() {
+                            format!("退出登录失败：{error}")
+                        } else {
+                            format!("Logout failed: {error}")
+                        };
+                        self.set_message(cx, &msg);
+                        confirm_button.set_text(cx, tr("Okay", "确定"));
                         confirm_button.set_enabled(cx, true);
                         cancel_button.set_visible(cx, false);
                     }
@@ -229,8 +237,11 @@ impl WidgetMatchEvent for LogoutConfirmModal {
                 }
 
                 Some(LogoutAction::ApplicationRequiresRestart { .. }) => {
-                    self.label(cx, ids!(title)).set_text(cx, "Logout error, please restart Robrix.");
-                    self.set_message(cx, "Application is in an inconsistent state and needs to be restarted to continue.");
+                    self.label(cx, ids!(title)).set_text(cx, tr("Logout error, please restart Robrix.", "退出登录出错，请重启 Robrix。"));
+                    self.set_message(cx, tr(
+                        "Application is in an inconsistent state and needs to be restarted to continue.",
+                        "应用处于不一致状态，需要重启以继续。",
+                    ));
 
                     confirm_button.set_visible(cx, false);
                     restart_button.set_visible(cx, true);
@@ -272,15 +283,15 @@ impl LogoutConfirmModal {
         let confirm_button = self.button(cx, ids!(confirm_button));
         let restart_button = self.button(cx, ids!(restart_button));
         self.final_success = None;
-        self.label(cx, ids!(title)).set_text(cx, "Confirm Logout");
-        self.set_message(cx, "Are you sure you want to logout?");
+        self.label(cx, ids!(title)).set_text(cx, tr("Confirm Logout", "确认退出登录"));
+        self.set_message(cx, tr("Are you sure you want to logout?", "确定要退出登录吗？"));
         confirm_button.set_visible(cx, true);
         confirm_button.set_enabled(cx, true);
-        confirm_button.set_text(cx, "Log out now");
+        confirm_button.set_text(cx, tr("Log out now", "立即退出"));
         restart_button.set_visible(cx, false);
         cancel_button.set_visible(cx, true);
         cancel_button.set_enabled(cx, true);
-        cancel_button.set_text(cx, "Cancel");
+        cancel_button.set_text(cx, tr("Cancel", "取消"));
         cancel_button.reset_hover(cx);
         confirm_button.reset_hover(cx);
         restart_button.reset_hover(cx);

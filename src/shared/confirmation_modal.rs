@@ -4,6 +4,8 @@ use std::borrow::Cow;
 
 use makepad_widgets::*;
 
+use crate::i18n::tr;
+
 
 script_mod! {
     use mod.prelude.widgets.*
@@ -24,7 +26,7 @@ script_mod! {
                 align: Align{x: 0.5, y: 0.5}
                 padding: 15,
                 icon_walk: Walk{width: 0, height: 0, margin: 0}
-                text: "Cancel"
+                text: #(tr("Cancel", "取消"))
             }
 
             accept_button := RobrixPositiveIconButton {
@@ -32,7 +34,7 @@ script_mod! {
                 align: Align{x: 0.5, y: 0.5}
                 padding: 15,
                 icon_walk: Walk{width: 0, height: 0, margin: 0}
-                text: "Confirm"
+                text: #(tr("Confirm", "确认"))
             }
         }
     }
@@ -197,11 +199,11 @@ impl ConfirmationModal {
         self.view.label(cx, ids!(body)).set_text(cx, &self.content.body_text);
         self.view.button(cx, ids!(accept_button)).set_text(
             cx,
-            self.content.accept_button_text.as_deref().unwrap_or("Confirm"),
+            self.content.accept_button_text.as_deref().unwrap_or(tr("Confirm", "确认")),
         );
         self.view.button(cx, ids!(cancel_button)).set_text(
             cx,
-            self.content.cancel_button_text.as_deref().unwrap_or("Cancel"),
+            self.content.cancel_button_text.as_deref().unwrap_or(tr("Cancel", "取消")),
         );
 
         self.view.button(cx, ids!(cancel_button)).reset_hover(cx);

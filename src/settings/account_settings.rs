@@ -4,7 +4,7 @@ use makepad_widgets::{text::selection::Cursor, *};
 use matrix_sdk::encryption::{identities::Device, VerificationState};
 use url::Url;
 
-use crate::{app::ConfirmDeleteAction, home::navigation_tab_bar::get_own_profile, logout::{delete_account_modal::DeleteAccountModalAction, logout_confirm_modal::{LogoutAction, LogoutConfirmModalAction}}, profile::{user_profile::UserProfile, user_profile_cache::UserProfilesUpdated}, settings::{PopulateMode, is_settings_screen_shown}, shared::{avatar::{AvatarState, TextAvatarBgColor, AvatarWidgetExt}, confirmation_modal::ConfirmationModalContent, file_upload_modal::{PendingUpload, handle_picked_file, handle_picker_launch_errors, validate_avatar_image}, popup_list::{PopupKind, enqueue_popup_notification}}, sliding_sync::{get_client, submit_async_request, AccountDataAction, MatrixRequest}, utils, verification::VerificationStateAction};
+use crate::{app::ConfirmDeleteAction, home::navigation_tab_bar::get_own_profile, i18n::{self, tr}, logout::{delete_account_modal::DeleteAccountModalAction, logout_confirm_modal::{LogoutAction, LogoutConfirmModalAction}}, profile::{user_profile::UserProfile, user_profile_cache::UserProfilesUpdated}, settings::{PopulateMode, is_settings_screen_shown}, shared::{avatar::{AvatarState, TextAvatarBgColor, AvatarWidgetExt}, confirmation_modal::ConfirmationModalContent, file_upload_modal::{PendingUpload, handle_picked_file, handle_picker_launch_errors, validate_avatar_image}, popup_list::{PopupKind, enqueue_popup_notification}}, sliding_sync::{get_client, submit_async_request, AccountDataAction, MatrixRequest}, utils, verification::VerificationStateAction};
 
 script_mod! {
     use mod.prelude.widgets.*
@@ -42,7 +42,7 @@ script_mod! {
                         color: (COLOR_FG_ACCEPT_GREEN),
                         text_style: theme.font_bold { font_size: 11.5 },
                     }
-                    text: "This device is verified and can access encrypted messages."
+                    text: #(tr("This device is verified and can access encrypted messages.", "此设备已验证，可以访问加密消息。"))
                 }
             }
 
@@ -68,7 +68,7 @@ script_mod! {
                         color: (COLOR_FG_DANGER_RED),
                         text_style: theme.font_bold { font_size: 11.5 },
                     }
-                    text: "This device is not verified and can't view encrypted messages."
+                    text: #(tr("This device is not verified and can't view encrypted messages.", "此设备未验证，无法查看加密消息。"))
                 }
 
                 verify_device_button := RobrixIconButton {
@@ -78,7 +78,7 @@ script_mod! {
                     margin: Inset{top: 10, left: 5, bottom: 4}
                     draw_icon.svg: (VERIFICATION_YES)
                     icon_walk: Walk{width: 16, height: 16}
-                    text: "Verify this Device"
+                    text: #(tr("Verify this Device", "验证此设备"))
                 }
 
                 Label {
@@ -89,7 +89,7 @@ script_mod! {
                         color: (MESSAGE_TEXT_COLOR),
                         text_style: theme.font_regular { font_size: 11.5 },
                     }
-                    text: "Or verify it from another client using this info:"
+                    text: #(tr("Or verify it from another client using this info:", "或者使用以下信息从其他客户端验证："))
                 }
 
                 // Filled in from Rust with the session name + device ID.
@@ -106,12 +106,12 @@ script_mod! {
             }
         }
 
-        mod.widgets.SettingsGroupTitle { text: "Your Profile" }
+        mod.widgets.SettingsGroupTitle { text: #(tr("Your Profile", "个人资料")) }
         mod.widgets.SettingsCard {
             avatar_setting := mod.widgets.SettingsItem {
                 mod.widgets.SettingsItemLabel {
                     margin: Inset{top: 8}
-                    text: "Avatar"
+                    text: #(tr("Avatar", "头像"))
                 }
 
                 View {
@@ -155,7 +155,7 @@ script_mod! {
                                 margin: 0,
                                 draw_icon.svg: (ICON_UPLOAD)
                                 icon_walk: Walk{width: 16, height: 16}
-                                text: "Upload Avatar"
+                                text: #(tr("Upload Avatar", "上传头像"))
                             }
 
                             upload_avatar_spinner := LoadingSpinner {
@@ -178,7 +178,7 @@ script_mod! {
                                 margin: 0,
                                 draw_icon.svg: (ICON_TRASH)
                                 icon_walk: Walk{ width: 16, height: 16 }
-                                text: "Delete Avatar"
+                                text: #(tr("Delete Avatar", "删除头像"))
                             }
 
                             delete_avatar_spinner := LoadingSpinner {
@@ -194,14 +194,14 @@ script_mod! {
             display_name_setting := mod.widgets.SettingsItem {
                 mod.widgets.SettingsItemLabel {
                     margin: Inset{top: 8, bottom: 6}
-                    text: "Display name"
+                    text: #(tr("Display name", "显示名称"))
                 }
 
                 display_name_input := RobrixTextInput {
                     margin: Inset{top: 3, right: 5, bottom: 8},
                     width: Fill { max: 226}, // to match the button width
                     height: Fit
-                    empty_text: "Add a display name..."
+                    empty_text: #(tr("Add a display name...", "输入显示名称…"))
                 }
 
                 View {
@@ -222,7 +222,7 @@ script_mod! {
                         padding: 10,
                         draw_icon.svg: (ICON_FORBIDDEN)
                         icon_walk: Walk{width: 16, height: 16, margin: 0}
-                        text: "Cancel"
+                        text: #(tr("Cancel", "取消"))
                     }
 
                     accept_display_name_button := RobrixPositiveIconButton {
@@ -232,7 +232,7 @@ script_mod! {
                         padding: 10,
                         draw_icon.svg: (ICON_CHECKMARK)
                         icon_walk: Walk{width: 16, height: 16, margin: 0}
-                        text: "Save Name"
+                        text: #(tr("Save Name", "保存名称"))
                     }
 
                     save_name_spinner := LoadingSpinner {
@@ -247,7 +247,7 @@ script_mod! {
             user_id_setting := mod.widgets.SettingsItem {
                 mod.widgets.SettingsItemLabel {
                     margin: Inset{top: 8, bottom: 6}
-                    text: "User ID"
+                    text: #(tr("User ID", "用户 ID"))
                 }
 
                 View {
@@ -272,13 +272,13 @@ script_mod! {
                             color: (MESSAGE_TEXT_COLOR),
                             text_style: MESSAGE_TEXT_STYLE { font_size: 11.5 },
                         }
-                        text: "You are not logged in."
+                        text: #(tr("You are not logged in.", "你尚未登录。"))
                     }
                 }
             }
         }
 
-        mod.widgets.SettingsGroupTitle { text: "Account management" }
+        mod.widgets.SettingsGroupTitle { text: #(tr("Account management", "账户管理")) }
         mod.widgets.SettingsCard {
             account_actions_setting := mod.widgets.SettingsItem {
                 padding: Inset{left: 16.5, right: 16.5, top: 11.5, bottom: 11.5}
@@ -295,7 +295,7 @@ script_mod! {
                         padding: Inset{left: 12, right: 15}
                         draw_icon.svg: (ICON_EXTERNAL_LINK)
                         icon_walk: Walk{width: 16, height: 16}
-                        text: "Manage Account"
+                        text: #(tr("Manage Account", "管理账户"))
                     }
 
                     logout_button := RobrixNegativeIconButton {
@@ -303,7 +303,7 @@ script_mod! {
                         padding: Inset{top: 10, bottom: 10, left: 12, right: 15}
                         draw_icon.svg: (ICON_LOGOUT)
                         icon_walk: Walk{ width: 16, height: 16, margin: Inset{right: -2} }
-                        text: "Log out"
+                        text: #(tr("Log out", "退出登录"))
                     }
 
                     delete_account_button := RobrixNegativeIconButton {
@@ -311,7 +311,7 @@ script_mod! {
                         padding: Inset{top: 10, bottom: 10, left: 12, right: 15}
                         draw_icon.svg: (ICON_TRASH)
                         icon_walk: Walk{ width: 16, height: 16, margin: Inset{right: -2} }
-                        text: "Delete Account"
+                        text: #(tr("Delete Account", "删除账户"))
                     }
                 }
             }
@@ -406,7 +406,7 @@ impl Widget for AccountSettings {
                 cx.widget_action(
                     copy_user_id_button.widget_uid(), 
                     TooltipAction::HoverIn {
-                        text: "Copy User ID".to_string(),
+                        text: tr("Copy User ID", "复制用户 ID").to_string(),
                         widget_rect: copy_user_id_button_area.rect(cx),
                         options: CalloutTooltipOptions {
                             position: TooltipPosition::Top,
@@ -469,7 +469,7 @@ impl WidgetMatchEvent for AccountSettings {
             // Handle LogoutAction::InProgress to update button state
             if let Some(LogoutAction::InProgress(is_in_progress)) = action.downcast_ref() {
                 let logout_button = self.view.button(cx, ids!(logout_button));
-                logout_button.set_text(cx, if *is_in_progress { "Logging out..." } else { "Log out" });
+                logout_button.set_text(cx, if *is_in_progress { tr("Logging out...", "正在退出…") } else { tr("Log out", "退出登录") });
                 logout_button.set_enabled(cx, !*is_in_progress);
                 logout_button.reset_hover(cx);
                 continue;
@@ -487,7 +487,11 @@ impl WidgetMatchEvent for AccountSettings {
                         profile.avatar_state = AvatarState::Known(new_avatar_url.clone());
                         self.populate_avatar_views(cx);
                         enqueue_popup_notification(
-                            format!("Successfully {} avatar.", if new_avatar_url.is_some() { "updated" } else { "deleted" }),
+                            if new_avatar_url.is_some() {
+                                tr("Successfully updated avatar.", "已成功更新头像。")
+                            } else {
+                                tr("Successfully deleted avatar.", "已成功删除头像。")
+                            },
                             PopupKind::Success,
                             Some(4.0),
                         );
@@ -564,7 +568,7 @@ impl WidgetMatchEvent for AccountSettings {
                             AccountManagementUrl::Known(url) => utils::open_url(url.as_str()),
                             AccountManagementUrl::Unavailable => Self::notify_no_account_page(),
                             _ => enqueue_popup_notification(
-                                "Couldn't reach your homeserver to open the account management page.",
+                                tr("Couldn't reach your homeserver to open the account management page.", "无法连接到主服务器以打开账户管理页面。"),
                                 PopupKind::Warning,
                                 Some(7.0),
                             ),
@@ -636,7 +640,7 @@ impl WidgetMatchEvent for AccountSettings {
             // picked image in the upload modal, which then posts the `AvatarUploadStarted` action.
             handle_picker_launch_errors(
                 robius_file_picker::FileDialog::new()
-                    .add_filter("Images", utils::AVATAR_IMAGE_EXTENSIONS)
+                    .add_filter(tr("Images", "图片"), utils::AVATAR_IMAGE_EXTENSIONS)
                     .set_media_representation(robius_file_picker::MediaRepresentation::Compatible)
                     .pick_image(|result| handle_picked_file(result, |file_data| validate_avatar_image(file_data).map(PendingUpload::Avatar)))
             );
@@ -646,14 +650,14 @@ impl WidgetMatchEvent for AccountSettings {
             // Don't immediately disable the buttons. Instead, wait for the user to confirm
             // in the confirmation modal, and then disable the buttons upon handling `AvatarDeleteStarted`.
             let content = ConfirmationModalContent {
-                title_text: "Delete Avatar".into(),
-                body_text: "Are you sure you want to delete your avatar?".into(),
-                accept_button_text: Some("Delete".into()),
+                title_text: tr("Delete Avatar", "删除头像").into(),
+                body_text: tr("Are you sure you want to delete your avatar?", "确定要删除你的头像吗？").into(),
+                accept_button_text: Some(tr("Delete", "删除").into()),
                 on_accept_clicked: Some(Box::new(|cx| {
                     submit_async_request(MatrixRequest::SetAvatar { avatar_url: None });
                     cx.action(AccountSettingsAction::AvatarDeleteStarted);
                     enqueue_popup_notification(
-                        "Deleting your avatar...",
+                        tr("Deleting your avatar...", "正在删除头像…"),
                         PopupKind::Info,
                         Some(5.0),
                     );
@@ -691,7 +695,7 @@ impl WidgetMatchEvent for AccountSettings {
             display_name_input.set_is_read_only(cx, true);
             Self::enable_display_name_buttons(cx, false, &accept_display_name_button, &cancel_display_name_button);
             enqueue_popup_notification(
-                "Uploading new display name...",
+                tr("Uploading new display name...", "正在上传新显示名称…"),
                 PopupKind::Info,
                 Some(5.0),
             );
@@ -700,7 +704,7 @@ impl WidgetMatchEvent for AccountSettings {
         if self.view.button(cx, ids!(copy_user_id_button)).clicked(actions) {
             cx.copy_to_clipboard(own_profile.user_id.as_str());
             enqueue_popup_notification(
-                "Copied your User ID to the clipboard.",
+                tr("Copied your User ID to the clipboard.", "已将用户 ID 复制到剪贴板。"),
                 PopupKind::Success,
                 Some(3.0),
             );
@@ -824,7 +828,7 @@ impl AccountSettings {
 
     fn notify_no_account_page() {
         enqueue_popup_notification(
-            "Your homeserver does not offer an account management page.",
+            tr("Your homeserver does not offer an account management page.", "你的主服务器不提供账户管理页面。"),
             PopupKind::Warning,
             Some(6.0),
         );
@@ -847,7 +851,9 @@ impl AccountSettings {
         // already right if it shows up later.
         let info_text = match self.own_device.as_ref() {
             Some(device) => match device.display_name() {
+                Some(name) if i18n::is_zh() => format!("会话：“{name}”，设备 ID：{}", device.device_id()),
                 Some(name) => format!("Session: \"{name}\",  Device ID: {}", device.device_id()),
+                None if i18n::is_zh() => format!("设备 ID：{}", device.device_id()),
                 None       => format!("Device ID: {}", device.device_id()),
             },
             None => String::new(),

@@ -29,6 +29,7 @@ use ruma::events::room::message::AddMentions;
 use matrix_sdk_ui::timeline::{EmbeddedEvent, EventTimelineItem, TimelineEventItemId};
 use ruma::{events::room::message::ReplyWithinThread, OwnedEventId, OwnedRoomId, OwnedTransactionId, TransactionId, UserId};
 use crate::{block_user_modal::{BlockUserModalAction, BlockUserRequest}, home::{editing_pane::{EditingPaneRef, EditingPaneState, EditingPaneWidgetExt, EditingPaneWidgetRefExt}, location_preview::{LocationPreviewWidgetExt, LocationPreviewWidgetRefExt}, room_screen::{MessageAction, display_name_or_user_id, populate_preview_of_timeline_item}, rooms_list::RoomsListRef, tombstone_footer::{SuccessorRoomDetails, TombstoneFooterWidgetExt}, upload_progress::{UploadProgressViewWidgetRefExt, UploadState}}, location::init_location_subscriber, moderation::MemberModeration, moderation_modal::{ModerationModalAction, ModerationRequest}, notifications::RejectedEdit, profile::user_profile::{ShowUserProfileAction, UserProfile, UserProfileAndRoomId}, room::{BasicRoomDetails, attachment_buttons::{AttachmentButtonsRef, AttachmentButtonsWidgetExt}}, settings::{app_preferences::{AppPreferencesAction, AppPreferencesGlobal}, media_preview_config::RoomMediaRules}, shared::{avatar::{AvatarState, AvatarWidgetRefExt}, file_upload_modal::{AttachmentUpload, FileUploadAttemptId, PendingUpload, handle_picked_file, handle_picker_launch_errors}, html_or_plaintext::HtmlOrPlaintextWidgetRefExt, mentionable_text_input::{MentionableTextInputRef, MentionableTextInputWidgetExt, MentionableTextInputWidgetRefExt, MentionableTextInputState}, popup_list::{PopupKind, enqueue_popup_notification}, room_input_popup_menu::RoomInputPopupMenuAction, slash_commands::{SlashCommandAction, SlashCommandOutcome}, styles::{apply_positive_button_style, apply_primary_button_style}, username_label::UsernameLabelWidgetRefExt}, sliding_sync::{MatrixRequest, MessageToSend, TimelineKind, UserPowerLevels, submit_async_request}, utils};
+use crate::i18n::tr;
 use crate::room::{membership::RoomMembership, room_membership_footer::RoomMembershipFooterWidgetExt};
 use crate::room::reply_preview::CollapsiblePreviewWidgetRefExt;
 
@@ -115,7 +116,7 @@ script_mod! {
                         color: (COLOR_TEXT)
                         text_style: theme.font_italic {font_size: 12.2}
                     }
-                    text: "You don't have permission to post to this room.",
+                    text: #(tr("You don't have permission to post to this room.", "你没有权限在此房间发送消息。")),
                 }
             }
 
@@ -165,7 +166,7 @@ script_mod! {
 
                     speech_text_input +: {
                         text_input +: {
-                            empty_text: "Message (in Markdown)…"
+                            empty_text: #(tr("Message (in Markdown)…", "输入消息（支持 Markdown）…"))
                             keep_focus_on_submit: true
                         }
                     }
