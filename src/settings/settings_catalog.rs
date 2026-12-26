@@ -3,7 +3,7 @@
 
 use makepad_widgets::*;
 
-use crate::{i18n::tr, utils::MatchQuality};
+use crate::{i18n::{self, ResolvedLanguage, tr, tr_for}, utils::MatchQuality};
 
 /// The scheme and path that start every link to the settings screen, like `robrix://settings/appearance/theme`.
 const SETTINGS_LINK_PREFIX: &str = "robrix://settings";
@@ -159,7 +159,7 @@ pub struct SettingInfo {
 /// Defines [`SettingId`], with one variant for each setting in the given table.
 macro_rules! define_settings {
     ($(
-        $variant:ident => $category:ident, $item_id:ident, $path:literal, $title:literal, $group:literal, $keywords:literal;
+        $variant:ident => $category:ident, $item_id:ident, $path:literal, ($title_en:literal, $title_zh:literal), ($group_en:literal, $group_zh:literal), $keywords:literal;
     )*) => {
         /// The settings that can be searched for and linked to, one for each row in a settings category.
         #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -171,16 +171,21 @@ macro_rules! define_settings {
             /// Every setting, in the order they're shown in.
             pub const ALL: &'static [SettingId] = &[ $( SettingId::$variant, )* ];
 
-            /// Returns information about this setting.
+            /// Returns information about this setting in the active UI language.
             pub fn info(self) -> SettingInfo {
+                self.info_for(i18n::active())
+            }
+
+            /// Returns information about this setting in the given language.
+            pub fn info_for(self, lang: ResolvedLanguage) -> SettingInfo {
                 match self {
                     $(
                         SettingId::$variant => SettingInfo {
                             category: SettingsCategory::$category,
                             item_id: live_id!($item_id),
                             path: $path,
-                            title: $title,
-                            group: $group,
+                            title: tr_for(lang, $title_en, $title_zh),
+                            group: tr_for(lang, $group_en, $group_zh),
                             keywords: $keywords,
                         },
                     )*
@@ -191,73 +196,73 @@ macro_rules! define_settings {
 }
 
 define_settings! {
-    DeviceVerification => Account, device_verification_setting, "verification", "Device verification", "", "verify verified unverified device session encrypted messages cross signing";
-    Avatar => Account, avatar_setting, "avatar", "Avatar", "Your Profile", "profile picture photo image upload delete remove";
-    DisplayName => Account, display_name_setting, "display-name", "Display name", "Your Profile", "name nickname username rename";
-    UserId => Account, user_id_setting, "user-id", "User ID", "Your Profile", "matrix id mxid username handle address copy";
-    ManageAccount => Account, account_actions_setting, "manage-account", "Manage account", "Account management", "password email deactivate delete homeserver";
-    LogOut => Account, account_actions_setting, "log-out", "Log out", "Account management", "logout sign out signout exit leave";
-    DeleteAccount => Account, account_actions_setting, "delete-account", "Delete account", "Account management", "remove close deactivate erase homeserver";
+    DeviceVerification => Account, device_verification_setting, "verification", ("Device verification", "设备验证"), ("", ""), "verify verified unverified device session encrypted messages cross signing 验证 设备 会话 交叉签名 未验证 已验证";
+    Avatar => Account, avatar_setting, "avatar", ("Avatar", "头像"), ("Your Profile", "个人资料"), "profile picture photo image upload delete remove 头像 照片 图片 上传 删除 移除";
+    DisplayName => Account, display_name_setting, "display-name", ("Display name", "显示名称"), ("Your Profile", "个人资料"), "name nickname username rename 名称 昵称 用户名 改名";
+    UserId => Account, user_id_setting, "user-id", ("User ID", "用户 ID"), ("Your Profile", "个人资料"), "matrix id mxid username handle address copy 用户 账号 地址 复制";
+    ManageAccount => Account, account_actions_setting, "manage-account", ("Manage account", "管理账户"), ("Account management", "账户管理"), "password email deactivate delete homeserver 管理 账户 账号 密码 邮箱 停用 注销 主服务器";
+    LogOut => Account, account_actions_setting, "log-out", ("Log out", "退出登录"), ("Account management", "账户管理"), "logout sign out signout exit leave 退出 登出 注销 登录";
+    DeleteAccount => Account, account_actions_setting, "delete-account", ("Delete account", "删除账户"), ("Account management", "账户管理"), "remove close deactivate erase homeserver 删除 账户 账号 停用 注销 关闭";
 
-    Theme => Appearance, theme_setting, "theme", "Theme", "Display", "appearance dark mode light mode night color colour system 主题 外观 深色 浅色";
-    Language => Appearance, language_setting, "language", "Language", "Display", "language locale i18n chinese english translation 语言 中文 英文 简体 国际化";
-    ViewMode => Appearance, view_mode_setting, "view-mode", "View mode", "Display", "force desktop mobile wide narrow layout tablet phone";
-    UiZoom => Appearance, ui_zoom_setting, "zoom", "UI zoom", "Display", "scale size bigger smaller larger font text size magnify";
-    SimplerTextRendering => Appearance, text_rendering_setting, "text-rendering", "Simpler text rendering", "Display", "font text blurry sharp faster performance older devices";
-    ShowReadReceipts => Appearance, show_read_receipts_setting, "show-read-receipts", "Show who has read a message", "Timeline", "read receipts seen avatars";
-    ShowTyping => Appearance, show_typing_notices_setting, "show-typing", "Show when others are typing", "Timeline", "typing indicator notices notifications";
-    HideTopBar => Appearance, hide_header_on_scroll_setting, "hide-top-bar", "Hide top bar while scrolling", "Scrolling", "header auto hide autohide";
-    HideBottomBar => Appearance, hide_bottom_bars_on_scroll_setting, "hide-bottom-bar", "Fully hide bottom bar while scrolling", "Scrolling", "tab bar navigation bar auto hide autohide";
-    MouseDragScrolling => Appearance, mouse_drag_scrolling_setting, "drag-to-scroll", "Click and drag to scroll", "Scrolling", "mouse drag scrolling trackpad";
+    Theme => Appearance, theme_setting, "theme", ("Theme", "主题"), ("Display", "显示"), "appearance dark mode light mode night color colour system 主题 外观 深色 浅色 夜间 配色 颜色 系统 模式";
+    Language => Appearance, language_setting, "language", ("Language", "语言"), ("Display", "显示"), "language locale i18n chinese english translation 语言 中文 英文 简体 国际化 翻译";
+    ViewMode => Appearance, view_mode_setting, "view-mode", ("View mode", "视图模式"), ("Display", "显示"), "force desktop mobile wide narrow layout tablet phone 视图 模式 桌面 移动 宽屏 窄屏 布局 平板 手机";
+    UiZoom => Appearance, ui_zoom_setting, "zoom", ("UI zoom", "界面缩放"), ("Display", "显示"), "scale size bigger smaller larger font text size magnify 缩放 大小 放大 缩小 字体 比例 界面";
+    SimplerTextRendering => Appearance, text_rendering_setting, "text-rendering", ("Simpler text rendering", "更简洁的文字渲染"), ("Display", "显示"), "font text blurry sharp faster performance older devices 文字 字体 渲染 模糊 清晰 性能 速度";
+    ShowReadReceipts => Appearance, show_read_receipts_setting, "show-read-receipts", ("Show who has read a message", "显示消息已读人员"), ("Timeline", "消息时间线"), "read receipts seen avatars 已读 回执 头像";
+    ShowTyping => Appearance, show_typing_notices_setting, "show-typing", ("Show when others are typing", "显示他人正在输入"), ("Timeline", "消息时间线"), "typing indicator notices notifications 正在输入 输入状态 提示";
+    HideTopBar => Appearance, hide_header_on_scroll_setting, "hide-top-bar", ("Hide top bar while scrolling", "滚动时隐藏顶部栏"), ("Scrolling", "滚动"), "header auto hide autohide 顶部栏 标题栏 隐藏 自动隐藏 滚动";
+    HideBottomBar => Appearance, hide_bottom_bars_on_scroll_setting, "hide-bottom-bar", ("Fully hide bottom bar while scrolling", "滚动时完全隐藏底部栏"), ("Scrolling", "滚动"), "tab bar navigation bar auto hide autohide 底部栏 导航栏 标签栏 隐藏 自动隐藏 滚动";
+    MouseDragScrolling => Appearance, mouse_drag_scrolling_setting, "drag-to-scroll", ("Click and drag to scroll", "按住拖动滚动"), ("Scrolling", "滚动"), "mouse drag scrolling trackpad 鼠标 拖动 拖拽 滚动 触控板";
 
-    SendShortcut => Messaging, send_shortcut_setting, "send-shortcut", "Keyboard shortcut to send", "Sending", "enter ctrl cmd command control shift new line newline keyboard send";
-    DoubleTap => Messaging, double_tap_setting, "double-tap", "Double-tap a message", "Gestures", "double click react reaction quick reaction reply edit gesture thumbs up";
-    SwipeToReply => Messaging, swipe_setting, "swipe", "Swipe to reply or edit", "Gestures", "swipe left gesture reply edit";
-    SyncRecentEmoji => Messaging, sync_recent_emoji_setting, "sync-recent-emoji", "Sync recent emoji", "Emoji", "emoji emojis recent reactions sync devices";
-    EnlargeEmoji => Messaging, enlarge_emoji_setting, "big-emoji", "Make emoji-only messages bigger", "Emoji", "emoji large big size jumbo";
+    SendShortcut => Messaging, send_shortcut_setting, "send-shortcut", ("Keyboard shortcut to send", "发送消息快捷键"), ("Sending", "发送"), "enter ctrl cmd command control shift new line newline keyboard send 快捷键 发送 回车 换行 键盘";
+    DoubleTap => Messaging, double_tap_setting, "double-tap", ("Double-tap a message", "双击消息"), ("Gestures", "手势"), "double click react reaction quick reaction reply edit gesture thumbs up 双击 表情 回应 回复 编辑 手势 点赞";
+    SwipeToReply => Messaging, swipe_setting, "swipe", ("Swipe to reply or edit", "滑动回复或编辑"), ("Gestures", "手势"), "swipe left gesture reply edit 滑动 左滑 手势 回复 编辑";
+    SyncRecentEmoji => Messaging, sync_recent_emoji_setting, "sync-recent-emoji", ("Sync recent emoji", "同步最近使用的表情"), ("Emoji", "表情"), "emoji emojis recent reactions sync devices 同步 最近 表情 回应 设备";
+    EnlargeEmoji => Messaging, enlarge_emoji_setting, "big-emoji", ("Make emoji-only messages bigger", "放大纯表情消息"), ("Emoji", "表情"), "emoji large big size jumbo 表情 放大 大图 大小";
 
-    AutoShowMedia => Media, auto_show_media_setting, "auto-show-media", "Automatically show media", "Media within Messages", "images pictures photos videos gifs stickers custom emoji data usage fetch download public private rooms";
-    ThumbnailHeight => Media, thumbnail_height_setting, "thumbnail-height", "Maximum height of thumbnails", "Media within Messages", "image size thumbnails previews height pixels small medium large custom";
-    LinkPreviews => Media, link_preview_style_setting, "link-previews", "Link previews", "Media within Messages", "url urls embeds cards links preview style compact large off";
-    HideUserAvatars => Media, hide_user_avatars_setting, "hide-user-avatars", "Hide user avatars", "Avatars", "people profile pictures photos images";
-    HideRoomAvatars => Media, hide_room_avatars_setting, "hide-room-avatars", "Hide room avatars", "Avatars", "pictures photos images";
-    HideSpaceAvatars => Media, hide_space_avatars_setting, "hide-space-avatars", "Hide space avatars", "Avatars", "spaces pictures photos images";
-    HideInviteAvatars => Media, hide_invite_avatars_setting, "hide-invite-avatars", "Hide avatars in invites", "Avatars", "invites invitations pictures photos images";
+    AutoShowMedia => Media, auto_show_media_setting, "auto-show-media", ("Automatically show media", "自动显示媒体"), ("Media within Messages", "消息中的媒体"), "images pictures photos videos gifs stickers custom emoji data usage fetch download public private rooms 自动 显示 媒体 图片 照片 视频 动图 贴纸 流量 下载 公开 私密";
+    ThumbnailHeight => Media, thumbnail_height_setting, "thumbnail-height", ("Maximum height of thumbnails", "缩略图最大高度"), ("Media within Messages", "消息中的媒体"), "image size thumbnails previews height pixels small medium large custom 缩略图 高度 大小 预览 图片 像素";
+    LinkPreviews => Media, link_preview_style_setting, "link-previews", ("Link previews", "链接预览"), ("Media within Messages", "消息中的媒体"), "url urls embeds cards links preview style compact large off 链接 预览 卡片 样式 紧凑";
+    HideUserAvatars => Media, hide_user_avatars_setting, "hide-user-avatars", ("Hide user avatars", "隐藏用户头像"), ("Avatars", "头像"), "people profile pictures photos images 隐藏 用户 头像 图片";
+    HideRoomAvatars => Media, hide_room_avatars_setting, "hide-room-avatars", ("Hide room avatars", "隐藏房间头像"), ("Avatars", "头像"), "pictures photos images 隐藏 房间 头像 图片";
+    HideSpaceAvatars => Media, hide_space_avatars_setting, "hide-space-avatars", ("Hide space avatars", "隐藏空间头像"), ("Avatars", "头像"), "spaces pictures photos images 隐藏 空间 头像 图片";
+    HideInviteAvatars => Media, hide_invite_avatars_setting, "hide-invite-avatars", ("Hide avatars in invites", "隐藏邀请中的头像"), ("Avatars", "头像"), "invites invitations pictures photos images 隐藏 邀请 头像 图片";
 
-    ShowNotifications => Notifications, show_notifications_setting, "show-notifications", "Show notifications", "This device", "notifications alerts system banners desktop push new messages";
-    NotificationContent => Notifications, notification_content_setting, "notification-content", "Show message content in notifications", "This device", "notifications preview text privacy";
-    PushNotifications => Notifications, push_notifications_setting, "push", "Push notifications", "This device", "push service provider background closed quit test unifiedpush ntfy firebase fcm apns";
-    DirectMessages => Notifications, direct_messages_setting, "direct-messages", "Direct messages", "Account default rules", "dms people one-to-one chats notify notifications sound silent off";
-    RoomMessages => Notifications, room_messages_setting, "room-messages", "Room messages", "Account default rules", "all messages rooms group chats notify notifications sound silent off";
-    BotMessages => Notifications, bot_messages_setting, "bot-messages", "Bot messages", "Account default rules", "bots notices notify notifications off";
-    Mentions => Notifications, mentions_setting, "mentions", "Mentions", "Account default rules", "mention replies reply name notify notifications sound silent off";
-    RoomMentions => Notifications, room_mentions_setting, "room-mentions", "@room mentions", "Account default rules", "room everyone mention notify notifications sound silent off";
-    InviteNotifications => Notifications, invites_setting, "invites", "Invites", "Account default rules", "invitations invite notify notifications sound silent off";
-    Calls => Notifications, calls_setting, "calls", "Calls", "Account default rules", "call ring video voice notify notifications sound silent off";
-    RoomUpgrades => Notifications, room_upgrades_setting, "room-upgrades", "Room upgrades", "Account default rules", "upgraded replaced tombstone new room version notify notifications sound silent off";
-    Keywords => Notifications, keywords_setting, "keywords", "Keywords", "Account default rules", "keyword words highlight custom mention notify notifications sound silent off";
+    ShowNotifications => Notifications, show_notifications_setting, "show-notifications", ("Show notifications", "显示通知"), ("This device", "此设备"), "notifications alerts system banners desktop push new messages 通知 提醒 系统 横幅 桌面 推送 新消息";
+    NotificationContent => Notifications, notification_content_setting, "notification-content", ("Show message content in notifications", "在通知中显示消息内容"), ("This device", "此设备"), "notifications preview text privacy 通知 预览 内容 隐私";
+    PushNotifications => Notifications, push_notifications_setting, "push", ("Push notifications", "推送通知"), ("This device", "此设备"), "push service provider background closed quit test unifiedpush ntfy firebase fcm apns 推送 通知 后台 服务 测试";
+    DirectMessages => Notifications, direct_messages_setting, "direct-messages", ("Direct messages", "私聊消息"), ("Account default rules", "账户默认规则"), "dms people one-to-one chats notify notifications sound silent off 私聊 私信 一对一 通知 声音 静音 关闭";
+    RoomMessages => Notifications, room_messages_setting, "room-messages", ("Room messages", "房间消息"), ("Account default rules", "账户默认规则"), "all messages rooms group chats notify notifications sound silent off 房间 群聊 所有消息 通知 声音 静音 关闭";
+    BotMessages => Notifications, bot_messages_setting, "bot-messages", ("Bot messages", "机器人消息"), ("Account default rules", "账户默认规则"), "bots notices notify notifications off 机器人 通知 关闭";
+    Mentions => Notifications, mentions_setting, "mentions", ("Mentions", "提及"), ("Account default rules", "账户默认规则"), "mention replies reply name notify notifications sound silent off 提及 @我 回复 通知 声音 静音 关闭";
+    RoomMentions => Notifications, room_mentions_setting, "room-mentions", ("@room mentions", "@room 提及"), ("Account default rules", "账户默认规则"), "room everyone mention notify notifications sound silent off 房间 所有人 提及 通知 声音 静音 关闭";
+    InviteNotifications => Notifications, invites_setting, "invites", ("Invites", "邀请"), ("Account default rules", "账户默认规则"), "invitations invite notify notifications sound silent off 邀请 通知 声音 静音 关闭";
+    Calls => Notifications, calls_setting, "calls", ("Calls", "通话"), ("Account default rules", "账户默认规则"), "call ring video voice notify notifications sound silent off 通话 来电 视频 语音 响铃 通知 静音 关闭";
+    RoomUpgrades => Notifications, room_upgrades_setting, "room-upgrades", ("Room upgrades", "房间升级"), ("Account default rules", "账户默认规则"), "upgraded replaced tombstone new room version notify notifications sound silent off 房间 升级 迁移 新版本 通知 静音 关闭";
+    Keywords => Notifications, keywords_setting, "keywords", ("Keywords", "关键词"), ("Account default rules", "账户默认规则"), "keyword words highlight custom mention notify notifications sound silent off 关键词 高亮 自定义 提及 通知 声音 静音 关闭";
 
-    ReadReceiptsPrivacy => Privacy, read_receipts_privacy_setting, "read-receipts", "Send read receipts", "Your activity", "read receipts seen private who can see";
-    SendTypingNotices => Privacy, send_typing_notices_setting, "send-typing", "Let others see when you're typing", "Your activity", "typing indicator notices send";
-    BlockedUsers => Privacy, blocked_users_setting, "blocked-users", "Blocked users", "Blocked users", "block unblock ignore ignored people spam";
+    ReadReceiptsPrivacy => Privacy, read_receipts_privacy_setting, "read-receipts", ("Send read receipts", "发送已读回执"), ("Your activity", "你的活动"), "read receipts seen private who can see 发送 已读 回执 隐私";
+    SendTypingNotices => Privacy, send_typing_notices_setting, "send-typing", ("Let others see when you're typing", "让他人看到你正在输入"), ("Your activity", "你的活动"), "typing indicator notices send 正在输入 输入状态 发送 隐私";
+    BlockedUsers => Privacy, blocked_users_setting, "blocked-users", ("Blocked users", "已屏蔽用户"), ("Blocked users", "已屏蔽用户"), "block unblock ignore ignored people spam 屏蔽 取消屏蔽 黑名单 忽略 垃圾消息 用户";
 
-    ShowInvitesInUnreads => Rooms, show_invites_in_unreads_setting, "invites-in-unreads", "Show invites under Unreads & Mentions", "Rooms list", "filters filter invites unread mentions";
-    MarkAsRead => Rooms, mark_as_read_setting, "mark-as-read", "Mark a room as read", "Rooms list", "read unread mark viewing manually";
-    BackgroundLoading => Rooms, background_loading_setting, "background-loading", "Load older messages in the background", "Room history", "back pagination history data unread count";
-    RoomDirectories => Rooms, room_directories_setting, "room-directories", "Room directories", "Room directories", "servers search public rooms explore directory";
+    ShowInvitesInUnreads => Rooms, show_invites_in_unreads_setting, "invites-in-unreads", ("Show invites under Unreads & Mentions", "在未读和提及中显示邀请"), ("Rooms list", "房间列表"), "filters filter invites unread mentions 筛选 邀请 未读 提及 房间列表";
+    MarkAsRead => Rooms, mark_as_read_setting, "mark-as-read", ("Mark a room as read", "将房间标为已读"), ("Rooms list", "房间列表"), "read unread mark viewing manually 标记 已读 未读 手动";
+    BackgroundLoading => Rooms, background_loading_setting, "background-loading", ("Load older messages in the background", "在后台加载历史消息"), ("Room history", "房间历史"), "back pagination history data unread count 后台 加载 历史 旧消息 流量 未读";
+    RoomDirectories => Rooms, room_directories_setting, "room-directories", ("Room directories", "房间目录"), ("Room directories", "房间目录"), "servers search public rooms explore directory 房间 目录 服务器 搜索 公开房间 探索";
 
-    MessageShields => Encryption, message_shields_setting, "message-shields", "Show warning shields on messages", "Warnings", "shield shields warnings unverified unencrypted authenticity security";
-    KeyBackup => Encryption, key_backup_setting, "key-backup", "Key backup & recovery", "Key backup & recovery", "recovery key backup secure storage passphrase restore history";
-    ResetIdentity => Encryption, reset_identity_setting, "reset-identity", "Reset encryption identity", "Encryption identity", "reset cross signing identity keys lost recovery key";
+    MessageShields => Encryption, message_shields_setting, "message-shields", ("Show warning shields on messages", "在消息上显示警告盾牌"), ("Warnings", "警告"), "shield shields warnings unverified unencrypted authenticity security 盾牌 警告 未验证 未加密 安全 真实性";
+    KeyBackup => Encryption, key_backup_setting, "key-backup", ("Key backup & recovery", "密钥备份与恢复"), ("Key backup & recovery", "密钥备份与恢复"), "recovery key backup secure storage passphrase restore history 密钥 备份 恢复 恢复密钥 安全存储 口令 密码 历史消息";
+    ResetIdentity => Encryption, reset_identity_setting, "reset-identity", ("Reset encryption identity", "重置加密身份"), ("Encryption identity", "加密身份"), "reset cross signing identity keys lost recovery key 重置 加密 身份 交叉签名 密钥 丢失";
 
-    WalletIdentity => Wallet, tsp_identity_setting, "identity", "Active identity", "Identity", "tsp did identity republish copy";
-    Wallets => Wallet, tsp_wallets_setting, "wallets", "Wallets", "Wallets", "tsp wallet create import did";
+    WalletIdentity => Wallet, tsp_identity_setting, "identity", ("Active identity", "当前身份"), ("Identity", "身份"), "tsp did identity republish copy 当前 身份 重新发布 复制";
+    Wallets => Wallet, tsp_wallets_setting, "wallets", ("Wallets", "钱包"), ("Wallets", "钱包"), "tsp wallet create import did 钱包 创建 导入";
 
-    Version => About, version_setting, "version", "Version info", "Version", "version build sdk testflight copy";
-    PrivacyPolicy => About, privacy_policy_setting, "privacy-policy", "Privacy policy", "Privacy & legal", "legal data";
-    TermsOfUse => About, privacy_policy_setting, "terms-of-use", "Terms of use", "Privacy & legal", "legal terms conditions rules service";
-    ProjectLinks => About, project_links_setting, "project", "Homepage, source code and issues", "Project & support", "homepage website github source code report issue bug feedback help support";
-    ClearCache => About, clear_cache_setting, "clear-cache", "Clear cache and reload", "Troubleshooting", "cache reset reload troubleshoot problems fix broken";
+    Version => About, version_setting, "version", ("Version info", "版本信息"), ("Version", "版本"), "version build sdk testflight copy 版本 构建 复制";
+    PrivacyPolicy => About, privacy_policy_setting, "privacy-policy", ("Privacy policy", "隐私政策"), ("Privacy & legal", "隐私与法律"), "legal data 隐私 政策 法律 数据";
+    TermsOfUse => About, privacy_policy_setting, "terms-of-use", ("Terms of use", "使用条款"), ("Privacy & legal", "隐私与法律"), "legal terms conditions rules service 使用 条款 法律 服务 规则";
+    ProjectLinks => About, project_links_setting, "project", ("Homepage, source code and issues", "主页、源代码与问题反馈"), ("Project & support", "项目与支持"), "homepage website github source code report issue bug feedback help support 主页 网站 源码 源代码 反馈 问题 帮助 支持";
+    ClearCache => About, clear_cache_setting, "clear-cache", ("Clear cache and reload", "清除缓存并重新加载"), ("Troubleshooting", "故障排查"), "cache reset reload troubleshoot problems fix broken 清除 缓存 重置 重新加载 重载 故障 修复";
 }
 
 impl SettingId {
@@ -490,4 +495,46 @@ fn words(text: &str) -> Vec<String> {
         .map(|word| word.chars().filter(|c| *c != '\'' && *c != '’').flat_map(char::to_lowercase).collect::<String>())
         .filter(|word| !word.is_empty())
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn setting_info_is_localized() {
+        let lang_en = SettingId::Language.info_for(ResolvedLanguage::English);
+        assert_eq!(lang_en.title, "Language");
+        assert_eq!(lang_en.group, "Display");
+
+        let lang_zh = SettingId::Language.info_for(ResolvedLanguage::SimplifiedChinese);
+        assert_eq!(lang_zh.title, "语言");
+        assert_eq!(lang_zh.group, "显示");
+
+        let theme_zh = SettingId::Theme.info_for(ResolvedLanguage::SimplifiedChinese);
+        assert_eq!(theme_zh.title, "主题");
+        assert_eq!(theme_zh.group, "显示");
+
+        let backup_zh = SettingId::KeyBackup.info_for(ResolvedLanguage::SimplifiedChinese);
+        assert_eq!(backup_zh.title, "密钥备份与恢复");
+        assert_eq!(backup_zh.group, "密钥备份与恢复");
+    }
+
+    #[test]
+    fn search_supports_chinese_keywords() {
+        let results = search("语言", |_| true);
+        assert!(results.iter().any(|r| r.target == SettingsTarget::Setting(SettingId::Language)));
+
+        let results = search("主题", |_| true);
+        assert!(results.iter().any(|r| r.target == SettingsTarget::Setting(SettingId::Theme)));
+
+        let results = search("通知", |_| true);
+        assert!(results.iter().any(|r| r.target == SettingsTarget::Setting(SettingId::ShowNotifications)));
+
+        let results = search("密钥", |_| true);
+        assert!(results.iter().any(|r| r.target == SettingsTarget::Setting(SettingId::KeyBackup)));
+
+        let results = search("缓存", |_| true);
+        assert!(results.iter().any(|r| r.target == SettingsTarget::Setting(SettingId::ClearCache)));
+    }
 }
