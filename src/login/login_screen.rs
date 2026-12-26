@@ -721,7 +721,7 @@ impl LoginScreen {
         }
         let homeserver = self.homeserver_to_use(cx);
         if !homeserver.is_empty() && !is_homeserver_address(&homeserver) {
-            let invalid = Err(String::from("That's not a valid homeserver address."));
+            let invalid = Err(tr("That's not a valid homeserver address.", "这不是有效的主服务器地址。").to_string());
             self.queried_homeserver = None;
             self.show_login_methods(cx, LoginMethodsState::Known(&invalid));
             return;
@@ -740,14 +740,14 @@ impl LoginScreen {
                 self.shown_methods = methods.clone();
                 // Say so when the homeserver leaves the user no choice of how to log in.
                 match (methods.has_password, methods.has_oauth || methods.has_sso) {
-                    (true, false) => Some("This homeserver only supports username + password login."),
-                    (false, true) => Some("This homeserver only supports browser-based login."),
+                    (true, false) => Some(tr("This homeserver only supports username + password login.", "该主服务器仅支持用户名和密码登录。")),
+                    (false, true) => Some(tr("This homeserver only supports browser-based login.", "该主服务器仅支持通过浏览器登录。")),
                     _ => None,
                 }
             }
             LoginMethodsState::Known(Ok(_)) => {
                 self.shown_methods = LoginMethods::default();
-                Some("This homeserver doesn't offer any login methods that Robrix supports.")
+                Some(tr("This homeserver doesn't offer any login methods that Robrix supports.", "该主服务器不提供 Robrix 支持的登录方式。"))
             }
             LoginMethodsState::Known(Err(error)) => {
                 self.shown_methods = EVERY_LOGIN_METHOD;

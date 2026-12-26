@@ -223,7 +223,7 @@ script_mod! {
                     }
                 }
                 ui_zoom_description := mod.widgets.SettingsItemDescription {
-                    body: "" // see UI_ZOOM_DESCRIPTION
+                    body: "" // set dynamically, see `ui_zoom_description()`
                 }
             }
 

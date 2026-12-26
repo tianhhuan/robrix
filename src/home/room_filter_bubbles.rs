@@ -206,16 +206,16 @@ fn bubble_label(filter: BubbleFilters) -> &'static str {
     }
 }
 
-/// The ID of each bubble's slot, the bubble's filter, and its text.
-const BUBBLES: [(LiveId, BubbleFilters, &str); 8] = [
-    (id!(unreads), BubbleFilters::Unreads, "Unreads"),
-    (id!(mentions), BubbleFilters::Mentions, "Mentions"),
-    (id!(people), BubbleFilters::People, "People"),
-    (id!(rooms), BubbleFilters::Rooms, "Rooms"),
-    (id!(mod_admin), BubbleFilters::ModAdmin, "Mod/Admin"),
-    (id!(favorites), BubbleFilters::Favorites, "Favorites"),
-    (id!(invites), BubbleFilters::Invites, "Invites"),
-    (id!(low_priority), BubbleFilters::LowPriority, "Low Priority"),
+/// The ID of each bubble's slot and its filter.
+const BUBBLES: [(LiveId, BubbleFilters); 8] = [
+    (id!(unreads), BubbleFilters::Unreads),
+    (id!(mentions), BubbleFilters::Mentions),
+    (id!(people), BubbleFilters::People),
+    (id!(rooms), BubbleFilters::Rooms),
+    (id!(mod_admin), BubbleFilters::ModAdmin),
+    (id!(favorites), BubbleFilters::Favorites),
+    (id!(invites), BubbleFilters::Invites),
+    (id!(low_priority), BubbleFilters::LowPriority),
 ];
 
 /// How long the bubbles take to slide to their new places, in seconds.
@@ -323,7 +323,7 @@ impl Widget for RoomFilterBubbles {
             Event::MouseDown(mde) if mde.button.is_primary() => {
                 self.mouse_hold = BUBBLES.iter()
                     .find(|(id, ..)| self.view.button(cx, &[*id, id!(bubble)]).pressed(&bubble_actions))
-                    .map(|&(_, filter, _)| MouseHold { filter, abs_start: mde.abs, timer: cx.start_timeout(TAP_COUNT_TIME) });
+                    .map(|&(_, filter)| MouseHold { filter, abs_start: mde.abs, timer: cx.start_timeout(TAP_COUNT_TIME) });
             }
             Event::MouseMove(mme) if self.mouse_hold.as_ref().is_some_and(|hold| (mme.abs - hold.abs_start).length() < TAP_COUNT_DISTANCE) => {}
             Event::MouseMove(_) | Event::MouseUp(_) => {
@@ -343,7 +343,7 @@ impl Widget for RoomFilterBubbles {
             if self.view.button(cx, ids!(clear.bubble)).clicked(&bubble_actions) {
                 selection = BubbleSelection::default();
             }
-            for (id, filter, _) in BUBBLES {
+            for (id, filter) in BUBBLES {
                 let bubble = self.view.button(cx, &[id, id!(bubble)]);
                 if bubble.clicked(&bubble_actions) {
                     // A tap includes an inactive bubble's filter, or deactivates an active bubble.
@@ -421,7 +421,7 @@ impl Widget for RoomFilterBubbles {
             Some(shown) => (shown, (shown.included ^ selection.included) | (shown.excluded ^ selection.excluded)),
             None => (BubbleSelection::default(), BubbleFilters::all()),
         };
-        for (id, filter, _text) in BUBBLES {
+        for (id, filter) in BUBBLES {
             if !restyled.contains(filter) {
                 continue;
             }
@@ -462,10 +462,10 @@ impl Widget for RoomFilterBubbles {
         let show_invites_in_unread_filters = cx.global::<AppPreferencesGlobal>().0.show_invites_in_unread_filters;
         let order: Vec<LiveId> = (!selection.is_empty()).then_some(id!(clear)).into_iter()
             .chain(self.selection_order.iter().filter_map(|active_filter| {
-                BUBBLES.iter().find(|(_, filter, _)| filter == active_filter).map(|(id, ..)| *id)
+                BUBBLES.iter().find(|(_, filter)| filter == active_filter).map(|(id, ..)| *id)
             }))
             .chain(BUBBLES.iter()
-                .filter(|(_, filter, _)| !selection.active().contains(*filter)
+                .filter(|(_, filter)| !selection.active().contains(*filter)
                     && !selection.is_pointless(*filter, show_invites_in_unread_filters)
                     && (*filter != BubbleFilters::Invites || self.has_invites)
                 )
@@ -510,7 +510,7 @@ impl Widget for RoomFilterBubbles {
             if slides.iter().any(|slide| slide.distance != 0.0) {
                 // The bubbles that were just activated or deactivated slide over the others.
                 let toggled = shown.active() ^ selection.active();
-                slides.sort_by_key(|slide| BUBBLES.iter().any(|(id, filter, _)| *id == slide.slot_id && toggled.contains(*filter)));
+                slides.sort_by_key(|slide| BUBBLES.iter().any(|(id, filter)| *id == slide.slot_id && toggled.contains(*filter)));
                 row.children.sort_by_key(|(id, _)| slides.iter().position(|slide| slide.slot_id == *id).unwrap_or(usize::MAX));
                 drop(row);
                 self.slides = slides;

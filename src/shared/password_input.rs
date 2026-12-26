@@ -2,6 +2,8 @@
 
 use makepad_widgets::*;
 
+use crate::i18n::tr;
+
 script_mod! {
     use mod.prelude.widgets.*
     use mod.widgets.*
@@ -40,7 +42,7 @@ script_mod! {
             // The right padding leaves enough room for the eye icon button,
             // which gets overlaid on top of it.
             padding: Inset{top: 10, bottom: 10, left: 10, right: 38}
-            empty_text: "Password"
+            empty_text: #(tr("Password", "密码"))
             is_password: true,
             is_multiline: false,
             autocapitalize: None,
