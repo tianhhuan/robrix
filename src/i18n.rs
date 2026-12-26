@@ -15,7 +15,7 @@ use crate::persistence;
 /// The user's configured UI language preference.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Language {
-    /// Follow the system locale (currently detected via `LC_ALL`, `LC_MESSAGES`, and `LANG`),
+    /// Follow the system locale (environment variables plus platform APIs on macOS/Windows),
     /// falling back to English if unavailable.
     #[default]
     Auto,
@@ -135,16 +135,91 @@ pub fn set_language(cx: &mut Cx, language: Language) {
     }
 }
 
-/// Detects the system language from standard POSIX locale environment variables.
+/// Detects the system language from POSIX environment variables and, when those are unset,
+/// from platform-specific locale sources (macOS `AppleLanguages`, Windows user default locale).
+///
+/// Android and iOS GUI locale detection are not yet wired and fall back to English.
 pub fn detect_system_language() -> ResolvedLanguage {
-    for var in ["LC_ALL", "LC_MESSAGES", "LANG"] {
+    for var in ["LC_ALL", "LC_MESSAGES"] {
         if let Ok(value) = std::env::var(var)
             && let Some(lang) = parse_locale_tag(&value)
         {
             return lang;
         }
     }
+    if let Ok(value) = std::env::var("LANGUAGE")
+        && let Some(lang) = parse_language_list(&value)
+    {
+        return lang;
+    }
+    if let Ok(value) = std::env::var("LANG")
+        && let Some(lang) = parse_locale_tag(&value)
+    {
+        return lang;
+    }
+    if let Some(tag) = detect_platform_locale()
+        && let Some(lang) = parse_locale_tag(&tag)
+    {
+        return lang;
+    }
     ResolvedLanguage::English
+}
+
+/// Parses a GNU gettext `LANGUAGE` colon-separated priority list such as `"zh_CN:zh:en_US"`.
+fn parse_language_list(list: &str) -> Option<ResolvedLanguage> {
+    list.split(':').find_map(parse_locale_tag)
+}
+
+#[cfg(target_os = "macos")]
+fn detect_platform_locale() -> Option<String> {
+    let output = std::process::Command::new("defaults")
+        .args(["read", "-g", "AppleLanguages"])
+        .output()
+        .ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    parse_apple_languages_output(&stdout)
+}
+
+#[cfg(target_os = "windows")]
+fn detect_platform_locale() -> Option<String> {
+    const LOCALE_NAME_MAX_LENGTH: usize = 85;
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn GetUserDefaultLocaleName(lp_locale_name: *mut u16, cch_locale_name: i32) -> i32;
+    }
+    let mut buf = [0u16; LOCALE_NAME_MAX_LENGTH];
+    // SAFETY: `buf` is valid for writes of `LOCALE_NAME_MAX_LENGTH` UTF-16 code units.
+    let len = unsafe { GetUserDefaultLocaleName(buf.as_mut_ptr(), buf.len() as i32) };
+    if len > 1 {
+        Some(String::from_utf16_lossy(&buf[..(len as usize - 1)]))
+    } else {
+        None
+    }
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
+fn detect_platform_locale() -> Option<String> {
+    None
+}
+
+/// Extracts the first locale tag from `defaults read -g AppleLanguages` output,
+/// e.g. `(\n    "zh-Hans-CN",\n    "en-US"\n)` -> `Some("zh-Hans-CN")`.
+#[cfg(any(target_os = "macos", test))]
+fn parse_apple_languages_output(output: &str) -> Option<String> {
+    for line in output.lines() {
+        let trimmed = line.trim().trim_end_matches(',').trim();
+        if trimmed.is_empty() || trimmed == "(" || trimmed == ")" {
+            continue;
+        }
+        let tag = trimmed.trim_matches('"').trim();
+        if !tag.is_empty() {
+            return Some(tag.to_string());
+        }
+    }
+    None
 }
 
 /// Parses a locale tag such as `"zh_CN.UTF-8"`, `"zh-Hans"`, or `"en_US.UTF-8"`.
@@ -195,6 +270,24 @@ mod tests {
         assert_eq!(parse_locale_tag("zh"), Some(ResolvedLanguage::SimplifiedChinese));
         assert_eq!(parse_locale_tag("en_US.UTF-8"), Some(ResolvedLanguage::English));
         assert_eq!(parse_locale_tag("fr_FR.UTF-8"), Some(ResolvedLanguage::English));
+    }
+
+    #[test]
+    fn parse_language_lists_and_apple_languages() {
+        assert_eq!(parse_language_list(""), None);
+        assert_eq!(parse_language_list(":C:POSIX"), None);
+        assert_eq!(parse_language_list("zh_CN:zh:en_US"), Some(ResolvedLanguage::SimplifiedChinese));
+        assert_eq!(parse_language_list("C:en_US:zh_CN"), Some(ResolvedLanguage::English));
+
+        let apple_zh = "(\n    \"zh-Hans-CN\",\n    \"en-US\"\n)\n";
+        assert_eq!(parse_apple_languages_output(apple_zh).as_deref(), Some("zh-Hans-CN"));
+        assert_eq!(
+            parse_apple_languages_output(apple_zh).as_deref().and_then(parse_locale_tag),
+            Some(ResolvedLanguage::SimplifiedChinese),
+        );
+        let apple_unquoted = "(\n    en-US\n)\n";
+        assert_eq!(parse_apple_languages_output(apple_unquoted).as_deref(), Some("en-US"));
+        assert_eq!(parse_apple_languages_output("(\n)\n"), None);
     }
 
     #[test]
