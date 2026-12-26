@@ -4,35 +4,70 @@ use makepad_widgets::*;
 
 use crate::{
     app::AppState,
+    i18n::tr,
     settings::{is_settings_screen_shown, select_radio, set_input_enabled, set_toggle_enabled, app_preferences::{AppPreferences, AppPreferencesGlobal, AutoShowMedia, LinkPreviewStyle, ThumbnailMaxHeight}, media_preview_config::{MediaPreviewConfigAction, set_auto_show_media, set_hide_invite_avatars}},
     shared::popup_list::{enqueue_popup_notification, PopupKind},
 };
 
-const AUTO_SHOW_MEDIA_DESC_ALWAYS: &str =
-    "Currently: media is fetched and shown automatically in all rooms.";
-const AUTO_SHOW_MEDIA_DESC_IN_PRIVATE_ROOMS: &str =
-    "Currently: media is only fetched and shown automatically in private rooms. In public rooms, tap/click on media to show it.";
-const AUTO_SHOW_MEDIA_DESC_NEVER: &str =
-    "Currently: media is never fetched and shown automatically in any room. You must tap/click on media to show it.";
+fn auto_show_media_desc(auto_show_media: AutoShowMedia) -> &'static str {
+    match auto_show_media {
+        AutoShowMedia::Always => tr(
+            "Currently: media is fetched and shown automatically in all rooms.",
+            "当前：在所有房间中自动获取并显示媒体。",
+        ),
+        AutoShowMedia::InPrivateRooms => tr(
+            "Currently: media is only fetched and shown automatically in private rooms. In public rooms, tap/click on media to show it.",
+            "当前：仅在私密房间中自动获取并显示媒体。在公开房间中，点击媒体即可显示。",
+        ),
+        AutoShowMedia::Never => tr(
+            "Currently: media is never fetched and shown automatically in any room. You must tap/click on media to show it.",
+            "当前：在任何房间都不会自动获取或显示媒体，需要点击媒体后才显示。",
+        ),
+    }
+}
 
 /// The radio buttons of each [`AutoShowMedia`] choice, in the order of its indexes.
 const AUTO_SHOW_MEDIA_RADIOS: &[&[LiveId]] = ids_array!(auto_show_media_always_radio, auto_show_media_private_rooms_radio, auto_show_media_never_radio);
 
-const HIDE_INVITE_AVATARS_DESC_ON: &str =
-    "Currently: avatars in invites are never fetched nor shown automatically.";
-const HIDE_INVITE_AVATARS_DESC_OFF: &str =
-    "Currently: avatars in invites are fetched and shown automatically (unless the above Avatar settings hide them).";
-const HIDE_INVITE_AVATARS_DESC_DISABLED: &str =
-    "Currently: the Avatar settings above already hide all avatars.";
+fn hide_invite_avatars_desc(prefs: &AppPreferences) -> &'static str {
+    if prefs.hides_all_avatars() {
+        tr(
+            "Currently: the Avatar settings above already hide all avatars.",
+            "当前：上方的头像设置已隐藏所有头像。",
+        )
+    } else if prefs.hide_invite_avatars {
+        tr(
+            "Currently: avatars in invites are never fetched nor shown automatically.",
+            "当前：不会自动获取或显示邀请中的头像。",
+        )
+    } else {
+        tr(
+            "Currently: avatars in invites are fetched and shown automatically (unless the above Avatar settings hide them).",
+            "当前：自动获取并显示邀请中的头像（除非上方头像设置将其隐藏）。",
+        )
+    }
+}
 
-const LINK_PREVIEW_STYLE_DESC_AUTOMATIC: &str =
-    "Currently: a link's image goes beside its text, or above it if there isn't enough room.<br>Links to images and GIFs show a bigger image.";
-const LINK_PREVIEW_STYLE_DESC_COMPACT: &str =
-    "Currently: a link's image always goes beside its text.";
-const LINK_PREVIEW_STYLE_DESC_LARGE: &str =
-    "Currently: a link's image always goes above its text.<br>Links to images and GIFs show a bigger image.";
-const LINK_PREVIEW_STYLE_DESC_OFF: &str =
-    "Currently: links in messages don't fetch or show previews.";
+fn link_preview_style_desc(style: LinkPreviewStyle) -> &'static str {
+    match style {
+        LinkPreviewStyle::Automatic => tr(
+            "Currently: a link's image goes beside its text, or above it if there isn't enough room.<br>Links to images and GIFs show a bigger image.",
+            "当前：链接图片显示在文字旁，空间不足时显示在上方。<br>图片和 GIF 链接会显示更大的预览图。",
+        ),
+        LinkPreviewStyle::Compact => tr(
+            "Currently: a link's image always goes beside its text.",
+            "当前：链接图片始终显示在文字旁。",
+        ),
+        LinkPreviewStyle::Large => tr(
+            "Currently: a link's image always goes above its text.<br>Links to images and GIFs show a bigger image.",
+            "当前：链接图片始终显示在文字上方。<br>图片和 GIF 链接会显示更大的预览图。",
+        ),
+        LinkPreviewStyle::Off => tr(
+            "Currently: links in messages don't fetch or show previews.",
+            "当前：消息中的链接不获取或显示预览。",
+        ),
+    }
+}
 
 const DEFAULT_CUSTOM_THUMB_HEIGHT: u32 = 300;
 
@@ -44,15 +79,18 @@ script_mod! {
         width: Fill, height: Fit
         flow: Down,
 
-        mod.widgets.SettingsGroupTitle { text: "Media within Messages" }
+        mod.widgets.SettingsGroupTitle { text: #(tr("Media within Messages", "消息中的媒体")) }
         mod.widgets.SettingsGroupDescription {
-            body: "Media includes images, stickers, GIFs, custom emoji, and more."
+            body: #(tr(
+                "Media includes images, stickers, GIFs, custom emoji, and more.",
+                "媒体包括图片、贴纸、GIF、自定义表情等。",
+            ))
         }
         mod.widgets.SettingsCard {
             auto_show_media_setting := mod.widgets.SettingsItem {
                 mod.widgets.SettingsItemLabel {
                     margin: Inset{top: 8, bottom: 5}
-                    text: "Automatically fetch and show media:"
+                    text: #(tr("Automatically fetch and show media:", "自动获取并显示媒体："))
                 }
                 View {
                     width: Fill, height: Fit
@@ -61,24 +99,24 @@ script_mod! {
                     spacing: 4,
 
                     auto_show_media_always_radio := mod.widgets.RobrixSettingsRadioButton {
-                        text: "Always, in all rooms (default)"
+                        text: #(tr("Always, in all rooms (default)", "始终在所有房间中（默认）"))
                     }
                     auto_show_media_private_rooms_radio := mod.widgets.RobrixSettingsRadioButton {
-                        text: "Only in private rooms"
+                        text: #(tr("Only in private rooms", "仅在私密房间中"))
                     }
                     auto_show_media_never_radio := mod.widgets.RobrixSettingsRadioButton {
-                        text: "Never (reduces data usage)"
+                        text: #(tr("Never (reduces data usage)", "从不（节省流量）"))
                     }
                 }
                 auto_show_media_description := mod.widgets.SettingsItemDescription {
-                    body: "" // set dynamically, see `AUTO_SHOW_MEDIA_DESC_*`
+                    body: "" // set dynamically, see `auto_show_media_desc()`
                 }
             }
 
             thumbnail_height_setting := mod.widgets.SettingsItem {
                 mod.widgets.SettingsItemLabel {
                     margin: Inset{top: 8, bottom: 5}
-                    text: "Maximum height of thumbnails & previews:"
+                    text: #(tr("Maximum height of thumbnails & previews:", "缩略图与预览最大高度："))
                 }
                 View {
                     width: Fill, height: Fit
@@ -87,15 +125,15 @@ script_mod! {
                     spacing: 4,
 
                     thumb_small_radio := mod.widgets.RobrixSettingsRadioButton {
-                        text: "Small (200 pixels)"
+                        text: #(tr("Small (200 pixels)", "小（200 像素）"))
                     }
 
                     thumb_medium_radio := mod.widgets.RobrixSettingsRadioButton {
-                        text: "Medium (300 pixels, default)"
+                        text: #(tr("Medium (300 pixels, default)", "中（300 像素，默认）"))
                     }
 
                     thumb_large_radio := mod.widgets.RobrixSettingsRadioButton {
-                        text: "Large (400 pixels)"
+                        text: #(tr("Large (400 pixels)", "大（400 像素）"))
                     }
 
                     View {
@@ -105,7 +143,7 @@ script_mod! {
                         spacing: 6,
 
                         thumb_custom_radio := mod.widgets.RobrixSettingsRadioButton {
-                            text: "Custom:"
+                            text: #(tr("Custom:", "自定义："))
                         }
 
                         // Read-only by default, enabled when `thumb_custom_radio` is selected.
@@ -126,7 +164,7 @@ script_mod! {
                                 color: (MESSAGE_TEXT_COLOR),
                                 text_style: MESSAGE_TEXT_STYLE { font_size: 11 },
                             }
-                            text: "pixels"
+                            text: #(tr("pixels", "像素"))
                         }
                     }
                 }
@@ -134,47 +172,47 @@ script_mod! {
 
             link_preview_style_setting := mod.widgets.SettingsItem {
                 mod.widgets.SettingsRow {
-                    mod.widgets.SettingsRowLabel { text: "Link previews:" }
+                    mod.widgets.SettingsRowLabel { text: #(tr("Link previews:", "链接预览：")) }
                     link_preview_style_dropdown := mod.widgets.RobrixSettingsDropDown {
                         width: 220,
-                        labels: ["Automatic (default)", "Compact", "Large", "Off"]
+                        labels: [#(tr("Automatic (default)", "自动（默认）")), #(tr("Compact", "紧凑")), #(tr("Large", "大图")), #(tr("Off", "关闭"))]
                         selected_item: 0
                     }
                 }
                 link_preview_style_description := mod.widgets.SettingsItemDescription {
-                    body: "" // set dynamically, see `LINK_PREVIEW_STYLE_DESC_*`
+                    body: "" // set dynamically, see `link_preview_style_desc()`
                 }
             }
         }
 
-        mod.widgets.SettingsGroupTitle { text: "Avatars" }
+        mod.widgets.SettingsGroupTitle { text: #(tr("Avatars", "头像")) }
         mod.widgets.SettingsCard {
             hide_user_avatars_setting := mod.widgets.SettingsItem {
                 hide_user_avatars_toggle := mod.widgets.RobrixSettingsToggle {
                     active: false,
-                    text: "Hide user avatars"
+                    text: #(tr("Hide user avatars", "隐藏用户头像"))
                 }
             }
             hide_room_avatars_setting := mod.widgets.SettingsItem {
                 hide_room_avatars_toggle := mod.widgets.RobrixSettingsToggle {
                     active: false,
-                    text: "Hide room avatars"
+                    text: #(tr("Hide room avatars", "隐藏房间头像"))
                 }
             }
             hide_space_avatars_setting := mod.widgets.SettingsItem {
                 hide_space_avatars_toggle := mod.widgets.RobrixSettingsToggle {
                     active: false,
-                    text: "Hide space avatars"
+                    text: #(tr("Hide space avatars", "隐藏空间头像"))
                 }
             }
             // Disabled while all of the toggles above are on.
             hide_invite_avatars_setting := mod.widgets.SettingsItem {
                 hide_invite_avatars_toggle := mod.widgets.RobrixSettingsToggle {
                     active: false,
-                    text: "Hide user and room avatars for invites"
+                    text: #(tr("Hide user and room avatars for invites", "隐藏邀请中的用户和房间头像"))
                 }
                 hide_invite_avatars_description := mod.widgets.SettingsSectionDescription {
-                    body: "" // set dynamically, see `HIDE_INVITE_AVATARS_DESC_*`
+                    body: "" // set dynamically, see `hide_invite_avatars_desc()`
                 }
             }
         }
@@ -231,7 +269,7 @@ impl MediaSettings {
                 set_auto_show_media(cx, app_state, new_auto_show_media);
                 Self::update_auto_show_media_description(cx, &self.view, new_auto_show_media);
                 enqueue_popup_notification(
-                    "Updated image visibility.",
+                    tr("Updated image visibility.", "已更新图片显示设置。"),
                     PopupKind::Success,
                     Some(3.0),
                 );
@@ -258,7 +296,7 @@ impl MediaSettings {
             set_toggle_enabled(cx, &self.view, ids!(hide_invite_avatars_setting), ids!(hide_invite_avatars_toggle), !prefs.hides_all_avatars(), Animate::Yes);
             Self::update_hide_invite_avatars_description(cx, &self.view, prefs);
             enqueue_popup_notification(
-                "Updated avatar visibility.",
+                tr("Updated avatar visibility.", "已更新头像显示设置。"),
                 PopupKind::Success,
                 Some(3.0),
             );
@@ -271,7 +309,7 @@ impl MediaSettings {
             set_hide_invite_avatars(cx, app_state, hide);
             Self::update_hide_invite_avatars_description(cx, &self.view, &app_state.app_prefs);
             enqueue_popup_notification(
-                "Updated the visibility of avatars in invites.",
+                tr("Updated the visibility of avatars in invites.", "已更新邀请中头像的显示设置。"),
                 PopupKind::Success,
                 Some(3.0),
             );
@@ -313,7 +351,7 @@ impl MediaSettings {
                 app_state.app_prefs.thumbnail_max_height = new_thumb;
                 app_state.app_prefs.on_thumbnail_max_height_changed(cx);
                 enqueue_popup_notification(
-                    "Updated max image thumbnail height.",
+                    tr("Updated max image thumbnail height.", "已更新图片缩略图最大高度。"),
                     PopupKind::Success,
                     Some(3.0),
                 );
@@ -331,7 +369,7 @@ impl MediaSettings {
                 Self::update_link_preview_style_description(cx, &self.view, new_style);
                 app_state.app_prefs.on_link_preview_style_changed(cx);
                 enqueue_popup_notification(
-                    "Updated link preview style.",
+                    tr("Updated link preview style.", "已更新链接预览样式。"),
                     PopupKind::Success,
                     Some(3.0),
                 );
@@ -354,7 +392,7 @@ impl MediaSettings {
                             app_state.app_prefs.thumbnail_max_height = new_thumb;
                             app_state.app_prefs.on_thumbnail_max_height_changed(cx);
                             enqueue_popup_notification(
-                                "Updated max image thumbnail height.",
+                                tr("Updated max image thumbnail height.", "已更新图片缩略图最大高度。"),
                                 PopupKind::Success,
                                 Some(3.0),
                             );
@@ -362,7 +400,10 @@ impl MediaSettings {
                     }
                     None if !text.trim().is_empty() => {
                         enqueue_popup_notification(
-                            "Custom thumbnail height must be a positive whole number.",
+                            tr(
+                                "Custom thumbnail height must be a positive whole number.",
+                                "自定义缩略图高度必须是正整数。",
+                            ),
                             PopupKind::Error,
                             Some(4.0),
                         );
@@ -423,33 +464,15 @@ impl MediaSettings {
     }
 
     fn update_auto_show_media_description(cx: &mut Cx, view: &View, auto_show_media: AutoShowMedia) {
-        let text = match auto_show_media {
-            AutoShowMedia::Always => AUTO_SHOW_MEDIA_DESC_ALWAYS,
-            AutoShowMedia::InPrivateRooms => AUTO_SHOW_MEDIA_DESC_IN_PRIVATE_ROOMS,
-            AutoShowMedia::Never => AUTO_SHOW_MEDIA_DESC_NEVER,
-        };
-        view.html(cx, ids!(auto_show_media_description)).set_text(cx, text);
+        view.html(cx, ids!(auto_show_media_description)).set_text(cx, auto_show_media_desc(auto_show_media));
     }
 
     fn update_hide_invite_avatars_description(cx: &mut Cx, view: &View, prefs: &AppPreferences) {
-        let text = if prefs.hides_all_avatars() {
-            HIDE_INVITE_AVATARS_DESC_DISABLED
-        } else if prefs.hide_invite_avatars {
-            HIDE_INVITE_AVATARS_DESC_ON
-        } else {
-            HIDE_INVITE_AVATARS_DESC_OFF
-        };
-        view.html(cx, ids!(hide_invite_avatars_description)).set_text(cx, text);
+        view.html(cx, ids!(hide_invite_avatars_description)).set_text(cx, hide_invite_avatars_desc(prefs));
     }
 
     fn update_link_preview_style_description(cx: &mut Cx, view: &View, style: LinkPreviewStyle) {
-        let text = match style {
-            LinkPreviewStyle::Automatic => LINK_PREVIEW_STYLE_DESC_AUTOMATIC,
-            LinkPreviewStyle::Compact => LINK_PREVIEW_STYLE_DESC_COMPACT,
-            LinkPreviewStyle::Large => LINK_PREVIEW_STYLE_DESC_LARGE,
-            LinkPreviewStyle::Off => LINK_PREVIEW_STYLE_DESC_OFF,
-        };
-        view.html(cx, ids!(link_preview_style_description)).set_text(cx, text);
+        view.html(cx, ids!(link_preview_style_description)).set_text(cx, link_preview_style_desc(style));
     }
 }
 

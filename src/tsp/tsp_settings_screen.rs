@@ -1,9 +1,11 @@
 
 use makepad_widgets::*;
 
-use crate::{settings::is_settings_screen_shown, shared::popup_list::{enqueue_popup_notification, PopupKind}, tsp::{create_did_modal::CreateDidModalAction, create_wallet_modal::CreateWalletModalAction, submit_tsp_request, tsp_state_ref, TspIdentityAction, TspRequest, TspWalletAction, TspWalletEntry, TspWalletMetadata}};
+use crate::{i18n::{self, tr}, settings::is_settings_screen_shown, shared::popup_list::{enqueue_popup_notification, PopupKind}, tsp::{create_did_modal::CreateDidModalAction, create_wallet_modal::CreateWalletModalAction, submit_tsp_request, tsp_state_ref, TspIdentityAction, TspRequest, TspWalletAction, TspWalletEntry, TspWalletMetadata}};
 
-const REPUBLISH_IDENTITY_BUTTON_TEXT: &str = "Republish Current Identity to DID Server";
+fn republish_identity_button_text() -> &'static str {
+    tr("Republish Current Identity to DID Server", "将当前身份重新发布到 DID 服务器")
+}
 
 script_mod! {
     link tsp_enabled
@@ -19,13 +21,13 @@ script_mod! {
         identity_color_active: (COLOR_FG_ACCEPT_GREEN)
         identity_color_missing: (COLOR_TEXT_WARNING_NOT_FOUND)
 
-        mod.widgets.SettingsGroupTitle { text: "Identity" }
+        mod.widgets.SettingsGroupTitle { text: #(tr("Identity", "身份")) }
         mod.widgets.SettingsCard {
             tsp_identity_setting := mod.widgets.SettingsItem {
                 padding: Inset{left: 16.5, right: 16.5, top: 4, bottom: 11.5}
                 mod.widgets.SettingsItemLabel {
                     margin: Inset{top: 8, bottom: 6}
-                    text: "Your active identity:"
+                    text: #(tr("Your active identity:", "当前身份："))
                 }
 
                 View {
@@ -57,12 +59,12 @@ script_mod! {
                     margin: Inset{top: 8, bottom: 5},
                     draw_icon.svg: (ICON_UPLOAD)
                     icon_walk: Walk{width: 16, height: 16}
-                    text: #(REPUBLISH_IDENTITY_BUTTON_TEXT)
+                    text: #(republish_identity_button_text())
                 }
             }
         }
 
-        mod.widgets.SettingsGroupTitle { text: "Wallets" }
+        mod.widgets.SettingsGroupTitle { text: #(tr("Wallets", "钱包")) }
         mod.widgets.SettingsCard {
             tsp_wallets_setting := mod.widgets.SettingsItem {
                 padding: Inset{left: 16.5, right: 16.5, top: 4, bottom: 11.5}
@@ -76,7 +78,7 @@ script_mod! {
                             color: (COLOR_TEXT_WARNING_NOT_FOUND),
                             text_style: MESSAGE_TEXT_STYLE { font_size: 11 },
                         }
-                        text: "No wallets found. Create or import a wallet."
+                        text: #(tr("No wallets found. Create or import a wallet.", "未找到钱包，请创建或导入一个钱包。"))
                     }
                 }
 
@@ -110,7 +112,7 @@ script_mod! {
                         margin: Inset{top: 5, bottom: 5},
                         draw_icon.svg: (ICON_ADD_USER)
                         icon_walk: Walk{width: 19, height: Fit, margin: 0}
-                        text: "Create New Identity (DID)"
+                        text: #(tr("Create New Identity (DID)", "创建新身份 (DID)"))
                     }
 
                     create_wallet_button := RobrixPositiveIconButton {
@@ -120,7 +122,7 @@ script_mod! {
                         margin: Inset{top: 5, bottom: 5},
                         draw_icon.svg: (ICON_ADD_WALLET)
                         icon_walk: Walk{width: 21, height: Fit, margin: 0}
-                        text: "Create New Wallet"
+                        text: #(tr("Create New Wallet", "创建新钱包"))
                     }
 
                     import_wallet_button := RobrixIconButton {
@@ -128,7 +130,7 @@ script_mod! {
                         height: mod.widgets.SETTINGS_BUTTON_HEIGHT,
                         padding: Inset{top: 10, bottom: 10, left: 12, right: 15}
                         margin: Inset{top: 5, bottom: 5}
-                        text: "Import Existing Wallet"
+                        text: #(tr("Import Existing Wallet", "导入现有钱包"))
                         draw_icon +: {
                             svg: (ICON_IMPORT)
                             color: (COLOR_TEXT_ON_ACCENT)
@@ -229,7 +231,7 @@ impl Widget for TspSettingsScreen {
             self.wallets.as_ref().and_then(|ws| ws.active_identity.as_deref())
         {
             Some(current_did) => (current_did, self.identity_color_active, true),
-            None => ("No default identity has been set.", self.identity_color_missing, false),
+            None => (tr("No default identity has been set.", "尚未设置默认身份。"), self.identity_color_missing, false),
         };
         let current_identity_label = self.view.label(cx, ids!(current_identity_label));
         current_identity_label.set_text(cx, current_did_text);
@@ -294,7 +296,11 @@ impl WidgetMatchEvent for TspSettingsScreen {
                         continue;
                     }
                     enqueue_popup_notification(
-                        format!("Removed wallet \"{}\".", metadata.wallet_name),
+                        if i18n::is_zh() {
+                            format!("已移除钱包“{}”。", metadata.wallet_name)
+                        } else {
+                            format!("Removed wallet \"{}\".", metadata.wallet_name)
+                        },
                         PopupKind::Success,
                         Some(4.0),
                     );
@@ -302,8 +308,12 @@ impl WidgetMatchEvent for TspSettingsScreen {
                         // If the removed wallet was the default wallet, notify the user.
                         // The user should then select another wallet as the default.
                         enqueue_popup_notification(
-                            "The default wallet was removed.\n\n\
+                            tr(
+                                "The default wallet was removed.\n\n\
                                 TSP features will not work properly until you set a default wallet.",
+                                "默认钱包已被移除。\n\n\
+                                在设置新的默认钱包之前，TSP 功能将无法正常工作。",
+                            ),
                             PopupKind::Warning,
                             None,
                         );
@@ -329,7 +339,10 @@ impl WidgetMatchEvent for TspSettingsScreen {
                 }
                 Some(TspWalletAction::DefaultWalletChanged(Err(_))) => {
                     enqueue_popup_notification(
-                        "Failed to set default wallet, could not find or open selected wallet.",
+                        tr(
+                            "Failed to set default wallet, could not find or open selected wallet.",
+                            "设置默认钱包失败，无法找到或打开所选钱包。",
+                        ),
                         PopupKind::Error,
                         None,
                     );
@@ -349,7 +362,11 @@ impl WidgetMatchEvent for TspSettingsScreen {
                 }
                 Some(TspWalletAction::WalletOpened(Err(e))) => {
                     enqueue_popup_notification(
-                        format!("Failed to open wallet: {e}"),
+                        if i18n::is_zh() {
+                            format!("打开钱包失败：{e}")
+                        } else {
+                            format!("Failed to open wallet: {e}")
+                        },
                         PopupKind::Error,
                         None,
                     );
@@ -375,18 +392,26 @@ impl WidgetMatchEvent for TspSettingsScreen {
                     // restore the republish button to its original state.
                     let republish_identity_button = self.view.button(cx, ids!(republish_identity_button));
                     republish_identity_button.set_enabled(cx, true);
-                    republish_identity_button.set_text(cx, REPUBLISH_IDENTITY_BUTTON_TEXT);
+                    republish_identity_button.set_text(cx, republish_identity_button_text());
                     match result {
                         Ok(did) => {
                             enqueue_popup_notification(
-                                format!("Successfully republished identity \"{}\" to the DID server.", did),
+                                if i18n::is_zh() {
+                                    format!("已成功将身份“{did}”重新发布到 DID 服务器。")
+                                } else {
+                                    format!("Successfully republished identity \"{did}\" to the DID server.")
+                                },
                                 PopupKind::Success,
                                 Some(5.0),
                             );
                         }
                         Err(e) => {
                             enqueue_popup_notification(
-                                format!("Failed to republish identity to the DID server: {e}"),
+                                if i18n::is_zh() {
+                                    format!("将身份重新发布到 DID 服务器失败：{e}")
+                                } else {
+                                    format!("Failed to republish identity to the DID server: {e}")
+                                },
                                 PopupKind::Error,
                                 None,
                             );
@@ -412,13 +437,16 @@ impl WidgetMatchEvent for TspSettingsScreen {
             if let Some(did) = self.wallets.as_ref().and_then(|ws| ws.active_identity.as_deref()) {
                 cx.copy_to_clipboard(did);
                 enqueue_popup_notification(
-                    "Copied your default TSP identity to the clipboard.",
+                    tr(
+                        "Copied your default TSP identity to the clipboard.",
+                        "已将默认 TSP 身份复制到剪贴板。",
+                    ),
                     PopupKind::Success,
                     Some(3.0),
                 );
             } else {
                 enqueue_popup_notification(
-                    "No default TSP identity has been set.",
+                    tr("No default TSP identity has been set.", "尚未设置默认 TSP 身份。"),
                     PopupKind::Warning,
                     Some(4.0),
                 );
@@ -433,12 +461,15 @@ impl WidgetMatchEvent for TspSettingsScreen {
             if self.has_default_wallet() {
                 if let Some(our_did) = self.wallets.as_ref().and_then(|ws| ws.active_identity.as_deref()) {
                     republish_identity_button.set_enabled(cx, false);
-                    republish_identity_button.set_text(cx, "Republishing DID now...");
+                    republish_identity_button.set_text(cx, tr("Republishing DID now...", "正在重新发布 DID..."));
 
                     submit_tsp_request(TspRequest::RepublishDid { did: our_did.to_string() });
                 } else {
                     enqueue_popup_notification(
-                        "You must set a default TSP identity to be republished.",
+                        tr(
+                            "You must set a default TSP identity to be republished.",
+                            "必须先设置默认 TSP 身份才能重新发布。",
+                        ),
                         PopupKind::Error,
                         Some(5.0),
                     );
@@ -459,7 +490,10 @@ impl WidgetMatchEvent for TspSettingsScreen {
         if self.view.button(cx, ids!(import_wallet_button)).clicked(actions) {
             // TODO: support importing an existing wallet.
             enqueue_popup_notification(
-                "Importing an existing wallet is not yet implemented.",
+                tr(
+                    "Importing an existing wallet is not yet implemented.",
+                    "暂不支持导入现有钱包。",
+                ),
                 PopupKind::Warning,
                 Some(4.0),
             );
@@ -495,7 +529,10 @@ impl TspSettingsScreen {
     fn has_default_wallet(&self) -> bool {
         let Some(wallets) = self.wallets.as_ref() else {
             enqueue_popup_notification(
-                "No TSP wallets found.\n\nPlease create or import a wallet.",
+                tr(
+                    "No TSP wallets found.\n\nPlease create or import a wallet.",
+                    "未找到 TSP 钱包。\n\n请创建或导入一个钱包。",
+                ),
                 PopupKind::Warning,
                 Some(5.0),
             );
@@ -503,7 +540,10 @@ impl TspSettingsScreen {
         };
         if wallets.active_wallet.is_none() {
             enqueue_popup_notification(
-                "No default TSP wallet is set.\n\nPlease select or create a default wallet.",
+                tr(
+                    "No default TSP wallet is set.\n\nPlease select or create a default wallet.",
+                    "尚未设置默认 TSP 钱包。\n\n请选择或创建一个默认钱包。",
+                ),
                 PopupKind::Warning,
                 Some(5.0),
             );

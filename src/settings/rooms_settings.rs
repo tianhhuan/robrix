@@ -5,15 +5,24 @@ use makepad_widgets::*;
 
 use crate::{
     app::AppState,
+    i18n::tr,
     persistence,
     settings::{is_settings_screen_shown, app_preferences::{AppPreferences, AppPreferencesGlobal, MarkAsReadBehavior}},
     shared::popup_list::{enqueue_popup_notification, PopupKind},
 };
 
-const MARK_AS_READ_DESC_VIEWING: &str =
-    "Currently: messages are marked as read after you scroll or interact with a timeline.";
-const MARK_AS_READ_DESC_MANUAL: &str =
-    "Currently: you must mark each room as read manually.";
+fn mark_as_read_desc(behavior: MarkAsReadBehavior) -> &'static str {
+    match behavior {
+        MarkAsReadBehavior::WhenViewingMessages => tr(
+            "Currently: messages are marked as read after you scroll or interact with a timeline.",
+            "当前：在你滚动或与消息时间线交互后，消息会被标为已读。",
+        ),
+        MarkAsReadBehavior::Manual => tr(
+            "Currently: you must mark each room as read manually.",
+            "当前：你需要手动将每个房间标为已读。",
+        ),
+    }
+}
 
 script_mod! {
     use mod.prelude.widgets.*
@@ -23,38 +32,41 @@ script_mod! {
         width: Fill, height: Fit
         flow: Down,
 
-        mod.widgets.SettingsGroupTitle { text: "Rooms list" }
+        mod.widgets.SettingsGroupTitle { text: #(tr("Rooms list", "房间列表")) }
         mod.widgets.SettingsCard {
             show_invites_in_unreads_setting := mod.widgets.SettingsItem {
                 show_invites_in_unread_filters_toggle := mod.widgets.RobrixSettingsToggle {
                     active: false,
-                    text: "Show Invites under Unreads & Mentions"
+                    text: #(tr("Show Invites under Unreads & Mentions", "在未读和提及中显示邀请"))
                 }
             }
             mark_as_read_setting := mod.widgets.SettingsItem {
                 mod.widgets.SettingsRow {
-                    mod.widgets.SettingsRowLabel { text: "Mark a room as read:" }
+                    mod.widgets.SettingsRowLabel { text: #(tr("Mark a room as read:", "将房间标为已读：")) }
                     mark_as_read_dropdown := mod.widgets.RobrixSettingsDropDown {
                         width: 240,
-                        labels: ["When viewing messages", "Only manually"]
+                        labels: [#(tr("When viewing messages", "查看消息时")), #(tr("Only manually", "仅手动标记"))]
                         selected_item: 0
                     }
                 }
                 mark_as_read_description := mod.widgets.SettingsItemDescription {
-                    body: "" // set dynamically, see `MARK_AS_READ_DESC_*`
+                    body: "" // set dynamically, see `mark_as_read_desc()`
                 }
             }
         }
 
-        mod.widgets.SettingsGroupTitle { text: "Room history" }
+        mod.widgets.SettingsGroupTitle { text: #(tr("Room history", "房间历史")) }
         mod.widgets.SettingsCard {
             background_loading_setting := mod.widgets.SettingsItem {
                 automatic_back_pagination_toggle := mod.widgets.RobrixSettingsToggle {
                     active: true,
-                    text: "Load older messages in the background"
+                    text: #(tr("Load older messages in the background", "在后台加载历史消息"))
                 }
                 mod.widgets.SettingsSectionDescription {
-                    body: "Automatically back paginates room history for a more accurate latest message and unread count, and to notify you about messages you missed. Uses more data. Only takes effect after restarting Robrix."
+                    body: #(tr(
+                        "Automatically back paginates room history for a more accurate latest message and unread count, and to notify you about messages you missed. Uses more data. Only takes effect after restarting Robrix.",
+                        "自动在后台向上拉取房间历史消息，以获得更准确的最新消息和未读计数，并提醒错过的消息。会消耗更多流量。重启 Robrix 后生效。",
+                    ))
                 }
             }
         }
@@ -112,7 +124,7 @@ impl RoomsSettings {
             app_state.app_prefs.show_invites_in_unread_filters = show;
             app_state.app_prefs.on_show_invites_in_unread_filters_changed(cx);
             enqueue_popup_notification(
-                "Updated the Unreads and Mentions filters.",
+                tr("Updated the Unreads and Mentions filters.", "已更新“未读和提及”筛选设置。"),
                 PopupKind::Success,
                 Some(3.0),
             );
@@ -125,7 +137,7 @@ impl RoomsSettings {
                 Self::update_mark_as_read_description(cx, &self.view, new_behavior);
                 app_state.app_prefs.on_mark_as_read_behavior_changed(cx);
                 enqueue_popup_notification(
-                    "Updated mark-as-read behavior.",
+                    tr("Updated mark-as-read behavior.", "已更新标记为已读方式。"),
                     PopupKind::Success,
                     Some(3.0),
                 );
@@ -135,7 +147,10 @@ impl RoomsSettings {
         if is_shown && let Some(enabled) = self.view.check_box(cx, ids!(automatic_back_pagination_toggle)).changed(actions) {
             match persistence::save_automatic_back_pagination(enabled) {
                 Ok(()) => enqueue_popup_notification(
-                    "Updated background loading. Restart Robrix to apply it.",
+                    tr(
+                        "Updated background loading. Restart Robrix to apply it.",
+                        "已更新后台加载设置，请重启 Robrix 后生效。",
+                    ),
                     PopupKind::Success,
                     Some(3.0),
                 ),
@@ -143,7 +158,7 @@ impl RoomsSettings {
                     error!("Failed to save the background loading setting. Error: {e}");
                     self.view.check_box(cx, ids!(automatic_back_pagination_toggle)).set_active(cx, !enabled, Animate::Yes);
                     enqueue_popup_notification(
-                        "Failed to save the background loading setting.",
+                        tr("Failed to save the background loading setting.", "保存后台加载设置失败。"),
                         PopupKind::Error,
                         Some(4.0),
                     );
@@ -176,11 +191,7 @@ impl RoomsSettings {
     }
 
     fn update_mark_as_read_description(cx: &mut Cx, view: &View, behavior: MarkAsReadBehavior) {
-        let text = match behavior {
-            MarkAsReadBehavior::WhenViewingMessages => MARK_AS_READ_DESC_VIEWING,
-            MarkAsReadBehavior::Manual => MARK_AS_READ_DESC_MANUAL,
-        };
-        view.html(cx, ids!(mark_as_read_description)).set_text(cx, text);
+        view.html(cx, ids!(mark_as_read_description)).set_text(cx, mark_as_read_desc(behavior));
     }
 }
 

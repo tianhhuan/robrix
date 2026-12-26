@@ -11,6 +11,7 @@ use ruma::{OwnedServerName, ServerName};
 use crate::{
     app::{AppState, ConfirmDeleteAction},
     directory_search::RoomDirectory,
+    i18n::{self, tr},
     settings::is_settings_screen_shown,
     shared::{confirmation_modal::ConfirmationModalContent, popup_list::{PopupKind, enqueue_popup_notification}},
     sliding_sync::current_user_id,
@@ -25,16 +26,19 @@ script_mod! {
         width: Fill, height: Fit
         flow: Down
 
-        mod.widgets.SettingsGroupTitle { text: "Room directories" }
+        mod.widgets.SettingsGroupTitle { text: #(tr("Room directories", "房间目录")) }
         mod.widgets.SettingsCard {
             room_directories_setting := mod.widgets.SettingsItem {
                 mod.widgets.SettingsInfoList {
                     margin: Inset{left: 0, top: 8, bottom: 2, right: 5}
-                    body: "<ul><li>We search your homeserver's room directory and each checked one below.</li><li>Searches are anonymous and go through your homeserver.</li></ul>"
+                    body: #(tr(
+                        "<ul><li>We search your homeserver's room directory and each checked one below.</li><li>Searches are anonymous and go through your homeserver.</li></ul>",
+                        "<ul><li>我们会搜索你主服务器的房间目录以及下方勾选的每个目录。</li><li>搜索是匿名的，且通过你的主服务器发起。</li></ul>",
+                    ))
                 }
 
                 no_room_directories_label := mod.widgets.SettingsEmptyListLabel {
-                    label +: { text: "You're only searching your homeserver's room directory." }
+                    label +: { text: #(tr("You're only searching your homeserver's room directory.", "当前仅搜索你主服务器的房间目录。")) }
                 }
 
                 mod.widgets.SettingsListBox {
@@ -102,7 +106,7 @@ script_mod! {
                 }
 
                 add_room_directory_row := mod.widgets.SettingsAddRow {
-                    input +: { empty_text: "Add a server, like example.org" }
+                    input +: { empty_text: #(tr("Add a server, like example.org", "添加服务器，例如 example.org")) }
                 }
             }
         }
@@ -149,9 +153,20 @@ impl Widget for RoomDirectorySettings {
                 if let Some(is_enabled) = item.check_box(cx, ids!(enabled_checkbox)).changed(actions) {
                     directory.is_enabled = is_enabled;
                     is_changed = true;
-                    let message = if is_enabled { "Now searching" } else { "Stopped searching" };
+                    let server = &directory.server;
+                    let message = if i18n::is_zh() {
+                        if is_enabled {
+                            format!("已开始搜索 {server} 的房间目录。")
+                        } else {
+                            format!("已停止搜索 {server} 的房间目录。")
+                        }
+                    } else if is_enabled {
+                        format!("Now searching the room directory of {server}.")
+                    } else {
+                        format!("Stopped searching the room directory of {server}.")
+                    };
                     enqueue_popup_notification(
-                        format!("{message} the room directory of {}.", directory.server),
+                        message,
                         PopupKind::Success,
                         Some(3.0),
                     );
@@ -162,9 +177,13 @@ impl Widget for RoomDirectorySettings {
                     remove_button.reset_hover(cx);
                     let server = directory.server.clone();
                     let content = ConfirmationModalContent {
-                        title_text: "Remove Room Directory".into(),
-                        body_text: format!("Stop searching the room directory of {server}? You can add it back at any time.").into(),
-                        accept_button_text: Some("Remove".into()),
+                        title_text: tr("Remove Room Directory", "移除房间目录").into(),
+                        body_text: if i18n::is_zh() {
+                            format!("要停止搜索 {server} 的房间目录吗？你可以随时重新添加。")
+                        } else {
+                            format!("Stop searching the room directory of {server}? You can add it back at any time.")
+                        }.into(),
+                        accept_button_text: Some(tr("Remove", "移除").into()),
                         on_accept_clicked: Some(Box::new(move |cx| cx.action(RoomDirectorySettingsAction::Remove(server)))),
                         ..Default::default()
                     };
@@ -178,7 +197,11 @@ impl Widget for RoomDirectorySettings {
                 directories.retain(|directory| directory.server != *server);
                 is_changed = true;
                 enqueue_popup_notification(
-                    format!("Removed the room directory of {server}."),
+                    if i18n::is_zh() {
+                        format!("已移除 {server} 的房间目录。")
+                    } else {
+                        format!("Removed the room directory of {server}.")
+                    },
                     PopupKind::Success,
                     Some(3.0),
                 );
@@ -197,18 +220,30 @@ impl Widget for RoomDirectorySettings {
                 .trim_end_matches('/');
             match ServerName::parse(server_name) {
                 Ok(server) if Some(&server) == self.own_server.as_ref() => {
-                    enqueue_popup_notification("We always search your homeserver's room directory.", PopupKind::Info, Some(4.0));
+                    enqueue_popup_notification(
+                        tr("We always search your homeserver's room directory.", "我们始终会搜索你主服务器的房间目录。"),
+                        PopupKind::Info,
+                        Some(4.0),
+                    );
                 }
                 Ok(server) if directories.iter().any(|directory| directory.server == server) => {
                     enqueue_popup_notification(
-                        format!("The room directory of {server} is already listed."),
+                        if i18n::is_zh() {
+                            format!("{server} 的房间目录已在列表中。")
+                        } else {
+                            format!("The room directory of {server} is already listed.")
+                        },
                         PopupKind::Info,
                         Some(4.0),
                     );
                 }
                 Ok(server) => {
                     enqueue_popup_notification(
-                        format!("Now searching the room directory of {server}."),
+                        if i18n::is_zh() {
+                            format!("已开始搜索 {server} 的房间目录。")
+                        } else {
+                            format!("Now searching the room directory of {server}.")
+                        },
                         PopupKind::Success,
                         Some(3.0),
                     );
@@ -218,7 +253,11 @@ impl Widget for RoomDirectorySettings {
                 }
                 Err(_) if text.is_empty() => {}
                 Err(_) => {
-                    enqueue_popup_notification("Enter a server name, like example.org.", PopupKind::Error, Some(4.0));
+                    enqueue_popup_notification(
+                        tr("Enter a server name, like example.org.", "请输入服务器名称，例如 example.org。"),
+                        PopupKind::Error,
+                        Some(4.0),
+                    );
                 }
             }
         }

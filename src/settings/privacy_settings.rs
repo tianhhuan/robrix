@@ -7,21 +7,38 @@ use matrix_sdk::ruma::OwnedUserId;
 use crate::{
     app::AppState,
     block_user_modal::{BlockUserModalAction, BlockUserRequest},
+    i18n::tr,
     settings::{is_settings_screen_shown, update_toggle_description, app_preferences::{AppPreferences, AppPreferencesGlobal, ReadReceiptsPrivacy}},
     shared::popup_list::{enqueue_popup_notification, PopupKind},
     sliding_sync::{BlockedUsersUpdated, get_blocked_users},
 };
 
-const READ_RECEIPTS_PRIVACY_DESC_EVERYONE: &str =
-    "Currently: others can see how far you've read.";
-const READ_RECEIPTS_PRIVACY_DESC_OWN_DEVICES: &str =
-    "Currently: only your own devices can see how far you've read.";
+fn read_receipts_privacy_desc(privacy: ReadReceiptsPrivacy) -> &'static str {
+    match privacy {
+        ReadReceiptsPrivacy::Everyone => tr(
+            "Currently: others can see how far you've read.",
+            "当前：其他人可以看到你的阅读进度。",
+        ),
+        ReadReceiptsPrivacy::OnlyMyDevices => tr(
+            "Currently: only your own devices can see how far you've read.",
+            "当前：仅你自己的设备可以看到你的阅读进度。",
+        ),
+    }
+}
 
 // The descriptions beneath each on/off toggle, as `(on, off)` pairs.
-const SEND_TYPING_NOTICES_DESC: (&str, &str) = (
-    "Currently: others can see when you're typing a message.",
-    "Currently: others can't see when you're typing.",
-);
+fn send_typing_notices_desc() -> (&'static str, &'static str) {
+    (
+        tr(
+            "Currently: others can see when you're typing a message.",
+            "当前：其他人可以看到你正在输入消息。",
+        ),
+        tr(
+            "Currently: others can't see when you're typing.",
+            "当前：其他人看不到你正在输入。",
+        ),
+    )
+}
 
 script_mod! {
     use mod.prelude.widgets.*
@@ -44,7 +61,7 @@ script_mod! {
                 padding: Inset{left: 12, right: 15}
                 icon_walk: Walk{width: 0, height: 0}
                 spacing: 0
-                text: "Unblock"
+                text: #(tr("Unblock", "取消屏蔽"))
             }
 
             user_id := Label {
@@ -67,37 +84,40 @@ script_mod! {
         width: Fill, height: Fit
         flow: Down
 
-        mod.widgets.SettingsGroupTitle { text: "Your activity" }
+        mod.widgets.SettingsGroupTitle { text: #(tr("Your activity", "你的活动")) }
         mod.widgets.SettingsCard {
             read_receipts_privacy_setting := mod.widgets.SettingsItem {
                 mod.widgets.SettingsRow {
-                    mod.widgets.SettingsRowLabel { text: "Send read receipts to:" }
+                    mod.widgets.SettingsRowLabel { text: #(tr("Send read receipts to:", "发送已读回执给：")) }
                     read_receipts_privacy_dropdown := mod.widgets.RobrixSettingsDropDown {
-                        labels: ["Everyone (default)", "Only my own devices"]
+                        labels: [#(tr("Everyone (default)", "所有人（默认）")), #(tr("Only my own devices", "仅我自己的设备"))]
                         selected_item: 0
                     }
                 }
                 read_receipts_privacy_description := mod.widgets.SettingsItemDescription {
-                    body: "" // set dynamically, see `READ_RECEIPTS_PRIVACY_DESC_*`
+                    body: "" // set dynamically, see `read_receipts_privacy_desc()`
                 }
             }
             send_typing_notices_setting := mod.widgets.SettingsItem {
                 send_typing_notices_toggle := mod.widgets.RobrixSettingsToggle {
                     active: true,
-                    text: "Let others see when you're typing"
+                    text: #(tr("Let others see when you're typing", "让他人看到你正在输入"))
                 }
                 send_typing_notices_description := mod.widgets.SettingsSectionDescription {
-                    body: "" // set dynamically, see `SEND_TYPING_NOTICES_DESC`
+                    body: "" // set dynamically, see `send_typing_notices_desc()`
                 }
             }
         }
 
-        mod.widgets.SettingsGroupTitle { text: "Blocked users" }
+        mod.widgets.SettingsGroupTitle { text: #(tr("Blocked users", "已屏蔽用户")) }
         mod.widgets.SettingsCard {
             blocked_users_setting := mod.widgets.SettingsItem {
                 mod.widgets.SettingsInfoList {
                     margin: Inset{left: 0, top: 8, bottom: 2, right: 5}
-                    body: "<ul><li>You won't see any messages or invites from a blocked user, in any room.</li></ul>"
+                    body: #(tr(
+                        "<ul><li>You won't see any messages or invites from a blocked user, in any room.</li></ul>",
+                        "<ul><li>你将不会在任何房间中看到来自已屏蔽用户的消息或邀请。</li></ul>",
+                    ))
                 }
 
                 // Centered between the note above it and the bottom of the card.
@@ -112,7 +132,7 @@ script_mod! {
                             color: (COLOR_TEXT_WARNING_NOT_FOUND),
                             text_style: MESSAGE_TEXT_STYLE { font_size: 11 },
                         }
-                        text: "You haven't blocked anyone."
+                        text: #(tr("You haven't blocked anyone.", "你尚未屏蔽任何用户。"))
                     }
                 }
 
@@ -259,7 +279,7 @@ impl PrivacySettings {
                 Self::update_read_receipts_privacy_description(cx, &self.view, new_privacy);
                 app_state.app_prefs.on_read_receipts_privacy_changed(cx);
                 enqueue_popup_notification(
-                    "Updated read receipt privacy.",
+                    tr("Updated read receipt privacy.", "已更新已读回执隐私设置。"),
                     PopupKind::Success,
                     Some(3.0),
                 );
@@ -270,10 +290,10 @@ impl PrivacySettings {
             && send != app_state.app_prefs.send_typing_notices
         {
             app_state.app_prefs.send_typing_notices = send;
-            update_toggle_description(cx, &self.view, ids!(send_typing_notices_description), send, SEND_TYPING_NOTICES_DESC);
+            update_toggle_description(cx, &self.view, ids!(send_typing_notices_description), send, send_typing_notices_desc());
             app_state.app_prefs.on_send_typing_notices_changed(cx);
             enqueue_popup_notification(
-                "Updated typing notification send setting.",
+                tr("Updated typing notification send setting.", "已更新发送输入状态设置。"),
                 PopupKind::Success,
                 Some(3.0),
             );
@@ -299,15 +319,11 @@ impl PrivacySettings {
         view.drop_down2(cx, ids!(read_receipts_privacy_dropdown))
             .set_selected_item(cx, prefs.read_receipts_privacy.to_index());
         Self::update_read_receipts_privacy_description(cx, view, prefs.read_receipts_privacy);
-        update_toggle_description(cx, view, ids!(send_typing_notices_description), prefs.send_typing_notices, SEND_TYPING_NOTICES_DESC);
+        update_toggle_description(cx, view, ids!(send_typing_notices_description), prefs.send_typing_notices, send_typing_notices_desc());
     }
 
     fn update_read_receipts_privacy_description(cx: &mut Cx, view: &View, privacy: ReadReceiptsPrivacy) {
-        let text = match privacy {
-            ReadReceiptsPrivacy::Everyone => READ_RECEIPTS_PRIVACY_DESC_EVERYONE,
-            ReadReceiptsPrivacy::OnlyMyDevices => READ_RECEIPTS_PRIVACY_DESC_OWN_DEVICES,
-        };
-        view.html(cx, ids!(read_receipts_privacy_description)).set_text(cx, text);
+        view.html(cx, ids!(read_receipts_privacy_description)).set_text(cx, read_receipts_privacy_desc(privacy));
     }
 }
 

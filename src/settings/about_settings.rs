@@ -3,7 +3,7 @@
 //! Shows the app version and a set of external links (e.g., privacy policy).
 
 use makepad_widgets::*;
-use crate::{app::PositiveConfirmationModalAction, settings::is_settings_screen_shown, shared::{confirmation_modal::ConfirmationModalContent, popup_list::{enqueue_popup_notification, PopupKind}}, sliding_sync::{MatrixRequest, submit_async_request}, utils::{self, open_url}};
+use crate::{app::PositiveConfirmationModalAction, i18n::tr, settings::is_settings_screen_shown, shared::{confirmation_modal::ConfirmationModalContent, popup_list::{enqueue_popup_notification, PopupKind}}, sliding_sync::{MatrixRequest, submit_async_request}, utils::{self, open_url}};
 
 const HOMEPAGE_URL: &str = "https://robrix.app";
 pub const PRIVACY_POLICY_URL: &str = "https://robrix.app/privacy/";
@@ -20,15 +20,26 @@ const TESTFLIGHT_BUILD_NUMBER: &str = env!("TESTFLIGHT_BUILD_NUMBER");
 const MATRIX_SDK_URL: &str = env!("MATRIX_SDK_URL");
 
 const ROBRIX_PREFIX: &str = "Robrix: ";
-const TESTFLIGHT_PREFIX: &str = "TestFlight build: ";
+fn testflight_prefix() -> &'static str {
+    tr("TestFlight build: ", "TestFlight 构建版本：")
+}
 const SDK_PREFIX: &str = "Matrix Rust SDK: ";
 
-const TROUBLESHOOTING_DESCRIPTION: &str = "<ul>\
+fn troubleshooting_description() -> &'static str {
+    tr(
+        "<ul>\
 <li>Clearing the cache discards every room's locally-stored events and re-fetches them from your homeserver. \
 None of your messages are deleted. Try this if a room is stuck and won't show new messages.</li>\
 <li>To gather diagnostics for one specific room, right-click (or long-press) that room \
 in the rooms list and choose 'Copy Room Diagnostics'.</li>\
-</ul>";
+</ul>",
+        "<ul>\
+<li>清除缓存会丢弃每个房间本地存储的事件，并从你的主服务器重新拉取。\
+不会删除你的任何消息。如果某个房间卡住且无法显示新消息，可以尝试此操作。</li>\
+<li>如需收集某个房间的诊断信息，请在房间列表中右键（或长按）该房间，并选择“复制房间诊断信息”。</li>\
+</ul>",
+    )
+}
 
 
 script_mod! {
@@ -47,7 +58,7 @@ script_mod! {
         width: Fill, height: Fit
         flow: Down
 
-        mod.widgets.SettingsGroupTitle { text: "Version" }
+        mod.widgets.SettingsGroupTitle { text: #(tr("Version", "版本")) }
         mod.widgets.SettingsCard {
             version_setting := mod.widgets.SettingsItem {
                 padding: Inset{left: 16.5, right: 16.5, top: 8, bottom: 8}
@@ -85,7 +96,7 @@ script_mod! {
             }
         }
 
-        mod.widgets.SettingsGroupTitle { text: "Privacy & legal" }
+        mod.widgets.SettingsGroupTitle { text: #(tr("Privacy & legal", "隐私与法律")) }
         mod.widgets.SettingsCard {
             privacy_policy_setting := mod.widgets.SettingsItem {
                 padding: Inset{left: 16.5, right: 16.5, top: 11.5, bottom: 11.5}
@@ -102,7 +113,7 @@ script_mod! {
                         margin: Inset{top: 5, bottom: 5}
                         draw_icon.svg: (ICON_EXTERNAL_LINK)
                         icon_walk: Walk{width: 16, height: 16}
-                        text: "View Privacy Policy"
+                        text: #(tr("View Privacy Policy", "查看隐私政策"))
                     }
 
                     terms_of_use_button := RobrixIconButton {
@@ -111,13 +122,13 @@ script_mod! {
                         margin: Inset{top: 5, bottom: 5}
                         draw_icon.svg: (ICON_EXTERNAL_LINK)
                         icon_walk: Walk{width: 16, height: 16}
-                        text: "View Terms of Use"
+                        text: #(tr("View Terms of Use", "查看使用条款"))
                     }
                 }
             }
         }
 
-        mod.widgets.SettingsGroupTitle { text: "Project & support" }
+        mod.widgets.SettingsGroupTitle { text: #(tr("Project & support", "项目与支持")) }
         mod.widgets.SettingsCard {
             project_links_setting := mod.widgets.SettingsItem {
                 padding: Inset{left: 16.5, right: 16.5, top: 11.5, bottom: 11.5}
@@ -134,7 +145,7 @@ script_mod! {
                         margin: Inset{top: 5, bottom: 5}
                         draw_icon.svg: (ICON_EXTERNAL_LINK)
                         icon_walk: Walk{width: 16, height: 16}
-                        text: "Robrix Homepage"
+                        text: #(tr("Robrix Homepage", "Robrix 主页"))
                     }
 
                     source_button := RobrixIconButton {
@@ -143,7 +154,7 @@ script_mod! {
                         margin: Inset{top: 5, bottom: 5}
                         draw_icon.svg: (ICON_EXTERNAL_LINK)
                         icon_walk: Walk{width: 16, height: 16}
-                        text: "Source Code (GitHub)"
+                        text: #(tr("Source Code (GitHub)", "源代码 (GitHub)"))
                     }
 
                     issues_button := RobrixNegativeIconButton {
@@ -152,13 +163,13 @@ script_mod! {
                         margin: Inset{top: 5, bottom: 5}
                         draw_icon.svg: (ICON_EXTERNAL_LINK)
                         icon_walk: Walk{width: 16, height: 16}
-                        text: "Report an Issue"
+                        text: #(tr("Report an Issue", "反馈问题"))
                     }
                 }
             }
         }
 
-        mod.widgets.SettingsGroupTitle { text: "Troubleshooting" }
+        mod.widgets.SettingsGroupTitle { text: #(tr("Troubleshooting", "故障排查")) }
         mod.widgets.SettingsCard {
             clear_cache_setting := mod.widgets.SettingsItem {
                 padding: Inset{left: 16.5, right: 16.5, top: 11.5, bottom: 6}
@@ -168,11 +179,11 @@ script_mod! {
                     margin: Inset{top: 5, bottom: 5}
                     draw_icon.svg: (ICON_TRASH)
                     icon_walk: Walk{width: 16, height: 16}
-                    text: "Clear Cache and Reload"
+                    text: #(tr("Clear Cache and Reload", "清除缓存并重新加载"))
                 }
 
                 troubleshooting_description := mod.widgets.SettingsInfoList {
-                    body: "" // see TROUBLESHOOTING_DESCRIPTION
+                    body: "" // see troubleshooting_description()
                 }
             }
         }
@@ -222,13 +233,13 @@ impl Widget for AboutSettings {
             return;
         }
         let robrix_btn = self.view.button(cx, ids!(copy_robrix_version_button));
-        Self::handle_copy_tooltip(cx, event, &robrix_btn, "Copy Robrix version");
+        Self::handle_copy_tooltip(cx, event, &robrix_btn, tr("Copy Robrix version", "复制 Robrix 版本"));
         if !TESTFLIGHT_BUILD_NUMBER.is_empty() {
             let testflight_btn = self.view.button(cx, ids!(copy_testflight_button));
-            Self::handle_copy_tooltip(cx, event, &testflight_btn, "Copy TestFlight build");
+            Self::handle_copy_tooltip(cx, event, &testflight_btn, tr("Copy TestFlight build", "复制 TestFlight 构建号"));
         }
         let sdk_btn = self.view.button(cx, ids!(copy_sdk_version_button));
-        Self::handle_copy_tooltip(cx, event, &sdk_btn, "Copy Matrix SDK version");
+        Self::handle_copy_tooltip(cx, event, &sdk_btn, tr("Copy Matrix SDK version", "复制 Matrix SDK 版本"));
     }
 
     fn draw_walk(&mut self, cx: &mut Cx2d, scope: &mut Scope, walk: Walk) -> DrawStep {
@@ -239,15 +250,15 @@ impl Widget for AboutSettings {
 impl AboutSettings {
     fn handle_actions(&mut self, cx: &mut Cx, actions: &Actions) {
         if self.view.button(cx, ids!(copy_robrix_version_button)).clicked(actions) {
-            Self::copy_with_toast(cx, &robrix_plaintext(), "Copied Robrix version.");
+            Self::copy_with_toast(cx, &robrix_plaintext(), tr("Copied Robrix version.", "已复制 Robrix 版本。"));
         }
         if !TESTFLIGHT_BUILD_NUMBER.is_empty()
             && self.view.button(cx, ids!(copy_testflight_button)).clicked(actions)
         {
-            Self::copy_with_toast(cx, &testflight_plaintext(), "Copied TestFlight build ID.");
+            Self::copy_with_toast(cx, &testflight_plaintext(), tr("Copied TestFlight build ID.", "已复制 TestFlight 构建号。"));
         }
         if self.view.button(cx, ids!(copy_sdk_version_button)).clicked(actions) {
-            Self::copy_with_toast(cx, &sdk_plaintext(), "Copied Matrix SDK version.");
+            Self::copy_with_toast(cx, &sdk_plaintext(), tr("Copied Matrix SDK version.", "已复制 Matrix SDK 版本。"));
         }
 
         if self.view.button(cx, ids!(privacy_policy_button)).clicked(actions) {
@@ -265,12 +276,16 @@ impl AboutSettings {
         if self.view.button(cx, ids!(clear_cache_button)).clicked(actions) {
             cx.action(PositiveConfirmationModalAction::Show(std::cell::RefCell::new(Some(
                 ConfirmationModalContent {
-                    title_text: "Clear Cache and Reload".into(),
-                    body_text: "This clears every room's locally-cached events and re-fetches \
+                    title_text: tr("Clear Cache and Reload", "清除缓存并重新加载").into(),
+                    body_text: tr(
+                        "This clears every room's locally-cached events and re-fetches \
                         them from your homeserver.\n\n\
                         Use this if a room seems stuck and isn't showing new messages. \
-                        None of your messages will be deleted.".into(),
-                    accept_button_text: Some("Clear Cache".into()),
+                        None of your messages will be deleted.",
+                        "这将清除每个房间本地缓存的事件，并从你的主服务器重新拉取。\n\n\
+                        如果某个房间卡住且无法显示新消息，请使用此操作。不会删除你的任何消息。",
+                    ).into(),
+                    accept_button_text: Some(tr("Clear Cache", "清除缓存").into()),
                     on_accept_clicked: Some(Box::new(|_cx| {
                         submit_async_request(MatrixRequest::ClearEventCache);
                     })),
@@ -290,7 +305,7 @@ impl AboutSettings {
             .set_text(cx, &sdk_html());
 
         view.html(cx, ids!(troubleshooting_description))
-            .set_text(cx, TROUBLESHOOTING_DESCRIPTION);
+            .set_text(cx, troubleshooting_description());
 
         // Only show the TestFlight row if testflight env var is set.
         let has_testflight = !TESTFLIGHT_BUILD_NUMBER.is_empty();
@@ -351,7 +366,7 @@ fn robrix_plaintext() -> String {
 }
 
 fn testflight_html() -> String {
-    format!("<b>{TESTFLIGHT_PREFIX}</b>{}", testflight_plaintext())
+    format!("<b>{}</b>{}", testflight_prefix(), testflight_plaintext())
 }
 
 fn testflight_plaintext() -> String {

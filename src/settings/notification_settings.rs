@@ -10,6 +10,7 @@ use tokio::{runtime::Handle, sync::{broadcast::{self, error::RecvError}, mpsc::U
 
 use crate::{
     app::{AppState, ConfirmDeleteAction},
+    i18n::{self, tr},
     notifications::{self, NotificationLevel, NotificationsAction, NotifyAbout, PermissionState, SessionState, are_bot_messages_on, set_bot_messages_on},
     push::{self, PushAction, PushState, PushStatus, PushTest},
     settings::{is_settings_screen_shown, set_input_enabled, set_toggle_enabled, update_toggle_description, app_preferences::{AppPreferences, AppPreferencesGlobal}, segmented_control::{SegmentedControlWidgetExt, SegmentedControlWidgetRefExt}, settings_widgets::SettingsItemWidgetExt},
@@ -22,22 +23,53 @@ use crate::{
 /// How long we say that a test push was sent, once it came through.
 const PUSH_TEST_SENT_SECS: f64 = 3.0;
 
-const SHOW_SYSTEM_NOTIFICATIONS_DESC: (&str, &str) = (
-    "Currently: notifications are shown while Robrix is open (based on each room's setting).",
-    "Currently: Robrix won't show notifications.",
-);
-/// The description of `show_system_notifications_toggle` while it's on and new messages are pushed to this device.
-const SHOW_SYSTEM_NOTIFICATIONS_DESC_WITH_PUSH: &str =
-    "Currently: notifications are shown even while Robrix is closed (based on each room's setting).";
-const SHOW_NOTIFICATION_CONTENT_DESC: (&str, &str) = (
-    "Currently: notifications show the sender and content of a new message.",
-    "Currently: notifications only show who sent a new message.",
-);
+fn show_system_notifications_desc() -> (&'static str, &'static str) {
+    (
+        tr(
+            "Currently: notifications are shown while Robrix is open (based on each room's setting).",
+            "当前：Robrix 打开时会显示通知（根据各房间的设置）。",
+        ),
+        tr(
+            "Currently: Robrix won't show notifications.",
+            "当前：Robrix 不会显示通知。",
+        ),
+    )
+}
 
-const NOTIFICATIONS_STATUS_DESC_DENIED: &str =
-    "Notifications are disabled for Robrix in your system settings. Please enable them!";
-const NOTIFICATIONS_STATUS_DESC_UNAVAILABLE: &str =
-    "Robrix can't show notifications here.";
+/// The description of `show_system_notifications_toggle` while it's on and new messages are pushed to this device.
+fn show_system_notifications_desc_with_push() -> &'static str {
+    tr(
+        "Currently: notifications are shown even while Robrix is closed (based on each room's setting).",
+        "当前：即使 Robrix 已关闭也会显示通知（根据各房间的设置）。",
+    )
+}
+
+fn show_notification_content_desc() -> (&'static str, &'static str) {
+    (
+        tr(
+            "Currently: notifications show the sender and content of a new message.",
+            "当前：通知会显示新消息的发送者和内容。",
+        ),
+        tr(
+            "Currently: notifications only show who sent a new message.",
+            "当前：通知仅显示新消息的发送者。",
+        ),
+    )
+}
+
+fn notifications_status_desc_denied() -> &'static str {
+    tr(
+        "Notifications are disabled for Robrix in your system settings. Please enable them!",
+        "系统设置中已禁用 Robrix 的通知权限，请前往开启！",
+    )
+}
+
+fn notifications_status_desc_unavailable() -> &'static str {
+    tr(
+        "Robrix can't show notifications here.",
+        "Robrix 当前无法在此处显示通知。",
+    )
+}
 
 /// The setting for each of [`NotifyAbout::ALL`], in the same order.
 const LEVEL_SETTINGS: &[&[LiveId]] = ids_array!(
@@ -61,14 +93,14 @@ script_mod! {
                 padding: Inset{top: theme.space_1, bottom: theme.space_1}
             }
             level := mod.widgets.RobrixSettingsSegmentedControl {
-                labels: ["Off" "Silent" "Sound"]
+                labels: [#(tr("Off", "关闭")) #(tr("Silent", "静音")) #(tr("Sound", "响铃"))]
             }
             // Shown while no single level is right.
             mixed_note := Label {
                 visible: false
                 padding: 0
                 flow: Flow.Right{wrap: false}
-                text: "Currently: different in encrypted rooms."
+                text: #(tr("Currently: different in encrypted rooms.", "当前：加密房间中的设置不同。"))
                 draw_text +: {
                     color: (COLOR_TEXT_MUTED)
                     text_style: MESSAGE_TEXT_STYLE { font_size: 11 }
@@ -86,15 +118,15 @@ script_mod! {
         accent_button_icon_color: (COLOR_TEXT_ON_ACCENT)
         accent_button_icon_color_disabled: (COLOR_FG_DISABLED)
 
-        mod.widgets.SettingsGroupTitle { text: "This device" }
+        mod.widgets.SettingsGroupTitle { text: #(tr("This device", "此设备")) }
         mod.widgets.SettingsCard {
             show_notifications_setting := mod.widgets.SettingsItem {
                 show_system_notifications_toggle := mod.widgets.RobrixSettingsToggle {
                     active: true,
-                    text: "Show notifications for new messages"
+                    text: #(tr("Show notifications for new messages", "显示新消息通知"))
                 }
                 show_system_notifications_description := mod.widgets.SettingsSectionDescription {
-                    body: "" // set dynamically, see `SHOW_SYSTEM_NOTIFICATIONS_DESC`
+                    body: "" // set dynamically, see `show_system_notifications_desc()`
                 }
                 // Shown when the system won't let Robrix show notifications and `show_system_notifications_toggle` is on.
                 notifications_status := View {
@@ -104,7 +136,7 @@ script_mod! {
 
                     notifications_status_description := mod.widgets.SettingsSectionDescription {
                         font_color: (COLOR_TEXT_WARNING_NOT_FOUND)
-                        body: "" // set dynamically, see `NOTIFICATIONS_STATUS_DESC_*`
+                        body: "" // set dynamically, see `notifications_status_desc_*()`
                     }
                     // Its left margin lines it up with the description above.
                     open_system_notification_settings_button := RobrixIconButton {
@@ -113,7 +145,7 @@ script_mod! {
                         margin: Inset{left: 42.5, top: 5, bottom: 5}
                         draw_icon.svg: (ICON_EXTERNAL_LINK)
                         icon_walk: Walk{width: 16, height: 16}
-                        text: "Open system settings"
+                        text: #(tr("Open system settings", "打开系统设置"))
                     }
                 }
             }
@@ -122,10 +154,10 @@ script_mod! {
             notification_content_setting := mod.widgets.SettingsItem {
                 show_notification_content_toggle := mod.widgets.RobrixSettingsToggle {
                     active: true,
-                    text: "Show message content in notifications"
+                    text: #(tr("Show message content in notifications", "在通知中显示消息内容"))
                 }
                 show_notification_content_description := mod.widgets.SettingsSectionDescription {
-                    body: "" // set dynamically, see `SHOW_NOTIFICATION_CONTENT_DESC`
+                    body: "" // set dynamically, see `show_notification_content_desc()`
                 }
             }
 
@@ -133,7 +165,7 @@ script_mod! {
             push_notifications_setting := mod.widgets.SettingsItem {
                 mod.widgets.SettingsRow {
                     push_notifications_label := mod.widgets.SettingsRowLabel {
-                        text: "Push notifications" // set dynamically, see `show_push_status`
+                        text: #(tr("Push notifications", "推送通知")) // set dynamically, see `show_push_status`
                     }
                     // Only shown while there's more than one push service to pick from.
                     // Wide enough for "Google Play services (default)", the usual default's name.
@@ -161,7 +193,7 @@ script_mod! {
                         margin: Inset{top: 5, bottom: 5}
                         draw_icon.svg: (ICON_NOTIFICATIONS)
                         icon_walk: Walk{width: 16, height: 16}
-                        text: "Send Test Notification"
+                        text: #(tr("Send Test Notification", "发送测试通知"))
                     }
                     // Shown while push is being set up or tested.
                     push_test_spinner := LoadingSpinner {
@@ -188,7 +220,10 @@ script_mod! {
 
                     mod.widgets.SettingsItemDescription {
                         font_color: (COLOR_TEXT_WARNING_NOT_FOUND)
-                        body: "Mentions in encrypted rooms can't notify you while Robrix is closed, because your account has email notifications on."
+                        body: #(tr(
+                            "Mentions in encrypted rooms can't notify you while Robrix is closed, because your account has email notifications on.",
+                            "由于你的账户开启了邮件通知，Robrix 关闭时无法推送加密房间中的提及通知。",
+                        ))
                     }
                     View {
                         width: Fill, height: Fit
@@ -203,7 +238,7 @@ script_mod! {
                             margin: Inset{top: 5, bottom: 5}
                             draw_icon.svg: (ICON_FORBIDDEN)
                             icon_walk: Walk{width: 16, height: 16}
-                            text: "Turn Off Email Notifications"
+                            text: #(tr("Turn Off Email Notifications", "关闭邮件通知"))
                         }
                         // Shown while the emails are being turned off.
                         turn_off_emails_spinner := LoadingSpinner {
@@ -227,7 +262,7 @@ script_mod! {
             mod.widgets.SettingsGroupTitle {
                 width: Fit
                 margin: 0
-                text: "Account default rules"
+                text: #(tr("Account default rules", "账户默认规则"))
             }
             // Shown while we're saving our changes to the account's notification rules.
             account_rules_spinner := LoadingSpinner {
@@ -237,49 +272,52 @@ script_mod! {
             }
         }
         mod.widgets.SettingsGroupDescription {
-            body: "Room-specific notification settings will override these."
+            body: #(tr(
+                "Room-specific notification settings will override these.",
+                "特定房间的通知设置将覆盖这些默认规则。",
+            ))
         }
 
         // Disabled until we know the account's notification rules.
         mod.widgets.SettingsCard {
             direct_messages_setting := mod.widgets.NotificationLevelSetting {
-                row +: { label +: { text: "Direct messages" } }
+                row +: { label +: { text: #(tr("Direct messages", "私聊消息")) } }
             }
             room_messages_setting := mod.widgets.NotificationLevelSetting {
-                row +: { label +: { text: "Room messages" } }
+                row +: { label +: { text: #(tr("Room messages", "房间消息")) } }
             }
             // While these are on, they notify the user the way that other messages do.
             bot_messages_setting := mod.widgets.NotificationLevelSetting {
                 row +: {
-                    label +: { text: "Bot messages" }
-                    level +: { labels: ["Off" "On"] }
+                    label +: { text: #(tr("Bot messages", "机器人消息")) }
+                    level +: { labels: [#(tr("Off", "关闭")) #(tr("On", "开启"))] }
                 }
             }
             mentions_setting := mod.widgets.NotificationLevelSetting {
-                row +: { label +: { text: "Mentions" } }
+                row +: { label +: { text: #(tr("Mentions", "提及")) } }
             }
             room_mentions_setting := mod.widgets.NotificationLevelSetting {
-                row +: { label +: { text: "@room mentions" } }
+                row +: { label +: { text: #(tr("@room mentions", "@room 提及")) } }
             }
             invites_setting := mod.widgets.NotificationLevelSetting {
-                row +: { label +: { text: "Invites" } }
+                row +: { label +: { text: #(tr("Invites", "邀请")) } }
             }
             calls_setting := mod.widgets.NotificationLevelSetting {
-                row +: { label +: { text: "Calls" } }
+                row +: { label +: { text: #(tr("Calls", "通话")) } }
             }
             room_upgrades_setting := mod.widgets.NotificationLevelSetting {
-                row +: { label +: { text: "Room upgrades" } }
+                row +: { label +: { text: #(tr("Room upgrades", "房间升级")) } }
             }
 
             keywords_setting := mod.widgets.NotificationLevelSetting {
                 row +: {
-                    label +: { text: "Keywords" }
-                    mixed_note +: { text: "Currently: different for some keywords." }
+                    label +: { text: #(tr("Keywords", "关键词")) }
+                    mixed_note +: { text: #(tr("Currently: different for some keywords.", "当前：部分关键词的设置不同。")) }
                 }
 
                 no_keywords_label := mod.widgets.SettingsEmptyListLabel {
                     visible: false
-                    label +: { text: "No keywords yet." }
+                    label +: { text: #(tr("No keywords yet.", "暂无关键词。")) }
                 }
 
                 mod.widgets.SettingsListBox {
@@ -324,7 +362,7 @@ script_mod! {
                 }
 
                 add_keyword_row := mod.widgets.SettingsAddRow {
-                    input +: { empty_text: "Add a keyword" }
+                    input +: { empty_text: #(tr("Add a keyword", "添加关键词")) }
                 }
             }
         }
@@ -482,7 +520,7 @@ impl NotificationSettings {
                 notifications::request_permission(cx);
             }
             enqueue_popup_notification(
-                "Updated notifications for new messages.",
+                tr("Updated notifications for new messages.", "已更新新消息通知设置。"),
                 PopupKind::Success,
                 Some(3.0),
             );
@@ -493,10 +531,10 @@ impl NotificationSettings {
             && show != app_state.app_prefs.show_notification_content
         {
             app_state.app_prefs.show_notification_content = show;
-            update_toggle_description(cx, &self.view, ids!(show_notification_content_description), show, SHOW_NOTIFICATION_CONTENT_DESC);
+            update_toggle_description(cx, &self.view, ids!(show_notification_content_description), show, show_notification_content_desc());
             app_state.app_prefs.on_show_notification_content_changed(cx);
             enqueue_popup_notification(
-                "Updated message content in notifications.",
+                tr("Updated message content in notifications.", "已更新通知消息内容设置。"),
                 PopupKind::Success,
                 Some(3.0),
             );
@@ -527,7 +565,7 @@ impl NotificationSettings {
                 app_state.app_prefs.push_provider = push_provider;
                 app_state.app_prefs.on_push_provider_changed(cx);
                 enqueue_popup_notification(
-                    "Updated push notifications.",
+                    tr("Updated push notifications.", "已更新推送通知设置。"),
                     PopupKind::Success,
                     Some(3.0),
                 );
@@ -559,9 +597,13 @@ impl NotificationSettings {
                     remove_button.reset_hover(cx);
                     let keyword = keyword.clone();
                     let content = ConfirmationModalContent {
-                        title_text: "Remove Keyword".into(),
-                        body_text: format!("Remove the keyword \"{keyword}\"? You can add it back at any time.").into(),
-                        accept_button_text: Some("Remove".into()),
+                        title_text: tr("Remove Keyword", "移除关键词").into(),
+                        body_text: if i18n::is_zh() {
+                            format!("确定移除关键词“{keyword}”吗？你可以随时重新添加。")
+                        } else {
+                            format!("Remove the keyword \"{keyword}\"? You can add it back at any time.")
+                        }.into(),
+                        accept_button_text: Some(tr("Remove", "移除").into()),
                         on_accept_clicked: Some(Box::new(move |cx| cx.action(NotificationSettingsAction::RemoveKeyword(keyword)))),
                         ..Default::default()
                     };
@@ -581,13 +623,20 @@ impl NotificationSettings {
             match rules.keywords.iter().find(|listed| listed.to_lowercase() == lowercase_keyword) {
                 _ if keyword.is_empty() => {}
                 Some(listed) => enqueue_popup_notification(
-                    format!("The keyword \"{listed}\" is already listed."),
+                    if i18n::is_zh() {
+                        format!("关键词“{listed}”已在列表中。")
+                    } else {
+                        format!("The keyword \"{listed}\" is already listed.")
+                    },
                     PopupKind::Info,
                     Some(4.0),
                 ),
                 // The SDK uses each keyword as its push rule's ID, which can't start with a dot or contain a slash or backslash.
                 None if keyword.starts_with('.') || keyword.contains(['/', '\\']) => enqueue_popup_notification(
-                    "Keywords can't start with a dot or contain a slash or backslash.",
+                    tr(
+                        "Keywords can't start with a dot or contain a slash or backslash.",
+                        "关键词不能以英文句点开头，也不能包含斜杠或反斜杠。",
+                    ),
                     PopupKind::Error,
                     Some(4.0),
                 ),
@@ -661,7 +710,7 @@ impl NotificationSettings {
     /// Shows the given prefs in the fields that an apply resets, so this is safe to call from `on_after_apply`.
     fn populate_safe(&mut self, cx: &mut Cx, prefs: &AppPreferences) {
         let view = &self.view;
-        update_toggle_description(cx, view, ids!(show_notification_content_description), prefs.show_notification_content, SHOW_NOTIFICATION_CONTENT_DESC);
+        update_toggle_description(cx, view, ids!(show_notification_content_description), prefs.show_notification_content, show_notification_content_desc());
         set_toggle_enabled(cx, view, ids!(notification_content_setting), ids!(show_notification_content_toggle), prefs.show_system_notifications, Animate::No);
         let permission = notifications::get_permission_state(cx);
         Self::update_notifications_status(cx, view, permission, prefs.show_system_notifications);
@@ -673,9 +722,9 @@ impl NotificationSettings {
     fn update_system_notifications_description(cx: &mut Cx, view: &View, show_system_notifications: bool, push_status: &PushStatus) {
         let description = ids!(show_system_notifications_description);
         if show_system_notifications && push_status.state == PushState::On {
-            view.html(cx, description).set_text(cx, SHOW_SYSTEM_NOTIFICATIONS_DESC_WITH_PUSH);
+            view.html(cx, description).set_text(cx, show_system_notifications_desc_with_push());
         } else {
-            update_toggle_description(cx, view, description, show_system_notifications, SHOW_SYSTEM_NOTIFICATIONS_DESC);
+            update_toggle_description(cx, view, description, show_system_notifications, show_system_notifications_desc());
         }
     }
 
@@ -703,11 +752,23 @@ impl NotificationSettings {
         let choices = status.get_choices();
         let can_pick_provider = choices.len() > 1 && is_set_up;
         view.label(cx, ids!(push_notifications_label))
-            .set_text(cx, if can_pick_provider { "Push notifications through:" } else { "Push notifications" });
+            .set_text(cx, if can_pick_provider {
+                tr("Push notifications through:", "推送通知服务：")
+            } else {
+                tr("Push notifications", "推送通知")
+            });
         let dropdown = view.drop_down2(cx, ids!(push_provider_dropdown));
         if can_pick_provider {
             let labels = choices.iter().enumerate()
-                .map(|(index, provider)| if index == 0 { format!("{} (default)", provider.name) } else { provider.name.clone() })
+                .map(|(index, provider)| if index == 0 {
+                    if i18n::is_zh() {
+                        format!("{}（默认）", provider.name)
+                    } else {
+                        format!("{} (default)", provider.name)
+                    }
+                } else {
+                    provider.name.clone()
+                })
                 .collect();
             let selected = choices.iter()
                 .position(|choice| status.provider.as_ref().is_some_and(|provider| provider.id == choice.id))
@@ -732,8 +793,8 @@ impl NotificationSettings {
     /// Shows why the system won't let Robrix show notifications, if it won't and they're turned on.
     fn update_notifications_status(cx: &mut Cx, view: &View, permission: PermissionState, show_system_notifications: bool) {
         let text = match permission {
-            PermissionState::Denied => Some(NOTIFICATIONS_STATUS_DESC_DENIED),
-            PermissionState::Unavailable => Some(NOTIFICATIONS_STATUS_DESC_UNAVAILABLE),
+            PermissionState::Denied => Some(notifications_status_desc_denied()),
+            PermissionState::Unavailable => Some(notifications_status_desc_unavailable()),
             PermissionState::Unknown | PermissionState::Granted => None,
         };
         let Some(text) = text.filter(|_| show_system_notifications) else {
@@ -800,32 +861,43 @@ impl NotificationSettingsRef {
 fn get_push_description(status: &PushStatus) -> String {
     let provider_name = status.provider.as_ref().map(|provider| provider.name.as_str());
     let is_testing = status.test == PushTest::Running;
+    let is_zh = i18n::is_zh();
     let mut text = match (&status.state, provider_name) {
-        (PushState::Unknown, _) => "Currently: checking for a push service".to_owned(),
-        (PushState::Off, _) => "Currently: off, since notifications are off".to_owned(),
-        (PushState::SettingUp, Some(name)) => format!("Currently: setting up through {name}"),
-        (PushState::SettingUp, None) => "Currently: setting up".to_owned(),
-        (PushState::On, Some(name)) if is_testing => format!("Currently: sending a test push through {name}"),
-        (PushState::On, None) if is_testing => "Currently: sending a test push".to_owned(),
-        (PushState::On, Some(name)) => format!("Currently: on, through {name}"),
-        (PushState::On, None) => "Currently: on".to_owned(),
-        (PushState::Unavailable(reason), _) => format!("Currently: unavailable: {reason}"),
-        (PushState::Failed(error), _) => format!("Currently: failed: {error}"),
+        (PushState::Unknown, _) => tr("Currently: checking for a push service", "当前：正在检测推送服务").to_owned(),
+        (PushState::Off, _) => tr("Currently: off, since notifications are off", "当前：已关闭（因为通知已关闭）").to_owned(),
+        (PushState::SettingUp, Some(name)) => {
+            if is_zh { format!("当前：正在通过 {name} 设置") } else { format!("Currently: setting up through {name}") }
+        }
+        (PushState::SettingUp, None) => tr("Currently: setting up", "当前：正在设置").to_owned(),
+        (PushState::On, Some(name)) if is_testing => {
+            if is_zh { format!("当前：正在通过 {name} 发送测试推送") } else { format!("Currently: sending a test push through {name}") }
+        }
+        (PushState::On, None) if is_testing => tr("Currently: sending a test push", "当前：正在发送测试推送").to_owned(),
+        (PushState::On, Some(name)) => {
+            if is_zh { format!("当前：已开启（通过 {name}）") } else { format!("Currently: on, through {name}") }
+        }
+        (PushState::On, None) => tr("Currently: on", "当前：已开启").to_owned(),
+        (PushState::Unavailable(reason), _) => {
+            if is_zh { format!("当前：不可用：{reason}") } else { format!("Currently: unavailable: {reason}") }
+        }
+        (PushState::Failed(error), _) => {
+            if is_zh { format!("当前：失败：{error}") } else { format!("Currently: failed: {error}") }
+        }
     };
     let is_on = matches!(status.state, PushState::SettingUp | PushState::On);
     match (&status.fallback_reason, &status.test) {
         (Some(reason), _) if is_on => {
-            text.push_str(", since ");
+            text.push_str(tr(", since ", "，原因："));
             text.push_str(reason);
         }
-        (_, PushTest::Passed) if is_on => text.push_str(", and the last test push came through"),
+        (_, PushTest::Passed) if is_on => text.push_str(tr(", and the last test push came through", "，且上次测试推送已送达")),
         (_, PushTest::Inconclusive(reason)) if is_on => {
-            text.push_str(", but it couldn't be tested: ");
+            text.push_str(tr(", but it couldn't be tested: ", "，但无法测试："));
             text.push_str(reason);
         }
         _ => {}
     }
-    text.push('.');
+    text.push_str(tr(".", "。"));
     htmlize::escape_text(text).into_owned()
 }
 
@@ -876,7 +948,11 @@ pub(crate) fn spawn_account_notification_rules_handler(mut session_state: watch:
                         Err(error) => {
                             error!("Failed to load the account's notification rules: {error}");
                             enqueue_popup_notification(
-                                format!("Failed to load your notification rules: {}", stringify_matrix_error(&error)),
+                                if i18n::is_zh() {
+                                    format!("加载通知规则失败：{}", stringify_matrix_error(&error))
+                                } else {
+                                    format!("Failed to load your notification rules: {}", stringify_matrix_error(&error))
+                                },
                                 PopupKind::Error,
                                 Some(5.0),
                             );
@@ -903,32 +979,64 @@ pub(crate) fn spawn_account_notification_rules_handler(mut session_state: watch:
                 AccountNotificationRulesChange::AddKeyword(keyword) => add_keyword(notification_settings, keyword, keywords_level).await,
                 AccountNotificationRulesChange::RemoveKeyword(keyword) => notification_settings.remove_keyword(keyword).await,
             };
-            let (past_verb, verb, what) = match &change {
-                AccountNotificationRulesChange::SetLevel(about, _) => ("Updated", "update", format!("notifications for {}", match about {
-                    NotifyAbout::DirectMessages => "direct messages",
-                    NotifyAbout::RoomMessages => "room messages",
-                    NotifyAbout::Mentions => "mentions",
-                    NotifyAbout::RoomMentions => "@room mentions",
-                    NotifyAbout::Invites => "invites",
-                    NotifyAbout::Calls => "calls",
-                    NotifyAbout::RoomUpgrades => "room upgrades",
-                    NotifyAbout::Keywords => "keywords",
-                })),
-                AccountNotificationRulesChange::SetBotMessagesOn(_) => ("Updated", "update", "notifications for bot messages".to_owned()),
-                AccountNotificationRulesChange::AddKeyword(keyword) => ("Added", "add", format!("the keyword \"{keyword}\"")),
-                AccountNotificationRulesChange::RemoveKeyword(keyword) => ("Removed", "remove", format!("the keyword \"{keyword}\"")),
+            let (past_verb, verb, what, zh_ok, zh_err) = match &change {
+                AccountNotificationRulesChange::SetLevel(about, _) => {
+                    let (en_name, zh_name) = match about {
+                        NotifyAbout::DirectMessages => ("direct messages", "私聊消息"),
+                        NotifyAbout::RoomMessages => ("room messages", "房间消息"),
+                        NotifyAbout::Mentions => ("mentions", "提及"),
+                        NotifyAbout::RoomMentions => ("@room mentions", "@room 提及"),
+                        NotifyAbout::Invites => ("invites", "邀请"),
+                        NotifyAbout::Calls => ("calls", "通话"),
+                        NotifyAbout::RoomUpgrades => ("room upgrades", "房间升级"),
+                        NotifyAbout::Keywords => ("keywords", "关键词"),
+                    };
+                    (
+                        "Updated",
+                        "update",
+                        format!("notifications for {en_name}"),
+                        format!("已更新{zh_name}通知设置。"),
+                        format!("更新{zh_name}通知设置失败"),
+                    )
+                }
+                AccountNotificationRulesChange::SetBotMessagesOn(_) => (
+                    "Updated",
+                    "update",
+                    "notifications for bot messages".to_owned(),
+                    "已更新机器人消息通知设置。".to_owned(),
+                    "更新机器人消息通知设置失败".to_owned(),
+                ),
+                AccountNotificationRulesChange::AddKeyword(keyword) => (
+                    "Added",
+                    "add",
+                    format!("the keyword \"{keyword}\""),
+                    format!("已添加关键词“{keyword}”。"),
+                    format!("添加关键词“{keyword}”失败"),
+                ),
+                AccountNotificationRulesChange::RemoveKeyword(keyword) => (
+                    "Removed",
+                    "remove",
+                    format!("the keyword \"{keyword}\""),
+                    format!("已移除关键词“{keyword}”。"),
+                    format!("移除关键词“{keyword}”失败"),
+                ),
             };
             match result {
                 Ok(()) => enqueue_popup_item(PopupItem {
-                    message: format!("{past_verb} {what}.").into(),
+                    message: if i18n::is_zh() { zh_ok } else { format!("{past_verb} {what}.") }.into(),
                     kind: PopupKind::Success,
                     auto_dismissal_duration: Some(3.0),
                     id: Some(live_id!(changed_account_notification_rules)),
                 }),
                 Err(error) => {
                     error!("Failed to {verb} {what}: {error}");
+                    let err_text = stringify_notification_rules_error();
                     enqueue_popup_notification(
-                        format!("Failed to {verb} {what}: {}", stringify_notification_rules_error()),
+                        if i18n::is_zh() {
+                            format!("{zh_err}：{err_text}")
+                        } else {
+                            format!("Failed to {verb} {what}: {err_text}")
+                        },
                         PopupKind::Error,
                         Some(5.0),
                     );

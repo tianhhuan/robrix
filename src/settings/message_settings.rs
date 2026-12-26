@@ -5,19 +5,39 @@ use makepad_widgets::*;
 use crate::{
     app::AppState,
     home::quick_reaction::QuickReaction,
+    i18n::tr,
     settings::{is_settings_screen_shown, select_radio, set_input_enabled, app_preferences::{AppPreferences, AppPreferencesGlobal, DoubleTapAction}},
     shared::popup_list::{enqueue_popup_notification, PopupKind},
 };
 
-#[cfg(target_vendor = "apple")]
-const SEND_SHORTCUT_TOGGLE_LABEL: &str = "Send with Cmd⌘ + Enter";
-#[cfg(not(target_vendor = "apple"))]
-const SEND_SHORTCUT_TOGGLE_LABEL: &str = "Send with Ctrl + Enter";
+fn send_shortcut_toggle_label() -> &'static str {
+    if cfg!(target_vendor = "apple") {
+        tr("Send with Cmd⌘ + Enter", "使用 Cmd⌘ + Enter 发送")
+    } else {
+        tr("Send with Ctrl + Enter", "使用 Ctrl + Enter 发送")
+    }
+}
 
-#[cfg(target_vendor = "apple")]
-const SEND_SHORTCUT_DESC_CMD: &str = "Currently: 'Cmd⌘ + Enter' to send, 'Enter' for a new line";
-#[cfg(not(target_vendor = "apple"))]
-const SEND_SHORTCUT_DESC_CMD: &str = "Currently: 'Ctrl + Enter' to send, 'Enter' for a new line";
+fn send_shortcut_desc_cmd() -> &'static str {
+    if cfg!(target_vendor = "apple") {
+        tr(
+            "Currently: 'Cmd⌘ + Enter' to send, 'Enter' for a new line",
+            "当前：按“Cmd⌘ + Enter”发送，按“Enter”换行",
+        )
+    } else {
+        tr(
+            "Currently: 'Ctrl + Enter' to send, 'Enter' for a new line",
+            "当前：按“Ctrl + Enter”发送，按“Enter”换行",
+        )
+    }
+}
+
+fn send_shortcut_desc_enter() -> &'static str {
+    tr(
+        "Currently: 'Enter' to send, 'Shift + Enter' for a new line",
+        "当前：按“Enter”发送，按“Shift + Enter”换行",
+    )
+}
 
 /// The radio buttons of each [`DoubleTapAction`] choice, in the order of its indexes.
 const DOUBLE_TAP_ACTION_RADIOS: &[&[LiveId]] = ids_array!(double_tap_react_radio, double_tap_reply_or_edit_radio, double_tap_nothing_radio);
@@ -30,7 +50,7 @@ script_mod! {
         width: Fill, height: Fit
         flow: Down,
 
-        mod.widgets.SettingsGroupTitle { text: "Sending" }
+        mod.widgets.SettingsGroupTitle { text: #(tr("Sending", "发送")) }
         mod.widgets.SettingsCard {
             send_shortcut_setting := mod.widgets.SettingsItem {
                 send_on_cmd_enter_toggle := mod.widgets.RobrixSettingsToggle {
@@ -39,7 +59,7 @@ script_mod! {
                 }
 
                 send_shortcut_description := mod.widgets.SettingsSectionDescription {
-                    body: "Currently: 'Enter' to send, 'Shift + Enter' for a new line"
+                    body: #(send_shortcut_desc_enter())
                 }
 
                 // An `Html` can't be hidden, so this wraps it.
@@ -49,18 +69,21 @@ script_mod! {
 
                     mod.widgets.SettingsSectionDescription {
                         font_color: (COLOR_TEXT_WARNING_NOT_FOUND)
-                        body: "Note: this only applies to physical (hardware) keyboards."
+                        body: #(tr(
+                            "Note: this only applies to physical (hardware) keyboards.",
+                            "注意：此设置仅适用于实体（硬件）键盘。",
+                        ))
                     }
                 }
             }
         }
 
-        mod.widgets.SettingsGroupTitle { text: "Gestures" }
+        mod.widgets.SettingsGroupTitle { text: #(tr("Gestures", "手势")) }
         mod.widgets.SettingsCard {
             double_tap_setting := mod.widgets.SettingsItem {
                 mod.widgets.SettingsItemLabel {
                     margin: Inset{top: 8, bottom: 5}
-                    text: "Double-tap/click on a message to:"
+                    text: #(tr("Double-tap/click on a message to:", "双击消息时："))
                 }
                 View {
                     width: Fill, height: Fit
@@ -75,7 +98,7 @@ script_mod! {
                         spacing: 6,
 
                         double_tap_react_radio := mod.widgets.RobrixSettingsRadioButton {
-                            text: "React with:"
+                            text: #(tr("React with:", "回应表情："))
                         }
                         // Read-only unless `double_tap_react_radio` is selected.
                         quick_reaction_input := RobrixTextInput {
@@ -87,10 +110,10 @@ script_mod! {
                         }
                     }
                     double_tap_reply_or_edit_radio := mod.widgets.RobrixSettingsRadioButton {
-                        text: "Reply to it (or edit your own)"
+                        text: #(tr("Reply to it (or edit your own)", "回复该消息（或编辑自己的消息）"))
                     }
                     double_tap_nothing_radio := mod.widgets.RobrixSettingsRadioButton {
-                        text: "Do nothing"
+                        text: #(tr("Do nothing", "无操作"))
                     }
                 }
             }
@@ -98,23 +121,23 @@ script_mod! {
             swipe_setting := mod.widgets.SettingsItem {
                 swipe_gestures_on_messages_toggle := mod.widgets.RobrixSettingsToggle {
                     active: true,
-                    text: "Swipe left on a message to reply or edit"
+                    text: #(tr("Swipe left on a message to reply or edit", "左滑消息以回复或编辑"))
                 }
             }
         }
 
-        mod.widgets.SettingsGroupTitle { text: "Emoji" }
+        mod.widgets.SettingsGroupTitle { text: #(tr("Emoji", "表情")) }
         mod.widgets.SettingsCard {
             sync_recent_emoji_setting := mod.widgets.SettingsItem {
                 sync_recent_emojis_toggle := mod.widgets.RobrixSettingsToggle {
                     active: true,
-                    text: "Sync recent emoji across devices"
+                    text: #(tr("Sync recent emoji across devices", "跨设备同步最近使用的表情"))
                 }
             }
             enlarge_emoji_setting := mod.widgets.SettingsItem {
                 enlarge_emoji_only_messages_toggle := mod.widgets.RobrixSettingsToggle {
                     active: true,
-                    text: "Make emoji-only messages bigger"
+                    text: #(tr("Make emoji-only messages bigger", "放大纯表情消息"))
                 }
             }
         }
@@ -174,7 +197,7 @@ impl MessageSettings {
                 Self::update_send_shortcut_description(cx, &self.view, new_send_on_enter);
                 app_state.app_prefs.on_send_on_enter_changed(cx);
                 enqueue_popup_notification(
-                    "Updated send message shortcut.",
+                    tr("Updated send message shortcut.", "已更新发送消息快捷键。"),
                     PopupKind::Success,
                     Some(3.0),
                 );
@@ -188,7 +211,7 @@ impl MessageSettings {
                 set_input_enabled(cx, &self.view, ids!(quick_reaction_input), new_action == DoubleTapAction::React, Animate::Yes);
                 app_state.app_prefs.on_double_tap_action_changed(cx);
                 enqueue_popup_notification(
-                    "Updated double-tap gesture.",
+                    tr("Updated double-tap gesture.", "已更新双击手势设置。"),
                     PopupKind::Success,
                     Some(3.0),
                 );
@@ -202,7 +225,7 @@ impl MessageSettings {
             app_state.app_prefs.swipe_gestures_on_messages = enabled;
             app_state.app_prefs.on_swipe_gestures_on_messages_changed(cx);
             enqueue_popup_notification(
-                "Updated swipe gestures.",
+                tr("Updated swipe gestures.", "已更新滑动手势设置。"),
                 PopupKind::Success,
                 Some(3.0),
             );
@@ -215,7 +238,7 @@ impl MessageSettings {
             app_state.app_prefs.sync_recent_emojis = enabled;
             app_state.app_prefs.on_sync_recent_emojis_changed(cx);
             enqueue_popup_notification(
-                "Updated syncing of recent emoji.",
+                tr("Updated syncing of recent emoji.", "已更新最近使用表情的同步设置。"),
                 PopupKind::Success,
                 Some(3.0),
             );
@@ -228,7 +251,7 @@ impl MessageSettings {
             app_state.app_prefs.enlarge_emoji_only_messages = enabled;
             app_state.app_prefs.on_enlarge_emoji_only_messages_changed(cx);
             enqueue_popup_notification(
-                "Updated the size of emoji-only messages.",
+                tr("Updated the size of emoji-only messages.", "已更新纯表情消息大小设置。"),
                 PopupKind::Success,
                 Some(3.0),
             );
@@ -243,7 +266,7 @@ impl MessageSettings {
                 app_state.app_prefs.quick_reaction = new_reaction;
                 app_state.app_prefs.on_quick_reaction_changed(cx);
                 enqueue_popup_notification(
-                    "Updated quick reaction.",
+                    tr("Updated quick reaction.", "已更新快捷回应表情。"),
                     PopupKind::Success,
                     Some(3.0),
                 );
@@ -281,7 +304,7 @@ impl MessageSettings {
         set_input_enabled(cx, view, ids!(quick_reaction_input), prefs.double_tap_action == DoubleTapAction::React, Animate::No);
 
         view.check_box(cx, ids!(send_on_cmd_enter_toggle))
-            .set_text(SEND_SHORTCUT_TOGGLE_LABEL);
+            .set_text(send_shortcut_toggle_label());
         Self::update_send_shortcut_description(cx, view, prefs.send_on_enter);
 
         // The send shortcut only applies to a physical keyboard, so the
@@ -292,9 +315,9 @@ impl MessageSettings {
 
     fn update_send_shortcut_description(cx: &mut Cx, view: &View, send_on_enter: bool) {
         let text = if send_on_enter {
-            "Currently: 'Enter' to send, 'Shift + Enter' for a new line"
+            send_shortcut_desc_enter()
         } else {
-            SEND_SHORTCUT_DESC_CMD
+            send_shortcut_desc_cmd()
         };
         view.html(cx, ids!(send_shortcut_description)).set_text(cx, text);
     }
