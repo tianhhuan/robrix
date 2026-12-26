@@ -12,6 +12,7 @@ use matrix_sdk::ruma::MilliSecondsSinceUnixEpoch;
 use robius_location::Coordinates;
 
 use crate::{
+    i18n::{self, tr},
     location::{request_location_update, LocationAction, LocationRequest, LocationUpdate},
     utils::time_ago,
 };
@@ -161,12 +162,14 @@ impl Widget for LocationPreview {
                     .and_then(MilliSecondsSinceUnixEpoch::from_system_time)
                     .and_then(time_ago)
                 {
+                    Some(age) if i18n::is_zh() => format!("📍 你的位置（{age}）：{:.6}, {:.6}", c.latitude, c.longitude),
                     Some(age) => format!("📍 Your location (from {}): {:.6}, {:.6}", age.to_ascii_lowercase(), c.latitude, c.longitude),
+                    None if i18n::is_zh() => format!("📍 你的位置：{:.6}, {:.6}", c.latitude, c.longitude),
                     None => format!("📍 Your location: {:.6}, {:.6}", c.latitude, c.longitude),
                 }
             }
             Some(Err(e)) => format!("⚠️ {}", location_error_message(e)),
-            None => String::from("📍 Getting your location…"),
+            None => tr("📍 Getting your location…", "📍 正在获取你的位置…").to_string(),
         };
         self.label(cx, ids!(location_label)).set_text(cx, &text);
         self.view.draw_walk(cx, scope, walk)

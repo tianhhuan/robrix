@@ -16,6 +16,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     app::AppState,
+    i18n,
     notifications::get_message_type_text,
     room::{input_bar_glow::INPUT_BAR_GLOW_HEIGHT, message_list::RoomDataSubscription, room_pane::RoomPaneKind, threads_list::ThreadsListAction},
     room_info_sync::num_joined_members,
@@ -336,7 +337,12 @@ impl RoomInfoSource<'_> {
             return Some(names(&people) + if people.len() == 1 { " is around now" } else { " are around now" });
         }
         if others.len() == 1 {
-            return Some(names(&[latest_member]) + format!(" was here {}", time_ago(latest)?));
+            let age = time_ago(latest)?;
+            return Some(names(&[latest_member]) + if i18n::is_zh() {
+                format!(" {age}来过")
+            } else {
+                format!(" was here {age}")
+            });
         }
         if latest_at.date_naive() == now.date_naive() {
             let people = since(&|at| at.date_naive() == now.date_naive());
@@ -394,13 +400,25 @@ impl RoomInfoSource<'_> {
         Some(match active.as_slice() {
             [] => return None,
             [only] if !has_more && let Some(title) = thread_title(only) => format!("Active thread: {title}").into(),
-            [latest, ..] => format!(
-                "{}{} active {}, last reply {}",
-                active.len(),
-                if has_more { "+" } else { "" },
-                if active.len() == 1 && !has_more { "thread" } else { "threads" },
-                time_ago(get_latest_activity(latest))?.to_lowercase(),
-            ).into(),
+            [latest, ..] => {
+                let last_reply = time_ago(get_latest_activity(latest))?;
+                if i18n::is_zh() {
+                    format!(
+                        "{}{} 个活跃话题，最后回复：{}",
+                        active.len(),
+                        if has_more { "+" } else { "" },
+                        last_reply,
+                    ).into()
+                } else {
+                    format!(
+                        "{}{} active {}, last reply {}",
+                        active.len(),
+                        if has_more { "+" } else { "" },
+                        if active.len() == 1 && !has_more { "thread" } else { "threads" },
+                        last_reply.to_lowercase(),
+                    ).into()
+                }
+            }
         })
     }
 
@@ -457,7 +475,12 @@ impl RoomInfoSource<'_> {
         let member = self.members.and_then(|members| members.iter().find(|member| member.user_id() == user_id));
         let name = member.map_or(name.as_deref(), |member| member.display_name());
         let label = distinct_user_labels(&[(user_id.as_str(), name)]).concat();
-        Some(TextWithNames::name(label) + format!(" joined {}", time_ago(joined_at)?.to_lowercase()))
+        let age = time_ago(joined_at)?;
+        Some(TextWithNames::name(label) + if i18n::is_zh() {
+            format!(" {age}加入")
+        } else {
+            format!(" joined {}", age.to_lowercase())
+        })
     }
 
     fn favorite_reaction(&self) -> Option<TextWithNames> {

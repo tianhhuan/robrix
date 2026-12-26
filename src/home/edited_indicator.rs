@@ -12,7 +12,7 @@ use chrono::{DateTime, Local};
 use makepad_widgets::*;
 use matrix_sdk_ui::timeline::EventTimelineItem;
 
-use crate::{home::send_status_indicator::unsent_edit_state, utils::{self, unix_time_millis_to_datetime}};
+use crate::{home::send_status_indicator::unsent_edit_state, i18n::{self, tr}, utils::{self, unix_time_millis_to_datetime}};
 
 script_mod! {
     use mod.prelude.widgets.*
@@ -38,7 +38,7 @@ script_mod! {
 
             font_size: (mod.widgets.EDITED_INDICATOR_FONT_SIZE),
             font_color: (COLOR_INPUT_BAR_ADD_BUTTON_ICON),
-            body: "<i><u>edited</u></i>",
+            body: #(tr("<i><u>edited</u></i>", "<i><u>已编辑</u></i>")),
         }
     }
 }
@@ -77,11 +77,16 @@ impl Widget for EditedIndicator {
         };
         if should_hover_in {
             let text = if self.is_unsent {
-                "Your edit hasn't been sent yet.".to_string()
+                tr("Your edit hasn't been sent yet.", "你的编辑尚未发送。").to_string()
             } else if let Some(ts) = self.latest_edit_ts.as_ref() {
-                format!("Last edited {}", format_edit_time(ts))
+                let time = format_edit_time(ts);
+                if i18n::is_zh() {
+                    format!("最后编辑于 {time}")
+                } else {
+                    format!("Last edited {time}")
+                }
             } else {
-                "Last edit time unknown".to_string()
+                tr("Last edit time unknown", "最后编辑时间未知").to_string()
             };
             cx.widget_action(
                 self.widget_uid(), 
@@ -112,7 +117,11 @@ impl EditedIndicator {
             .and_then(|json| json.deserialize().ok())
             .and_then(|aste| unix_time_millis_to_datetime(aste.origin_server_ts()));
         self.is_unsent = unsent_edit_state(event_tl_item).is_some();
-        let html = if self.is_unsent { "<i><u>editing...</u></i>" } else { "<i><u>edited</u></i>" };
+        let html = if self.is_unsent {
+            tr("<i><u>editing...</u></i>", "<i><u>编辑中…</u></i>")
+        } else {
+            tr("<i><u>edited</u></i>", "<i><u>已编辑</u></i>")
+        };
         self.view.html(cx, ids!(edit_html)).set_text(cx, html);
         self.visible = true;
         self.redraw(cx);
