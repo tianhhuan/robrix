@@ -7,7 +7,7 @@ use std::borrow::Cow;
 use makepad_widgets::*;
 use matrix_sdk::ruma::{OwnedRoomId, OwnedServerName};
 
-use crate::{home::{invite_screen::{InviteDetails, JoinRoomResultAction, LeaveRoomResultAction, is_invite_pending}, rooms_list::{InviteState, RoomsListRef, set_invite_state}}, room::{BasicRoomDetails, leave_warning::{LeaveImpact, LeaveWarningWidgetExt}}, shared::{icon_button::set_icon_button_enabled, popup_list::{PopupKind, enqueue_popup_notification}}, sliding_sync::{MatrixRequest, submit_async_request}, utils::{self, RoomNameId}};
+use crate::{home::{invite_screen::{InviteDetails, JoinRoomResultAction, LeaveRoomResultAction, is_invite_pending}, rooms_list::{InviteState, RoomsListRef, set_invite_state}}, i18n::{self, tr}, room::{BasicRoomDetails, leave_warning::{LeaveImpact, LeaveWarningWidgetExt}}, shared::{icon_button::set_icon_button_enabled, popup_list::{PopupKind, enqueue_popup_notification}}, sliding_sync::{MatrixRequest, submit_async_request}, utils::{self, RoomNameId}};
 
 script_mod! {
     use mod.prelude.widgets.*
@@ -37,7 +37,7 @@ script_mod! {
                 padding: 15,
                 draw_icon.svg: (ICON_FORBIDDEN)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Cancel"
+                text: #(tr("Cancel", "取消"))
             }
 
             cancel_neutral_button := RobrixNeutralIconButton {
@@ -47,7 +47,7 @@ script_mod! {
                 padding: 15,
                 draw_icon.svg: (ICON_FORBIDDEN)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Cancel"
+                text: #(tr("Cancel", "取消"))
             }
 
             back_button := RobrixNeutralIconButton {
@@ -57,7 +57,7 @@ script_mod! {
                 padding: 15,
                 draw_icon.svg: (ICON_ARROW_LEFT)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Go Back"
+                text: #(tr("Go Back", "返回"))
             }
 
             accept_button := RobrixPositiveIconButton {
@@ -66,7 +66,7 @@ script_mod! {
                 padding: 15,
                 draw_icon.svg: (ICON_CHECKMARK)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Yes"
+                text: #(tr("Yes", "是"))
             }
 
             accept_negative_button := RobrixNegativeIconButton {
@@ -76,7 +76,7 @@ script_mod! {
                 padding: 15,
                 draw_icon.svg: (ICON_CHECKMARK)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Yes"
+                text: #(tr("Yes", "是"))
             }
 
             okay_button := RobrixIconButton {
@@ -86,7 +86,7 @@ script_mod! {
                 padding: 15,
                 draw_icon.svg: (ICON_CHECKMARK)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Okay"
+                text: #(tr("Okay", "确定"))
             }
         }
 
@@ -108,7 +108,10 @@ script_mod! {
                     },
                     color: (COLOR_MODAL_TIP_TEXT),
                 }
-                text: "Tip: hold Shift when clicking a button to bypass this prompt."
+                text: #(tr(
+                    "Tip: hold Shift when clicking a button to bypass this prompt.",
+                    "提示：按住 Shift 点击按钮可跳过此确认提示。",
+                ))
             }
         }
     }
@@ -274,7 +277,11 @@ impl WidgetMatchEvent for JoinLeaveRoomModal {
             if matches!(kind, JoinLeaveModalKind::AcceptInvite(_) | JoinLeaveModalKind::RejectInvite(_))
                 && !is_invite_pending(cx, kind.room_id())
             {
-                enqueue_popup_notification("This invite is no longer valid.", PopupKind::Warning, Some(5.0));
+                enqueue_popup_notification(
+                    tr("This invite is no longer valid.", "此邀请已失效。"),
+                    PopupKind::Warning,
+                    Some(5.0),
+                );
                 cx.action(JoinLeaveRoomModalAction::Close {
                     room_id: kind.room_id().clone(),
                     was_internal: true,
@@ -282,18 +289,23 @@ impl WidgetMatchEvent for JoinLeaveRoomModal {
                 self.reset_state();
                 return;
             }
+            let is_zh = i18n::is_zh();
             let title: Cow<str>;
             let description: String;
             let accept_button_text: &str;
             match kind {
                 JoinLeaveModalKind::AcceptInvite(invite) => {
-                    title = "Accepting this invite...".into();
-                    description = format!(
-                        "Accepting an invitation to join \"{}\".\n\n\
-                        Waiting for confirmation from the homeserver...",
-                        invite.room_name_id(),
-                    );
-                    accept_button_text = "Joining...";
+                    title = tr("Accepting this invite...", "正在接受邀请...").into();
+                    description = if is_zh {
+                        format!("正在接受加入“{}”的邀请。\n\n正在等待主服务器确认...", invite.room_name_id())
+                    } else {
+                        format!(
+                            "Accepting an invitation to join \"{}\".\n\n\
+                            Waiting for confirmation from the homeserver...",
+                            invite.room_name_id(),
+                        )
+                    };
+                    accept_button_text = tr("Joining...", "正在加入...");
                     submit_async_request(MatrixRequest::JoinRoom {
                         room_id: invite.room_id().clone(),
                         alias: None,
@@ -302,26 +314,38 @@ impl WidgetMatchEvent for JoinLeaveRoomModal {
                     set_invite_state(cx, invite.room_id(), InviteState::WaitingForJoinResult);
                 }
                 JoinLeaveModalKind::RejectInvite(invite) => {
-                    title = "Rejecting this invite...".into();
-                    description = format!(
-                        "Rejecting an invitation to join \"{}\".\n\n\
-                        Waiting for confirmation from the homeserver...",
-                        invite.room_name_id(),
-                    );
-                    accept_button_text = "Rejecting...";
+                    title = tr("Rejecting this invite...", "正在拒绝邀请...").into();
+                    description = if is_zh {
+                        format!("正在拒绝加入“{}”的邀请。\n\n正在等待主服务器确认...", invite.room_name_id())
+                    } else {
+                        format!(
+                            "Rejecting an invitation to join \"{}\".\n\n\
+                            Waiting for confirmation from the homeserver...",
+                            invite.room_name_id(),
+                        )
+                    };
+                    accept_button_text = tr("Rejecting...", "正在拒绝...");
                     submit_async_request(MatrixRequest::LeaveRoom {
                         room_id: invite.room_id().clone(),
                     });
                     set_invite_state(cx, invite.room_id(), InviteState::WaitingForLeaveResult);
                 }
                 JoinLeaveModalKind::JoinRoom { details, is_space, via } => {
-                    title = format!("Joining this {}...", if *is_space { "space" } else { "room" }).into();
-                    description = format!(
-                        "Joining \"{}\".\n\n\
-                        Waiting for confirmation from the homeserver...",
-                        details.room_name_id(),
-                    );
-                    accept_button_text = "Joining...";
+                    title = if *is_space {
+                        tr("Joining this space...", "正在加入空间...")
+                    } else {
+                        tr("Joining this room...", "正在加入房间...")
+                    }.into();
+                    description = if is_zh {
+                        format!("正在加入“{}”。\n\n正在等待主服务器确认...", details.room_name_id())
+                    } else {
+                        format!(
+                            "Joining \"{}\".\n\n\
+                            Waiting for confirmation from the homeserver...",
+                            details.room_name_id(),
+                        )
+                    };
+                    accept_button_text = tr("Joining...", "正在加入...");
                     submit_async_request(MatrixRequest::JoinRoom {
                         room_id: details.room_id().clone(),
                         alias: details.alias().cloned(),
@@ -329,13 +353,17 @@ impl WidgetMatchEvent for JoinLeaveRoomModal {
                     });
                 }
                 JoinLeaveModalKind::LeaveRoom { details, .. } => {
-                    title = "Leaving this room...".into();
-                    description = format!(
-                        "Leaving \"{}\".\n\n\
-                        Waiting for confirmation from the homeserver...",
-                        details.room_name_id(),
-                    );
-                    accept_button_text = "Leaving...";
+                    title = tr("Leaving this room...", "正在离开房间...").into();
+                    description = if is_zh {
+                        format!("正在离开“{}”。\n\n正在等待主服务器确认...", details.room_name_id())
+                    } else {
+                        format!(
+                            "Leaving \"{}\".\n\n\
+                            Waiting for confirmation from the homeserver...",
+                            details.room_name_id(),
+                        )
+                    };
+                    accept_button_text = tr("Leaving...", "正在离开...");
                     submit_async_request(MatrixRequest::LeaveRoom {
                         room_id: details.room_id().clone(),
                     });
@@ -353,7 +381,7 @@ impl WidgetMatchEvent for JoinLeaveRoomModal {
             accept_buttons.set_enabled(cx, false);
             // The request is already on its way, so "Cancel" would be a lie.
             for cancel_button in cancel_buttons.iter() {
-                cancel_button.set_text(cx, "Close");
+                cancel_button.set_text(cx, tr("Close", "关闭"));
             }
             if self.is_confirming_leave {
                 back_button.set_visible(cx, false);
@@ -366,15 +394,26 @@ impl WidgetMatchEvent for JoinLeaveRoomModal {
         for action in actions {
             match action.downcast_ref() {
                 Some(JoinRoomResultAction::Joined { room_id, is_space }) if room_id == kind.room_id() => {
-                    self.view.label(cx, ids!(title)).set_text(cx, if *is_space { "Joined space!" } else { "Joined room!" });
-                    self.view.label(cx, ids!(body)).set_text(cx, &format!(
-                        "Successfully joined \"{}\".",
-                        kind.room_name(),
-                    ));
+                    self.view.label(cx, ids!(title)).set_text(
+                        cx,
+                        if *is_space {
+                            tr("Joined space!", "已加入空间！")
+                        } else {
+                            tr("Joined room!", "已加入房间！")
+                        },
+                    );
+                    self.view.label(cx, ids!(body)).set_text(
+                        cx,
+                        &if i18n::is_zh() {
+                            format!("已成功加入“{}”。", kind.room_name())
+                        } else {
+                            format!("Successfully joined \"{}\".", kind.room_name())
+                        },
+                    );
                     is_final_state = true;
                 }
                 Some(JoinRoomResultAction::Failed { room_id, error }) if room_id == kind.room_id() => {
-                    self.view.label(cx, ids!(title)).set_text(cx, "Error joining room!");
+                    self.view.label(cx, ids!(title)).set_text(cx, tr("Error joining room!", "加入房间失败！"));
                     let was_invite = matches!(kind, JoinLeaveModalKind::AcceptInvite(_) | JoinLeaveModalKind::RejectInvite(_));
                     let msg = utils::stringify_join_leave_error(error, kind.room_name(), true, was_invite);
                     self.view.label(cx, ids!(body)).set_text(cx, &msg);
@@ -388,17 +427,19 @@ impl WidgetMatchEvent for JoinLeaveRoomModal {
                     let title: &str;
                     let description: String;
                     if matches!(kind, JoinLeaveModalKind::AcceptInvite(_) | JoinLeaveModalKind::RejectInvite(_)) {
-                        title = "Rejected invite!";
-                        description = format!(
-                            "Successfully rejected invite to \"{}\".",
-                            kind.room_name(),
-                        );
+                        title = tr("Rejected invite!", "已拒绝邀请！");
+                        description = if i18n::is_zh() {
+                            format!("已成功拒绝加入“{}”的邀请。", kind.room_name())
+                        } else {
+                            format!("Successfully rejected invite to \"{}\".", kind.room_name())
+                        };
                     } else {
-                        title = "Left room!";
-                        description = format!(
-                            "Successfully left \"{}\".",
-                            kind.room_name(),
-                        );
+                        title = tr("Left room!", "已离开房间！");
+                        description = if i18n::is_zh() {
+                            format!("已成功离开“{}”。", kind.room_name())
+                        } else {
+                            format!("Successfully left \"{}\".", kind.room_name())
+                        };
                     }
                     self.view.label(cx, ids!(title)).set_text(cx, title);
                     self.view.label(cx, ids!(body)).set_text(cx, &description);
@@ -408,10 +449,10 @@ impl WidgetMatchEvent for JoinLeaveRoomModal {
                     let title: &str;
                     let description: String;
                     if matches!(kind, JoinLeaveModalKind::AcceptInvite(_) | JoinLeaveModalKind::RejectInvite(_)) {
-                        title = "Error rejecting invite!";
+                        title = tr("Error rejecting invite!", "拒绝邀请失败！");
                         description = utils::stringify_join_leave_error(error, kind.room_name(), false, true);
                     } else {
-                        title = "Error leaving room!";
+                        title = tr("Error leaving room!", "离开房间失败！");
                         description = utils::stringify_join_leave_error(error, kind.room_name(), false, false);
                     }
 
@@ -452,14 +493,21 @@ impl JoinLeaveRoomModal {
         let leave_warning = self.view.leave_warning(cx, ids!(leave_warning));
         leave_warning.start_confirmation(cx);
         self.view.label(cx, ids!(title)).set_text(cx, leave_warning.confirmation_title());
-        self.view.label(cx, ids!(body)).set_text(cx, &format!("You're about to leave \"{}\".", details.room_name_id()));
+        self.view.label(cx, ids!(body)).set_text(
+            cx,
+            &if i18n::is_zh() {
+                format!("你即将离开“{}”。", details.room_name_id())
+            } else {
+                format!("You're about to leave \"{}\".", details.room_name_id())
+            },
+        );
 
         self.view.button(cx, ids!(cancel_neutral_button)).set_visible(cx, false);
         let back_button = self.view.button(cx, ids!(back_button));
         back_button.set_visible(cx, true);
         back_button.reset_hover(cx);
         let leave_button = self.view.button(cx, ids!(accept_negative_button));
-        leave_button.set_text(cx, "Yes, Leave");
+        leave_button.set_text(cx, tr("Yes, Leave", "确认离开"));
         leave_button.reset_hover(cx);
         self.set_negative_button_enabled(cx, leave_warning.is_phrase_typed(cx));
         self.redraw(cx);
@@ -486,49 +534,60 @@ impl JoinLeaveRoomModal {
         let mut warning = None;
         let mut leave_impact = LeaveImpact::default();
 
+        let is_zh = i18n::is_zh();
         match &kind {
             JoinLeaveModalKind::AcceptInvite(invite) => {
-                title = "Accept this invite?";
-                description = format!(
-                    "Are you sure you want to accept this invite to join \"{}\"?",
-                    invite.room_name_id(),
-                );
-                tip_button = "Join";
+                title = tr("Accept this invite?", "接受此邀请？");
+                description = if is_zh {
+                    format!("确定要接受加入“{}”的邀请吗？", invite.room_name_id())
+                } else {
+                    format!("Are you sure you want to accept this invite to join \"{}\"?", invite.room_name_id())
+                };
+                tip_button = tr("Join", "加入");
             }
             JoinLeaveModalKind::RejectInvite(invite) => {
-                title = "Reject this invite?";
-                description = format!(
-                    "Are you sure you want to reject this invite to join \"{}\"?",
-                    invite.room_name_id()
-                );
-                tip_button = "Reject";
+                title = tr("Reject this invite?", "拒绝此邀请？");
+                description = if is_zh {
+                    format!("确定要拒绝加入“{}”的邀请吗？", invite.room_name_id())
+                } else {
+                    format!("Are you sure you want to reject this invite to join \"{}\"?", invite.room_name_id())
+                };
+                tip_button = tr("Reject", "拒绝");
                 warning = cx.get_global::<RoomsListRef>().is_room_private(invite.room_id())
-                    .then_some("This is a private room, so you won't be able to join it without being re-invited.");
+                    .then_some(tr(
+                        "This is a private room, so you won't be able to join it without being re-invited.",
+                        "这是一个私密房间，拒绝后必须重新受邀才能加入。",
+                    ));
             }
             JoinLeaveModalKind::JoinRoom { details, is_space, .. } => {
                 title = if *is_space {
-                    "Join this space?"
+                    tr("Join this space?", "加入此空间？")
                 } else {
-                    "Join this room?"
+                    tr("Join this room?", "加入此房间？")
                 };
-                description = format!(
-                    "Are you sure you want to join \"{}\"?",
-                    details.room_name_id()
-                );
-                tip_button = "Join";
+                description = if is_zh {
+                    format!("确定要加入“{}”吗？", details.room_name_id())
+                } else {
+                    format!("Are you sure you want to join \"{}\"?", details.room_name_id())
+                };
+                tip_button = tr("Join", "加入");
             }
             JoinLeaveModalKind::LeaveRoom { details, impact } => {
-                title = "Leave this room?";
-                description = format!(
-                    "Are you sure you want to leave \"{}\"?",
-                    details.room_name_id()
-                );
-                tip_button = "Leave";
+                title = tr("Leave this room?", "离开此房间？");
+                description = if is_zh {
+                    format!("确定要离开“{}”吗？", details.room_name_id())
+                } else {
+                    format!("Are you sure you want to leave \"{}\"?", details.room_name_id())
+                };
+                tip_button = tr("Leave", "离开");
                 leave_impact = *impact;
                 // If nobody's left in the room, there's nobody to re-invite the user either.
                 let can_be_reinvited = !impact.leaves_nobody_behind();
                 warning = (can_be_reinvited && cx.get_global::<RoomsListRef>().is_room_private(details.room_id()))
-                    .then_some("This is a private room, so you won't be able to join it again without being re-invited.");
+                    .then_some(tr(
+                        "This is a private room, so you won't be able to join it again without being re-invited.",
+                        "这是一个私密房间，离开后必须重新受邀才能再次加入。",
+                    ));
             }
         }
 
@@ -540,9 +599,14 @@ impl JoinLeaveRoomModal {
         self.view.leave_warning(cx, ids!(leave_warning)).show(cx, leave_impact, false, &[]);
         if show_tip && !cfg!(any(target_os = "ios", target_os = "android")) {
             self.view.view(cx, ids!(tip_view)).set_visible(cx, true);
-            self.view.label(cx, ids!(tip)).set_text(cx, &format!(
-                "Tip: hold Shift when clicking the \"{tip_button}\" button to bypass this prompt.",
-            ));
+            self.view.label(cx, ids!(tip)).set_text(
+                cx,
+                &if is_zh {
+                    format!("提示：按住 Shift 点击“{tip_button}”按钮可跳过此确认提示。")
+                } else {
+                    format!("Tip: hold Shift when clicking the \"{tip_button}\" button to bypass this prompt.")
+                },
+            );
         } else {
             self.view.view(cx, ids!(tip_view)).set_visible(cx, false);
         }
@@ -560,10 +624,10 @@ impl JoinLeaveRoomModal {
         let accept_buttons = self.view.button_set(cx, ids_array!(accept_button, accept_negative_button));
         let cancel_buttons = self.view.button_set(cx, ids_array!(cancel_button, cancel_neutral_button));
         for accept_button in accept_buttons.iter() {
-            accept_button.set_text(cx, "Yes");
+            accept_button.set_text(cx, tr("Yes", "是"));
         }
         for cancel_button in cancel_buttons.iter() {
-            cancel_button.set_text(cx, "Cancel");
+            cancel_button.set_text(cx, tr("Cancel", "取消"));
         }
         accept_buttons.set_enabled(cx, true);
         self.set_negative_button_enabled(cx, true);

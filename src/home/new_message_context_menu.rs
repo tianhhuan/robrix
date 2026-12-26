@@ -8,6 +8,7 @@ use matrix_sdk_ui::timeline::{EventSendState, EventTimelineItem, TimelineEventIt
 
 use crate::{
     home::{event_reaction_list::get_typed_reaction, poll::is_editable, reaction_strip::ReactionStripWidgetExt, send_status_indicator::is_send_error_retryable},
+    i18n::tr,
     shared::context_menu::{BUTTON_HEIGHT, ContextMenuClosed, expected_menu_size, is_context_menu_cancelled, is_tap_outside, menu_position_margin},
     sliding_sync::{TimelineKind, UserPowerLevels},
     utils,
@@ -25,7 +26,7 @@ script_mod! {
         main_content := mod.widgets.ContextMenuContent {
             retry_send_button := mod.widgets.ContextMenuButton {
                 draw_icon +: { svg: (ICON_ROTATE_CW) }
-                text: "Retry Sending"
+                text: #(tr("Retry Sending", "重试发送"))
             }
 
             divider_after_retry := mod.widgets.ContextMenuDivider { }
@@ -40,7 +41,7 @@ script_mod! {
 
                 text_reaction_button := mod.widgets.ContextMenuButton {
                     draw_icon +: { svg: (ICON_ADD_TEXT_REACTION) }
-                    text: "Add Text Reaction…"
+                    text: #(tr("Add Text Reaction…", "添加文字回应…"))
                 }
 
                 reaction_input_view := View {
@@ -56,7 +57,7 @@ script_mod! {
                         align: Align{x: 0, y: 0.5}
                         padding: Inset{left: 10, right: 10}
                         keep_focus_on_submit: true
-                        empty_text: "Enter reaction..."
+                        empty_text: #(tr("Enter reaction...", "输入回应内容..."))
                     }
                     reaction_send_button := RobrixPositiveIconButton {
                         height: #(BUTTON_HEIGHT)
@@ -73,13 +74,13 @@ script_mod! {
             reply_button := mod.widgets.ContextMenuButton {
                 draw_icon +: { svg: (ICON_REPLY) }
                 icon_walk +: { margin: Inset{top: 1} }
-                text: "Reply"
+                text: #(tr("Reply", "回复"))
             }
 
             reply_in_thread_button := mod.widgets.ContextMenuButton {
                 draw_icon +: { svg: (ICON_REPLY_IN_THREAD) }
                 icon_walk +: { margin: Inset{top: 1.875, bottom: -0.875} }
-                text: "Reply In Thread"
+                text: #(tr("Reply In Thread", "在子区中回复"))
             }
 
             divider_after_react_reply := mod.widgets.ContextMenuDivider { }
@@ -87,12 +88,12 @@ script_mod! {
             edit_message_button := mod.widgets.ContextMenuButton {
                 draw_icon +: { svg: (ICON_EDIT) }
                 icon_walk +: { margin: Inset{top: -3} }
-                text: "Edit Message"
+                text: #(tr("Edit Message", "编辑消息"))
             }
 
             end_poll_button := mod.widgets.ContextMenuButton {
                 draw_icon +: { svg: (ICON_POLL_END) }
-                text: "End Poll"
+                text: #(tr("End Poll", "结束投票"))
             }
 
             // TODO: check if the current user is allowed to pin/unpin messages:
@@ -104,12 +105,12 @@ script_mod! {
 
             copy_text_button := mod.widgets.ContextMenuButton {
                 draw_icon +: { svg: (ICON_COPY) }
-                text: "Copy Text"
+                text: #(tr("Copy Text", "复制文本"))
             }
 
             copy_html_button := mod.widgets.ContextMenuButton {
                 draw_icon +: { svg: (ICON_HTML_FILE) }
-                text: "Copy Text as HTML"
+                text: #(tr("Copy Text as HTML", "复制为 HTML"))
             }
 
             copy_link_to_message_button := mod.widgets.ContextMenuButton {
@@ -119,24 +120,24 @@ script_mod! {
 
             view_source_button := mod.widgets.ContextMenuButton {
                 draw_icon +: { svg: (ICON_VIEW_SOURCE) }
-                text: "View Source"
+                text: #(tr("View Source", "查看源码"))
             }
 
             jump_to_related_button := mod.widgets.ContextMenuButton {
                 draw_icon +: { svg: (ICON_JUMP) }
-                text: "Jump to Related Event"
+                text: #(tr("Jump to Related Event", "跳转到关联事件"))
             }
 
             divider_before_report_delete := mod.widgets.ContextMenuDivider { }
 
             report_button := mod.widgets.ContextMenuDangerButton {
                 draw_icon.svg: (ICON_FLAG)
-                text: "Report"
+                text: #(tr("Report", "举报"))
             }
 
             delete_button := mod.widgets.ContextMenuDangerButton {
                 draw_icon.svg: (ICON_TRASH)
-                text: "Delete"
+                text: #(tr("Delete", "删除"))
             }
         }
     }
@@ -709,14 +710,18 @@ impl NewMessageContextMenu {
         reply_button.set_visible(cx, show_reply_to);
         reply_in_thread_button.set_visible(cx, show_reply_in_thread);
         self.view.view(cx, ids!(divider_after_react_reply)).set_visible(cx, show_divider_after_react_reply);
-        edit_button.set_text(cx, if details.abilities.contains(MessageAbilities::IsPoll) { "Edit Poll" } else { "Edit Message" });
+        edit_button.set_text(cx, if details.abilities.contains(MessageAbilities::IsPoll) {
+            tr("Edit Poll", "编辑投票")
+        } else {
+            tr("Edit Message", "编辑消息")
+        });
         edit_button.set_visible(cx, show_edit);
         end_poll_button.set_visible(cx, show_end_poll);
         if details.abilities.contains(MessageAbilities::CanPin) {
-            pin_button.set_text(cx, "Pin Message");
+            pin_button.set_text(cx, tr("Pin Message", "置顶消息"));
             show_pin = true;
         } else if details.abilities.contains(MessageAbilities::CanUnpin) {
-            pin_button.set_text(cx, "Unpin Message");
+            pin_button.set_text(cx, tr("Unpin Message", "取消置顶"));
             show_pin = true;
         } else {
             show_pin = false;
@@ -724,16 +729,20 @@ impl NewMessageContextMenu {
         pin_button.set_visible(cx, show_pin);
         copy_html_button.set_visible(cx, show_copy_html);
         copy_link_button.set_text(cx, if details.abilities.contains(MessageAbilities::IsMessage) {
-            "Copy Link to Message"
+            tr("Copy Link to Message", "复制消息链接")
         } else {
-            "Copy Link to Event"
+            tr("Copy Link to Event", "复制事件链接")
         });
         copy_link_button.set_visible(cx, show_copy_link);
         view_source_button.set_visible(cx, show_view_source);
         jump_to_related_button.set_visible(cx, show_jump_to_related);
         self.view.view(cx, ids!(divider_before_report_delete)).set_visible(cx, show_divider_before_report_delete);
         report_button.set_visible(cx, show_report);
-        delete_button.set_text(cx, if show_cancel_send { "Cancel Sending" } else { "Delete" });
+        delete_button.set_text(cx, if show_cancel_send {
+            tr("Cancel Sending", "取消发送")
+        } else {
+            tr("Delete", "删除")
+        });
         delete_button.set_visible(cx, show_delete);
 
         // Reset the hover state of each button.

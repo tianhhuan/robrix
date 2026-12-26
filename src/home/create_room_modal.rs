@@ -30,6 +30,7 @@ use crate::{
     app::AppStateAction,
     directory_search::{DirectorySearchAction, SEARCH_PAGE_SIZE, Search, SearchQuery, UserSearchResult},
     home::room_creation_item::{RoomIntroCardWidgetExt, RoomSettings, format_room_version},
+    i18n::{self, tr},
     profile::user_profile::UserProfile,
     room::BasicRoomDetails,
     shared::{
@@ -45,19 +46,51 @@ use crate::{
 };
 
 /// The join rules that the user can choose from, each with its label and description.
-const JOIN_RULE_OPTIONS: [(JoinRule, &str, &str); 3] = [
-    (JoinRule::Invite, "Invite only", "Only people who are invited can join."),
-    (JoinRule::Knock, "Ask to join", "Anyone can ask to join, and members can let them in."),
-    (JoinRule::Public, "Anyone", "Anyone can join without being invited."),
-];
+fn join_rule_options() -> [(JoinRule, &'static str, &'static str); 3] {
+    [
+        (JoinRule::Invite, tr("Invite only", "仅限受邀"), tr("Only people who are invited can join.", "仅受邀人员可以加入。")),
+        (JoinRule::Knock, tr("Ask to join", "申请加入"), tr("Anyone can ask to join, and members can let them in.", "任何人都可以申请加入，由成员审批。")),
+        (JoinRule::Public, tr("Anyone", "任何人"), tr("Anyone can join without being invited.", "任何人无需邀请即可加入。")),
+    ]
+}
 
 /// The history visibilities that the user can choose from, each with its label and description.
-const HISTORY_VISIBILITY_OPTIONS: [(HistoryVisibility, &str, &str); 4] = [
-    (HistoryVisibility::Shared, "Members (all history)", "Members can read all of its messages, even ones from before they joined."),
-    (HistoryVisibility::Invited, "Members (since invited)", "Members can only read messages from after they were invited."),
-    (HistoryVisibility::Joined, "Members (since joining)", "Members can only read messages from after they joined."),
-    (HistoryVisibility::WorldReadable, "Anyone", "Anyone can read its messages, even without joining."),
-];
+fn history_visibility_options() -> [(HistoryVisibility, &'static str, &'static str); 4] {
+    [
+        (
+            HistoryVisibility::Shared,
+            tr("Members (all history)", "成员（全部历史消息）"),
+            tr(
+                "Members can read all of its messages, even ones from before they joined.",
+                "成员可以阅读所有消息，包括加入之前的消息。",
+            ),
+        ),
+        (
+            HistoryVisibility::Invited,
+            tr("Members (since invited)", "成员（受邀之后）"),
+            tr(
+                "Members can only read messages from after they were invited.",
+                "成员只能阅读被邀请之后的消息。",
+            ),
+        ),
+        (
+            HistoryVisibility::Joined,
+            tr("Members (since joining)", "成员（加入之后）"),
+            tr(
+                "Members can only read messages from after they joined.",
+                "成员只能阅读加入之后的消息。",
+            ),
+        ),
+        (
+            HistoryVisibility::WorldReadable,
+            tr("Anyone", "任何人"),
+            tr(
+                "Anyone can read its messages, even without joining.",
+                "即使未加入房间，任何人都可以阅读消息。",
+            ),
+        ),
+    ]
+}
 
 script_mod! {
     use mod.prelude.widgets.*
@@ -122,7 +155,7 @@ script_mod! {
         color: (COLOR_TRANSPARENT)
         color_hover: (COLOR_FLOATING_ITEM_BG_HOVER)
 
-        title := ModalTitle { text: "Create a New Room" }
+        title := ModalTitle { text: #(tr("Create a New Room", "创建新房间")) }
 
         error_label := ModalBody {
             visible: false
@@ -158,29 +191,29 @@ script_mod! {
                         padding: Inset{top: 10, bottom: 10, left: 12, right: 15}
                         draw_icon.svg: (ICON_ADD_PHOTO)
                         icon_walk: Walk{width: 16, height: 16}
-                        text: "Choose Avatar"
+                        text: #(tr("Choose Avatar", "选择头像"))
                     }
                     remove_avatar_button := RobrixNegativeIconButton {
                         visible: false
                         padding: Inset{top: 10, bottom: 10, left: 12, right: 15}
                         draw_icon.svg: (ICON_TRASH)
                         icon_walk: Walk{width: 16, height: 16}
-                        text: "Remove"
+                        text: #(tr("Remove", "移除"))
                     }
                 }
             }
 
-            FieldLabel { text: "Name" }
-            name_input := FormTextInput { empty_text: "Enter a name for the room..." }
+            FieldLabel { text: #(tr("Name", "名称")) }
+            name_input := FormTextInput { empty_text: #(tr("Enter a name for the room...", "输入房间名称...")) }
 
-            FieldLabel { text: "Topic (optional)" }
+            FieldLabel { text: #(tr("Topic (optional)", "主题（可选）")) }
             topic_input := FormTextInput {
                 height: Fit { max: FitBound.Rel{base: Base.Full, factor: 0.5} }
                 is_multiline: true
-                empty_text: "What is this room about?"
+                empty_text: #(tr("What is this room about?", "这个房间是关于什么的？"))
             }
 
-            FieldLabel { text: "Address (optional)" }
+            FieldLabel { text: #(tr("Address (optional)", "地址（可选）")) }
             View {
                 width: Fill, height: Fit
                 flow: Right, spacing: 5
@@ -194,24 +227,24 @@ script_mod! {
                 }
                 alias_server_label := AddressPart {}
             }
-            FieldDescription { text: "People can use this address to find, join, and link to the room." }
+            FieldDescription { text: #(tr("People can use this address to find, join, and link to the room.", "人们可以使用此地址查找、加入并链接到该房间。")) }
 
-            FieldLabel { text: "Who can join" }
+            FieldLabel { text: #(tr("Who can join", "谁可以加入")) }
             join_rule_dropdown := FormDropDown {}
             join_rule_description := FieldDescription {}
 
             room_directory_toggle := FormToggle {}
-            FieldDescription { text: "People can find it by searching the room directory." }
+            FieldDescription { text: #(tr("People can find it by searching the room directory.", "人们可以通过搜索房间目录找到它。")) }
 
-            guest_access_toggle := FormToggle { text: "Allow guests to join" }
-            FieldDescription { text: "Guests can join without a full account." }
+            guest_access_toggle := FormToggle { text: #(tr("Allow guests to join", "允许访客加入")) }
+            FieldDescription { text: #(tr("Guests can join without a full account.", "访客无需完整账户即可加入。")) }
 
-            FieldLabel { text: "Who can read its history" }
+            FieldLabel { text: #(tr("Who can read its history", "谁可以阅读历史消息")) }
             history_dropdown := FormDropDown {}
             history_description := FieldDescription {}
 
-            encryption_toggle := FormToggle { text: "End-to-end encryption" }
-            FieldDescription { text: "Only its members can read its messages. This can't be turned off later." }
+            encryption_toggle := FormToggle { text: #(tr("End-to-end encryption", "端到端加密")) }
+            FieldDescription { text: #(tr("Only its members can read its messages. This can't be turned off later.", "仅成员可以阅读消息。开启后无法关闭。")) }
 
             advanced_header := CollapsibleHeader {
                 width: Fit, height: 30
@@ -222,7 +255,7 @@ script_mod! {
                 collapse_icon +: { draw_bg +: { color: (ROOM_NAME_TEXT_COLOR) } }
                 label +: {
                     width: Fit
-                    text: "Advanced options"
+                    text: #(tr("Advanced options", "高级选项"))
                     draw_text +: { color: (ROOM_NAME_TEXT_COLOR) }
                 }
             }
@@ -232,18 +265,18 @@ script_mod! {
                 width: Fill, height: Fit
                 flow: Down
 
-                limited_posting_toggle := FormToggle { text: "Only moderators can post" }
-                FieldDescription { text: "Everyone else can only read its messages." }
+                limited_posting_toggle := FormToggle { text: #(tr("Only moderators can post", "仅管理员可发言")) }
+                FieldDescription { text: #(tr("Everyone else can only read its messages.", "其他成员仅可阅读消息。")) }
 
                 local_only_toggle := FormToggle {}
-                FieldDescription { text: "People on other servers can never join it. This can't be changed later." }
+                FieldDescription { text: #(tr("People on other servers can never join it. This can't be changed later.", "其他服务器的用户无法加入。创建后无法更改。")) }
 
-                FieldLabel { text: "Room version" }
-                room_version_dropdown := FormDropDown { labels: ["Server default"] }
-                FieldDescription { text: "Most rooms should use your server's default version." }
+                FieldLabel { text: #(tr("Room version", "房间版本")) }
+                room_version_dropdown := FormDropDown { labels: [#(tr("Server default", "服务器默认"))] }
+                FieldDescription { text: #(tr("Most rooms should use your server's default version.", "大多数房间建议使用服务器默认版本。")) }
             }
 
-            FieldLabel { text: "Invite people (optional)" }
+            FieldLabel { text: #(tr("Invite people (optional)", "邀请成员（可选）")) }
 
             invitee_list := FlatList {
                 width: Fill, height: Fit
@@ -263,7 +296,7 @@ script_mod! {
 
             invite_input := FormTextInput {
                 margin: Inset{top: 4}
-                empty_text: "Search by name or user ID..."
+                empty_text: #(tr("Search by name or user ID...", "按名称或用户 ID 搜索..."))
                 autocapitalize: None,
                 autocorrect: Disabled,
             }
@@ -317,7 +350,7 @@ script_mod! {
             Label {
                 width: Fit, height: Fit
                 draw_text +: { color: (COLOR_TEXT_BODY), text_style: REGULAR_TEXT {font_size: 11} }
-                text: "Creating the room..."
+                text: #(tr("Creating the room...", "正在创建房间..."))
             }
         }
 
@@ -328,7 +361,7 @@ script_mod! {
                 padding: 15,
                 draw_icon.svg: (ICON_FORBIDDEN)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Cancel"
+                text: #(tr("Cancel", "取消"))
             }
 
             back_button := RobrixNeutralIconButton {
@@ -338,7 +371,7 @@ script_mod! {
                 padding: 15,
                 draw_icon.svg: (ICON_ARROW_LEFT)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Go Back"
+                text: #(tr("Go Back", "返回"))
             }
 
             review_button := RobrixIconButton {
@@ -347,7 +380,7 @@ script_mod! {
                 padding: 15,
                 draw_icon.svg: (ICON_ARROW_RIGHT)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Review"
+                text: #(tr("Review", "预览"))
             }
 
             create_button := RobrixPositiveIconButton {
@@ -357,7 +390,7 @@ script_mod! {
                 padding: 15,
                 draw_icon.svg: (ICON_CHECKMARK)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Create Room"
+                text: #(tr("Create Room", "创建房间"))
             }
         }
     }
@@ -491,15 +524,15 @@ impl Widget for CreateRoomModal {
                             draw_user_row(cx, scope, &mut list, key, id!(result_row), user, &mut self.populated_result_rows, Some(color));
                         }
                         if !results.has_exact_matches || !results.has_directory_matches {
-                            draw_flat_list_status_row(cx, scope, &mut list, id!(loading), true, "Searching for people...");
+                            draw_flat_list_status_row(cx, scope, &mut list, id!(loading), true, tr("Searching for people...", "正在搜索用户..."));
                         } else if let Some(error) = &results.error {
                             draw_flat_list_status_row(cx, scope, &mut list, id!(error), false, error);
                         } else if num_users == 0 {
-                            draw_flat_list_status_row(cx, scope, &mut list, id!(no_results), false, "No people found.");
+                            draw_flat_list_status_row(cx, scope, &mut list, id!(no_results), false, tr("No people found.", "未找到用户。"));
                         }
                     }
                     None if !self.invite_search.query.is_empty() => {
-                        draw_flat_list_status_row(cx, scope, &mut list, id!(hint), false, "Search for a person's name or user ID.");
+                        draw_flat_list_status_row(cx, scope, &mut list, id!(hint), false, tr("Search for a person's name or user ID.", "输入名称或用户 ID 进行搜索。"));
                     }
                     None => {}
                 }
@@ -596,12 +629,12 @@ impl WidgetMatchEvent for CreateRoomModal {
             self.redraw(cx);
         }
         if let Some(index) = self.view.drop_down2(cx, ids!(join_rule_dropdown)).changed(actions)
-            && let Some((_, _, description)) = JOIN_RULE_OPTIONS.get(index)
+            && let Some((_, _, description)) = join_rule_options().get(index)
         {
             self.view.label(cx, ids!(join_rule_description)).set_text(cx, description);
         }
         if let Some(index) = self.view.drop_down2(cx, ids!(history_dropdown)).changed(actions)
-            && let Some((_, _, description)) = HISTORY_VISIBILITY_OPTIONS.get(index)
+            && let Some((_, _, description)) = history_visibility_options().get(index)
         {
             self.view.label(cx, ids!(history_description)).set_text(cx, description);
         }
@@ -680,14 +713,16 @@ impl CreateRoomModal {
         for input in [ids!(name_input), ids!(topic_input), ids!(alias_input), ids!(invite_input)] {
             self.view.text_input(cx, input).set_text(cx, "");
         }
+        let join_rule_opts = join_rule_options();
         let join_rule_dropdown = self.view.drop_down2(cx, ids!(join_rule_dropdown));
-        join_rule_dropdown.set_labels(cx, JOIN_RULE_OPTIONS.iter().map(|(_, label, _)| label.to_string()).collect());
+        join_rule_dropdown.set_labels(cx, join_rule_opts.iter().map(|(_, label, _)| label.to_string()).collect());
         join_rule_dropdown.set_selected_item(cx, 0);
-        self.view.label(cx, ids!(join_rule_description)).set_text(cx, JOIN_RULE_OPTIONS[0].2);
+        self.view.label(cx, ids!(join_rule_description)).set_text(cx, join_rule_opts[0].2);
+        let history_opts = history_visibility_options();
         let history_dropdown = self.view.drop_down2(cx, ids!(history_dropdown));
-        history_dropdown.set_labels(cx, HISTORY_VISIBILITY_OPTIONS.iter().map(|(_, label, _)| label.to_string()).collect());
+        history_dropdown.set_labels(cx, history_opts.iter().map(|(_, label, _)| label.to_string()).collect());
         history_dropdown.set_selected_item(cx, 0);
-        self.view.label(cx, ids!(history_description)).set_text(cx, HISTORY_VISIBILITY_OPTIONS[0].2);
+        self.view.label(cx, ids!(history_description)).set_text(cx, history_opts[0].2);
         self.view.drop_down2(cx, ids!(room_version_dropdown)).set_selected_item(cx, 0);
         for toggle in [
             ids!(room_directory_toggle),
@@ -700,8 +735,16 @@ impl CreateRoomModal {
         }
         let own_server = current_user_id().map(|user_id| user_id.server_name().to_string()).unwrap_or_default();
         self.view.label(cx, ids!(alias_server_label)).set_text(cx, &format!(":{own_server}"));
-        self.view.check_box(cx, ids!(room_directory_toggle)).set_text(&format!("List in {own_server}'s room directory"));
-        self.view.check_box(cx, ids!(local_only_toggle)).set_text(&format!("Only allow {own_server} users"));
+        self.view.check_box(cx, ids!(room_directory_toggle)).set_text(&if i18n::is_zh() {
+            format!("在 {own_server} 的房间目录中列出")
+        } else {
+            format!("List in {own_server}'s room directory")
+        });
+        self.view.check_box(cx, ids!(local_only_toggle)).set_text(&if i18n::is_zh() {
+            format!("仅允许 {own_server} 用户")
+        } else {
+            format!("Only allow {own_server} users")
+        });
         self.view.collapsible_header(cx, ids!(advanced_header)).set_expanded(cx, false);
         self.view.view(cx, ids!(advanced_view)).set_visible(cx, false);
 
@@ -720,7 +763,14 @@ impl CreateRoomModal {
         if !is_editing {
             cx.set_key_focus(Area::Empty);
         }
-        self.view.label(cx, ids!(title)).set_text(cx, if is_editing { "Create a New Room" } else { "Review Your New Room" });
+        self.view.label(cx, ids!(title)).set_text(
+            cx,
+            if is_editing {
+                tr("Create a New Room", "创建新房间")
+            } else {
+                tr("Review Your New Room", "预览新房间")
+            },
+        );
         self.view.view(cx, ids!(form)).set_visible(cx, is_editing);
         self.view.view(cx, ids!(review)).set_visible(cx, !is_editing);
         self.view.view(cx, ids!(creating_view)).set_visible(cx, is_creating);
@@ -787,10 +837,18 @@ impl CreateRoomModal {
             .collect();
         // The newest stable versions go first, then the unstable ones.
         versions.sort_by_key(|(version, is_stable)| (!is_stable, Reverse(version.as_str().parse::<u32>().ok())));
-        let labels = std::iter::once(format!("Server default ({})", format_room_version(&room_versions.default)))
+        let labels = std::iter::once(if i18n::is_zh() {
+            format!("服务器默认（{}）", format_room_version(&room_versions.default))
+        } else {
+            format!("Server default ({})", format_room_version(&room_versions.default))
+        })
             .chain(versions.iter().map(|(version, is_stable)| match is_stable {
                 true => format_room_version(version),
-                false => format!("{} (unstable)", format_room_version(version)),
+                false => if i18n::is_zh() {
+                    format!("{}（不稳定）", format_room_version(version))
+                } else {
+                    format!("{} (unstable)", format_room_version(version))
+                },
             }))
             .collect();
         self.room_versions = versions.into_iter().map(|(version, _)| version.clone()).collect();
@@ -855,7 +913,7 @@ impl CreateRoomModal {
         let Some(own_server) = current_user_id().map(|user_id| user_id.server_name().to_owned()) else { return };
         let name = self.view.text_input(cx, ids!(name_input)).text().trim().to_owned();
         if name.is_empty() {
-            self.show_error(cx, "Please enter a name for the room.");
+            self.show_error(cx, tr("Please enter a name for the room.", "请输入房间名称。"));
             self.view.text_input(cx, ids!(name_input)).set_key_focus(cx);
             return;
         }
@@ -868,14 +926,20 @@ impl CreateRoomModal {
         if let Some(alias) = &alias
             && (alias_localpart.contains(|c: char| c == ':' || c.is_whitespace()) || RoomAliasId::parse(alias).is_err())
         {
-            self.show_error(cx, "That address isn't valid. It can't have any spaces or colons.");
+            self.show_error(
+                cx,
+                tr(
+                    "That address isn't valid. It can't have any spaces or colons.",
+                    "该地址无效，不能包含空格或冒号。",
+                ),
+            );
             self.view.text_input(cx, ids!(alias_input)).set_key_focus(cx);
             return;
         }
 
-        let join_rule = JOIN_RULE_OPTIONS.get(self.view.drop_down2(cx, ids!(join_rule_dropdown)).selected_item())
+        let join_rule = join_rule_options().get(self.view.drop_down2(cx, ids!(join_rule_dropdown)).selected_item())
             .map_or(JoinRule::Invite, |(join_rule, ..)| join_rule.clone());
-        let history_visibility = HISTORY_VISIBILITY_OPTIONS.get(self.view.drop_down2(cx, ids!(history_dropdown)).selected_item())
+        let history_visibility = history_visibility_options().get(self.view.drop_down2(cx, ids!(history_dropdown)).selected_item())
             .map_or(HistoryVisibility::Shared, |(history_visibility, ..)| history_visibility.clone());
         let room_version = self.view.drop_down2(cx, ids!(room_version_dropdown)).selected_item()
             .checked_sub(1)
@@ -885,7 +949,14 @@ impl CreateRoomModal {
             && let Some(version) = &shown_room_version
             && version.rules().is_some_and(|rules| !rules.authorization.knocking)
         {
-            self.show_error(cx, &format!("Room version {version} doesn't let people ask to join. Please choose a newer version."));
+            self.show_error(
+                cx,
+                &if i18n::is_zh() {
+                    format!("房间版本 {version} 不支持申请加入，请选择更新的版本。")
+                } else {
+                    format!("Room version {version} doesn't let people ask to join. Please choose a newer version.")
+                },
+            );
             return;
         }
 
@@ -925,7 +996,14 @@ impl CreateRoomModal {
         let invitees_summary = self.view.label(cx, ids!(invitees_summary));
         invitees_summary.set_visible(cx, !self.invitees.is_empty());
         let invitee_names: Vec<&str> = self.invitees.iter().map(UserProfile::displayable_name).collect();
-        invitees_summary.set_text(cx, &format!("You'll invite: {}", invitee_names.join(", ")));
+        invitees_summary.set_text(
+            cx,
+            &if i18n::is_zh() {
+                format!("将邀请：{}", invitee_names.join("、"))
+            } else {
+                format!("You'll invite: {}", invitee_names.join(", "))
+            },
+        );
 
         self.reviewed_room = Some(details);
         self.state = CreateRoomModalState::Reviewing;
@@ -1013,7 +1091,15 @@ pub async fn create_room(client: Client, details: NewRoomDetails) {
                 initial_state.push(InitialStateEvent::with_empty_state_key(content).to_raw_any());
             }
             Err(error) => {
-                enqueue_popup_notification(format!("Couldn't create the room.\n\n{error}"), PopupKind::Error, None);
+                enqueue_popup_notification(
+                    if i18n::is_zh() {
+                        format!("无法创建房间。\n\n{error}")
+                    } else {
+                        format!("Couldn't create the room.\n\n{error}")
+                    },
+                    PopupKind::Error,
+                    None,
+                );
                 Cx::post_action(CreateRoomAction::Failed);
                 return;
             }
@@ -1049,11 +1135,22 @@ pub async fn create_room(client: Client, details: NewRoomDetails) {
         Err(e) => {
             error!("Failed to create new room \"{name}\": {e:?}");
             let message = match (e.client_api_error_kind(), &alias_localpart, client.user_id()) {
-                (Some(ErrorKind::RoomInUse), Some(localpart), Some(user_id)) => format!(
-                    "The address #{localpart}:{} is already taken. Please go back and choose another one.",
-                    user_id.server_name(),
-                ),
-                _ => format!("Couldn't create the room: {}", explain_matrix_error(&e)),
+                (Some(ErrorKind::RoomInUse), Some(localpart), Some(user_id)) => {
+                    let server = user_id.server_name();
+                    if i18n::is_zh() {
+                        format!("地址 #{localpart}:{server} 已被占用，请返回并更换其他地址。")
+                    } else {
+                        format!("The address #{localpart}:{server} is already taken. Please go back and choose another one.")
+                    }
+                }
+                _ => {
+                    let err = explain_matrix_error(&e);
+                    if i18n::is_zh() {
+                        format!("无法创建房间：{err}")
+                    } else {
+                        format!("Couldn't create the room: {err}")
+                    }
+                }
             };
             enqueue_popup_notification(message, PopupKind::Error, None);
             Cx::post_action(CreateRoomAction::Failed);
@@ -1079,7 +1176,11 @@ pub async fn create_room(client: Client, details: NewRoomDetails) {
     }
     if !failed_invitees.is_empty() {
         enqueue_popup_notification(
-            format!("Created \"{name}\", but couldn't invite {}.", failed_invitees.join(", ")),
+            if i18n::is_zh() {
+                format!("已创建“{name}”，但无法邀请 {}。", failed_invitees.join("、"))
+            } else {
+                format!("Created \"{name}\", but couldn't invite {}.", failed_invitees.join(", "))
+            },
             PopupKind::Warning,
             None,
         );

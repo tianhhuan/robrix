@@ -14,6 +14,7 @@ use crate::{
         rooms_list::RoomsListRef,
         space_tree::{SpaceRoomInfo, TreeEntry, TreeFilter, build_filtered_tree, set_tree_row_position},
     },
+    i18n::{self, tr},
     room::leave_warning::{LeaveImpact, LeaveWarningWidgetExt},
     shared::{
         avatar::AvatarWidgetRefExt,
@@ -47,7 +48,10 @@ script_mod! {
         body := ModalBody {}
 
         warning := ModalWarning {
-            text: "This is a private space, so you won't be able to join it again without being re-invited."
+            text: #(tr(
+                "This is a private space, so you won't be able to join it again without being re-invited.",
+                "这是一个私密空间，离开后必须重新受邀才能再次加入。",
+            ))
         }
 
         leave_warning := LeaveWarning {}
@@ -58,7 +62,7 @@ script_mod! {
             flow: Down, spacing: 10
             margin: Inset{top: 15}
 
-            ModalBody { text: "Select any rooms that you also want to leave:" }
+            ModalBody { text: #(tr("Select any rooms that you also want to leave:", "选择同时要离开的房间：")) }
 
             View {
                 width: Fill, height: Fit
@@ -66,8 +70,8 @@ script_mod! {
                 wrap_spacing: 8
                 margin: Inset{left: 6}
 
-                select_all_button := mod.widgets.SelectRowsButton { text: "Select All" }
-                select_none_button := mod.widgets.SelectRowsButton { text: "Select None" }
+                select_all_button := mod.widgets.SelectRowsButton { text: #(tr("Select All", "全选")) }
+                select_none_button := mod.widgets.SelectRowsButton { text: #(tr("Select None", "全不选")) }
 
                 // This sits outside of the list so it's always in view, and the list doesn't move when it goes away.
                 loading_view := View {
@@ -84,7 +88,7 @@ script_mod! {
                         width: Fit, height: Fit
                         padding: 0
                         draw_text +: { color: (COLOR_LIST_ROW_TEXT_MUTED), text_style: theme.font_regular {font_size: 10} }
-                        text: "Loading rooms…"
+                        text: #(tr("Loading rooms…", "正在加载房间…"))
                     }
                 }
             }
@@ -172,7 +176,7 @@ script_mod! {
                 padding: 15,
                 draw_icon.svg: (ICON_FORBIDDEN)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Cancel"
+                text: #(tr("Cancel", "取消"))
             }
 
             back_button := RobrixNeutralIconButton {
@@ -182,7 +186,7 @@ script_mod! {
                 padding: 15,
                 draw_icon.svg: (ICON_ARROW_LEFT)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Go Back"
+                text: #(tr("Go Back", "返回"))
             }
 
             leave_button := RobrixNegativeIconButton {
@@ -191,7 +195,7 @@ script_mod! {
                 padding: 15,
                 draw_icon.svg: (ICON_LOGOUT)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Leave"
+                text: #(tr("Leave", "离开"))
             }
 
             confirm_button := RobrixNegativeIconButton {
@@ -201,7 +205,7 @@ script_mod! {
                 padding: 15,
                 draw_icon.svg: (ICON_LOGOUT)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Yes, Leave"
+                text: #(tr("Yes, Leave", "确认离开"))
             }
 
             okay_button := RobrixIconButton {
@@ -211,7 +215,7 @@ script_mod! {
                 padding: 15,
                 draw_icon.svg: (ICON_CHECKMARK)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Okay"
+                text: #(tr("Okay", "确定"))
             }
         }
     }
@@ -294,9 +298,11 @@ impl Widget for LeaveSpaceModal {
                     item.child_by_path(ids!(info.title)).set_text(cx, &name);
                     let alias = info.canonical_alias.as_ref().filter(|alias| alias.as_str() != name);
                     let subtitle = match (info.is_space(), is_joined, alias) {
-                        (true, false, _) => "Subspace (not joined)".into(),
-                        (true, true, Some(alias)) => format!("Subspace  ·  {alias}"),
-                        (true, true, None) => "Subspace".into(),
+                        (true, false, _) => tr("Subspace (not joined)", "子空间（未加入）").into(),
+                        (true, true, Some(alias)) => {
+                            if i18n::is_zh() { format!("子空间  ·  {alias}") } else { format!("Subspace  ·  {alias}") }
+                        }
+                        (true, true, None) => tr("Subspace", "子空间").into(),
                         (false, _, Some(alias)) => alias.to_string(),
                         (false, _, None) => String::new(),
                     };
@@ -307,7 +313,14 @@ impl Widget for LeaveSpaceModal {
                     let other_spaces = self.other_spaces.get(info.room_name_id.room_id());
                     notice_label.set_visible(cx, other_spaces.is_some());
                     if let Some(other_spaces) = other_spaces {
-                        notice_label.set_text(cx, &format!("Also in {}", other_spaces.join(", ")));
+                        notice_label.set_text(
+                            cx,
+                            &if i18n::is_zh() {
+                                format!("也属于 {}", other_spaces.join("、"))
+                            } else {
+                                format!("Also in {}", other_spaces.join(", "))
+                            },
+                        );
                     }
                     // A subspace that the user hasn't joined only shows where its rooms are, so it can't be chosen.
                     if let Some(mut checkbox) = item.check_box(cx, ids!(checkbox)).borrow_mut() {
@@ -408,12 +421,27 @@ impl WidgetMatchEvent for LeaveSpaceModal {
                     if *space_name_id.room_id() == shown_space_id && self.state == LeaveSpaceModalState::WaitingForLeaveResult =>
                 {
                     match result {
-                        Ok(()) => self.show_final_state(cx, "Left space!", &format!("Successfully left \"{space_name_id}\".")),
-                        Err(e) => self.show_final_state(
+                        Ok(()) => self.show_final_state(
                             cx,
-                            "Error leaving space!",
-                            &format!("Failed to leave space \"{space_name_id}\": {}", stringify_leave_space_error(e)),
+                            tr("Left space!", "已离开空间！"),
+                            &if i18n::is_zh() {
+                                format!("已成功离开“{space_name_id}”。")
+                            } else {
+                                format!("Successfully left \"{space_name_id}\".")
+                            },
                         ),
+                        Err(e) => {
+                            let err = stringify_leave_space_error(e);
+                            self.show_final_state(
+                                cx,
+                                tr("Error leaving space!", "离开空间失败！"),
+                                &if i18n::is_zh() {
+                                    format!("无法离开空间“{space_name_id}”：{err}")
+                                } else {
+                                    format!("Failed to leave space \"{space_name_id}\": {err}")
+                                },
+                            );
+                        }
                     }
                 }
                 _ => {}
@@ -472,7 +500,14 @@ impl WidgetMatchEvent for LeaveSpaceModal {
             self.set_negative_button_enabled(cx, ids!(leave_button), false);
             let room_ids = self.selected_rooms.iter().cloned().collect();
             if !Self::send_space_request(cx, SpaceRequest::GetLeaveImpacts { space_id: shown_space_id, room_ids }) {
-                self.show_final_state(cx, "Error leaving space!", "Failed to check your rooms in this space.\n\nPlease restart Robrix.");
+                self.show_final_state(
+                    cx,
+                    tr("Error leaving space!", "离开空间失败！"),
+                    tr(
+                        "Failed to check your rooms in this space.\n\nPlease restart Robrix.",
+                        "无法检查你在此空间中的房间。\n\n请重启 Robrix。",
+                    ),
+                );
                 return;
             }
         }
@@ -490,18 +525,22 @@ impl WidgetMatchEvent for LeaveSpaceModal {
             && let Some(rooms_to_leave) = self.rooms_to_confirm.take()
             && let Some(space_name_id) = self.space_name_id.clone()
         {
-            self.view.label(cx, ids!(title)).set_text(cx, "Leaving this space...");
-            self.view.label(cx, ids!(body)).set_text(cx, &format!(
-                "Leaving \"{space_name_id}\".\n\n\
-                Waiting for confirmation from the homeserver...",
-            ));
+            self.view.label(cx, ids!(title)).set_text(cx, tr("Leaving this space...", "正在离开空间..."));
+            self.view.label(cx, ids!(body)).set_text(
+                cx,
+                &if i18n::is_zh() {
+                    format!("正在离开“{space_name_id}”。\n\n正在等待主服务器确认...")
+                } else {
+                    format!("Leaving \"{space_name_id}\".\n\nWaiting for confirmation from the homeserver...")
+                },
+            );
             self.view.label(cx, ids!(warning)).set_visible(cx, false);
             leave_warning.hide(cx);
             self.view.button(cx, ids!(back_button)).set_visible(cx, false);
-            confirm_button.set_text(cx, "Leaving...");
+            confirm_button.set_text(cx, tr("Leaving...", "正在离开..."));
             self.set_negative_button_enabled(cx, ids!(confirm_button), false);
             // The request is already on its way, so "Cancel" would be a lie.
-            cancel_button.set_text(cx, "Close");
+            cancel_button.set_text(cx, tr("Close", "关闭"));
             cancel_button.set_visible(cx, true);
             cancel_button.reset_hover(cx);
             self.state = LeaveSpaceModalState::WaitingForLeaveResult;
@@ -511,7 +550,14 @@ impl WidgetMatchEvent for LeaveSpaceModal {
 
             let rooms_to_leave = rooms_to_leave.into_keys().collect();
             if !Self::send_space_request(cx, SpaceRequest::LeaveSpace { space_name_id, rooms_to_leave }) {
-                self.show_final_state(cx, "Error leaving space!", "Failed to send leave space request.\n\nPlease restart Robrix.");
+                self.show_final_state(
+                    cx,
+                    tr("Error leaving space!", "离开空间失败！"),
+                    tr(
+                        "Failed to send leave space request.\n\nPlease restart Robrix.",
+                        "无法发送离开空间请求。\n\n请重启 Robrix。",
+                    ),
+                );
             }
         }
     }
@@ -578,15 +624,24 @@ impl LeaveSpaceModal {
                 }
             }
             let count = |num: usize, noun: &str| format!("{num} {noun}{}", if num == 1 { "" } else { "s" });
-            let body = match (num_rooms, num_subspaces) {
-                (0, 0) => format!("You're about to leave \"{space_name_id}\", but you'll stay in all of your rooms within it."),
-                (rooms, 0) => format!("You're about to leave \"{space_name_id}\", along with {} within it.", count(rooms, "room")),
-                (0, subspaces) => format!("You're about to leave \"{space_name_id}\", along with {} within it.", count(subspaces, "subspace")),
-                (rooms, subspaces) => format!(
-                    "You're about to leave \"{space_name_id}\", along with {} and {} within it.",
-                    count(rooms, "room"),
-                    count(subspaces, "subspace"),
-                ),
+            let body = if i18n::is_zh() {
+                match (num_rooms, num_subspaces) {
+                    (0, 0) => format!("你即将离开“{space_name_id}”，但会继续留在其中的所有房间内。"),
+                    (rooms, 0) => format!("你即将离开“{space_name_id}”及其中的 {rooms} 个房间。"),
+                    (0, subspaces) => format!("你即将离开“{space_name_id}”及其中的 {subspaces} 个子空间。"),
+                    (rooms, subspaces) => format!("你即将离开“{space_name_id}”及其中的 {rooms} 个房间和 {subspaces} 个子空间。"),
+                }
+            } else {
+                match (num_rooms, num_subspaces) {
+                    (0, 0) => format!("You're about to leave \"{space_name_id}\", but you'll stay in all of your rooms within it."),
+                    (rooms, 0) => format!("You're about to leave \"{space_name_id}\", along with {} within it.", count(rooms, "room")),
+                    (0, subspaces) => format!("You're about to leave \"{space_name_id}\", along with {} within it.", count(subspaces, "subspace")),
+                    (rooms, subspaces) => format!(
+                        "You're about to leave \"{space_name_id}\", along with {} and {} within it.",
+                        count(rooms, "room"),
+                        count(subspaces, "subspace"),
+                    ),
+                }
             };
             leave_warning.show(cx, self.impact, true, &rooms_within);
             leave_warning.start_confirmation(cx);
@@ -615,8 +670,15 @@ impl LeaveSpaceModal {
 
     /// Shows the question that we ask while the user chooses which rooms to leave.
     fn show_selection_text(&mut self, cx: &mut Cx, space_name_id: &RoomNameId) {
-        self.view.label(cx, ids!(title)).set_text(cx, "Leave this space?");
-        self.view.label(cx, ids!(body)).set_text(cx, &format!("Are you sure you want to leave \"{space_name_id}\"?"));
+        self.view.label(cx, ids!(title)).set_text(cx, tr("Leave this space?", "离开此空间？"));
+        self.view.label(cx, ids!(body)).set_text(
+            cx,
+            &if i18n::is_zh() {
+                format!("确定要离开“{space_name_id}”吗？")
+            } else {
+                format!("Are you sure you want to leave \"{space_name_id}\"?")
+            },
+        );
     }
 
     /// Sets whether the given negative button can be clicked, and makes it look that way too.
@@ -668,16 +730,16 @@ impl LeaveSpaceModal {
         rooms_view.set_scroll_pos(cx, Vec2d::default());
         let leave_button = self.view.button(cx, ids!(leave_button));
         let cancel_button = self.view.button(cx, ids!(cancel_button));
-        leave_button.set_text(cx, "Leave");
+        leave_button.set_text(cx, tr("Leave", "离开"));
         leave_button.set_visible(cx, true);
         leave_button.reset_hover(cx);
         self.set_negative_button_enabled(cx, ids!(leave_button), false);
-        cancel_button.set_text(cx, "Cancel");
+        cancel_button.set_text(cx, tr("Cancel", "取消"));
         cancel_button.set_visible(cx, true);
         cancel_button.reset_hover(cx);
         self.view.button(cx, ids!(back_button)).set_visible(cx, false);
         let confirm_button = self.view.button(cx, ids!(confirm_button));
-        confirm_button.set_text(cx, "Yes, Leave");
+        confirm_button.set_text(cx, tr("Yes, Leave", "确认离开"));
         confirm_button.set_visible(cx, false);
         self.set_negative_button_enabled(cx, ids!(confirm_button), true);
         self.view.button(cx, ids!(okay_button)).set_visible(cx, false);
@@ -702,7 +764,14 @@ impl LeaveSpaceModal {
         if !Self::request_children(cx, space_name_id)
             || !Self::send_space_request(cx, SpaceRequest::GetJoinedRoomsInSpace { space_id })
         {
-            self.show_final_state(cx, "Error leaving space!", "Failed to find your rooms in this space.\n\nPlease restart Robrix.");
+            self.show_final_state(
+                cx,
+                tr("Error leaving space!", "离开空间失败！"),
+                tr(
+                    "Failed to find your rooms in this space.\n\nPlease restart Robrix.",
+                    "无法获取你在此空间中的房间。\n\n请重启 Robrix。",
+                ),
+            );
         }
     }
 }

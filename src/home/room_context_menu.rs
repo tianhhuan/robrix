@@ -2,7 +2,7 @@
 //! or long-presses on a room in the room list.
 
 use makepad_widgets::*;
-use crate::{app::AppStateAction, home::invite_modal::InviteModalAction, room::{BasicRoomDetails, room_pane::{self, RoomPaneKind}}, shared::context_menu::{ContextMenuClosed, expected_menu_size, is_context_menu_cancelled, is_tap_outside}, sliding_sync::{MatrixRequest, TimelineKind, submit_async_request}, utils::RoomNameId};
+use crate::{app::AppStateAction, home::invite_modal::InviteModalAction, i18n::tr, room::{BasicRoomDetails, room_pane::{self, RoomPaneKind}}, shared::context_menu::{ContextMenuClosed, expected_menu_size, is_context_menu_cancelled, is_tap_outside}, sliding_sync::{MatrixRequest, TimelineKind, submit_async_request}, utils::RoomNameId};
 
 /// The number of buttons and dividers in the DSL below, including any that `show()` hides.
 const NUM_BUTTONS: usize = 8;
@@ -18,22 +18,22 @@ script_mod! {
         main_content := mod.widgets.ContextMenuContent {
             mark_unread_button := mod.widgets.ContextMenuButton {
                 draw_icon +: { svg: (ICON_CHECKMARK) }
-                text: "Mark as Unread"
+                text: #(tr("Mark as Unread", "标为未读"))
             }
 
             favorite_button := mod.widgets.ContextMenuButton {
                 draw_icon +: { svg: (ICON_PIN) }
-                text: "Favorite"
+                text: #(tr("Favorite", "收藏"))
             }
 
             priority_button := mod.widgets.ContextMenuButton {
                 draw_icon +: { svg: (ICON_TOMBSTONE) }
-                text: "Set Low Priority"
+                text: #(tr("Set Low Priority", "设为低优先级"))
             }
 
             copy_link_button := mod.widgets.ContextMenuButton {
                 draw_icon +: { svg: (ICON_LINK) }
-                text: "Copy Link to Room"
+                text: #(tr("Copy Link to Room", "复制房间链接"))
             }
 
             divider1 := mod.widgets.ContextMenuDivider { }
@@ -45,26 +45,26 @@ script_mod! {
 
             notifications_button := mod.widgets.ContextMenuButton {
                 draw_icon +: { svg: (ICON_NOTIFICATIONS) }
-                text: "Settings/Notifications"
+                text: #(tr("Settings/Notifications", "设置/通知"))
             }
 
             invite_button := mod.widgets.ContextMenuButton {
                 draw_icon +: { svg: (ICON_ADD_USER) }
-                text: "Invite"
+                text: #(tr("Invite", "邀请"))
             }
 
             divider2 := mod.widgets.ContextMenuDivider { }
 
             diagnostics_button := mod.widgets.ContextMenuButton {
                 draw_icon +: { svg: (ICON_COPY) }
-                text: "Copy Room Diagnostics"
+                text: #(tr("Copy Room Diagnostics", "复制房间诊断信息"))
             }
 
             divider3 := mod.widgets.ContextMenuDivider { }
 
             leave_button := mod.widgets.ContextMenuDangerButton {
                 draw_icon.svg: (ICON_LOGOUT)
-                text: "Leave Room"
+                text: #(tr("Leave Room", "离开房间"))
             }
         }
     }
@@ -230,23 +230,23 @@ impl RoomContextMenu {
     fn update_buttons(&mut self, cx: &mut Cx, details: &RoomContextMenuDetails) {
         let mark_unread_button = self.button(cx, ids!(mark_unread_button));
         if details.has_unreads {
-            mark_unread_button.set_text(cx, "Mark as Read");
+            mark_unread_button.set_text(cx, tr("Mark as Read", "标为已读"));
         } else {
-            mark_unread_button.set_text(cx, "Mark as Unread");
+            mark_unread_button.set_text(cx, tr("Mark as Unread", "标为未读"));
         }
         
         let favorite_button = self.button(cx, ids!(favorite_button));
         if details.is_favorite {
-            favorite_button.set_text(cx, "Un-favorite");
+            favorite_button.set_text(cx, tr("Un-favorite", "取消收藏"));
         } else {
-             favorite_button.set_text(cx, "Favorite");
+            favorite_button.set_text(cx, tr("Favorite", "收藏"));
         }
 
         let priority_button = self.button(cx, ids!(priority_button));
         if details.is_low_priority {
-            priority_button.set_text(cx, "Un-set Low Priority");
+            priority_button.set_text(cx, tr("Un-set Low Priority", "取消低优先级"));
         } else {
-            priority_button.set_text(cx, "Set Low Priority");
+            priority_button.set_text(cx, tr("Set Low Priority", "设为低优先级"));
         }
         
         self.button(cx, ids!(invite_button)).set_visible(cx, details.can_invite);

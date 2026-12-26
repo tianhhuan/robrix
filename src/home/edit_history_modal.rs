@@ -36,6 +36,7 @@ use crate::{
         poll_editor_modal::poll_fallback_text,
         room_screen::populate_text_message_content,
     },
+    i18n::{self, tr},
     shared::{
         collapsible_html::handle_link_clicked,
         html_or_plaintext::{HtmlOrPlaintextRef, HtmlOrPlaintextWidgetRefExt},
@@ -136,7 +137,7 @@ script_mod! {
                     text_style: TITLE_TEXT {font_size: 16},
                     color: (COLOR_TEXT_TITLE)
                 }
-                text: "Edit History"
+                text: #(tr("Edit History", "编辑历史"))
             }
 
             close_button := RobrixIconButton {
@@ -184,7 +185,7 @@ script_mod! {
                     width: Fit, height: Fit
                     padding: 0
                     draw_text +: { color: (COLOR_TEXT_MUTED), text_style: REGULAR_TEXT {font_size: 11} }
-                    text: "Loading edit history…"
+                    text: #(tr("Loading edit history…", "正在加载编辑历史…"))
                 }
             }
 
@@ -228,24 +229,38 @@ impl EditHistory {
     /// Returns why some of this history might be missing, if any of it might be.
     fn notice(&self, has_unsent_edit: bool) -> Option<String> {
         let mut notices = Vec::new();
+        let is_zh = i18n::is_zh();
         if has_unsent_edit {
-            notices.push("Your latest edit isn't shown here, since it hasn't been sent yet.".into());
+            notices.push(tr(
+                "Your latest edit isn't shown here, since it hasn't been sent yet.",
+                "你最新的编辑尚未发送，暂未在此显示。",
+            ).into());
         }
         if let Some(error) = self.fetch_error {
-            notices.push(format!(
-                "Couldn't get this message's edits from the server: {error} Only the edits that were already loaded are shown."
-            ));
+            notices.push(if is_zh {
+                format!("无法从服务器获取此消息的编辑记录：{error} 仅显示已加载的编辑记录。")
+            } else {
+                format!("Couldn't get this message's edits from the server: {error} Only the edits that were already loaded are shown.")
+            });
         }
         match self.num_undecryptable_edits {
             0 => {}
-            1 => notices.push("1 edit couldn't be decrypted.".into()),
-            n => notices.push(format!("{n} edits couldn't be decrypted.")),
+            1 => notices.push(tr("1 edit couldn't be decrypted.", "有 1 条编辑无法解密。").into()),
+            n => notices.push(if is_zh {
+                format!("有 {n} 条编辑无法解密。")
+            } else {
+                format!("{n} edits couldn't be decrypted.")
+            }),
         }
         if self.has_older_edits {
-            notices.push(format!("Only the latest {MAX_EDITS_SHOWN} edits are shown."));
+            notices.push(if is_zh {
+                format!("仅显示最近 {MAX_EDITS_SHOWN} 条编辑记录。")
+            } else {
+                format!("Only the latest {MAX_EDITS_SHOWN} edits are shown.")
+            });
         }
         if notices.is_empty() && self.versions.len() < 2 {
-            notices.push("No edits of this message were found.".into());
+            notices.push(tr("No edits of this message were found.", "未找到此消息的编辑记录。").into());
         }
         (!notices.is_empty()).then(|| notices.join("\n"))
     }
@@ -406,7 +421,11 @@ impl WidgetMatchEvent for EditHistoryModal {
             && let Some(version) = self.history.as_ref().and_then(|history| history.versions.get(index))
         {
             cx.copy_to_clipboard(&version.content.plaintext());
-            enqueue_popup_notification("Copied this version of the message to clipboard.", PopupKind::Success, Some(3.0));
+            enqueue_popup_notification(
+                tr("Copied this version of the message to clipboard.", "已将此版本消息复制到剪贴板。"),
+                PopupKind::Success,
+                Some(3.0),
+            );
         }
 
         for action in actions {
@@ -445,7 +464,11 @@ impl EditHistoryModal {
                 self.history = Some(history.clone());
                 history.notice(self.request.as_ref().is_some_and(|request| request.has_unsent_edit))
             }
-            Err(error) => Some(format!("Couldn't load this message's edit history: {error}")),
+            Err(error) => Some(if i18n::is_zh() {
+                format!("无法加载此消息的编辑历史：{error}")
+            } else {
+                format!("Couldn't load this message's edit history: {error}")
+            }),
         };
         self.populate_versions(cx);
         self.view.view(cx, ids!(loading_view)).set_visible(cx, false);
@@ -466,11 +489,11 @@ impl EditHistoryModal {
         let last_index = history.versions.len().saturating_sub(1);
         for (index, (entry, version)) in entries.iter().zip(&history.versions).enumerate() {
             let version_label = if index == 0 {
-                "Original"
+                tr("Original", "原始版本")
             } else if index == last_index {
-                "Current"
+                tr("Current", "当前版本")
             } else {
-                "Edited"
+                tr("Edited", "已编辑")
             };
             entry.label(cx, ids!(version_label)).set_text(cx, version_label);
             let time = version.timestamp
@@ -553,12 +576,12 @@ pub async fn fetch_edit_history(client: Client, room_id: OwnedRoomId, event_id: 
 
 /// Returns the edit history of the given message, or why it couldn't be gotten.
 async fn get_edit_history(client: &Client, room_id: &RoomId, event_id: &EventId) -> Result<EditHistory, &'static str> {
-    let room = client.get_room(room_id).ok_or("this room wasn't found.")?;
+    let room = client.get_room(room_id).ok_or(tr("this room wasn't found.", "未找到该房间。"))?;
     // The timeline shows this message, so it's almost always in the event cache already.
     let original = room.load_or_fetch_event(event_id, None).await
         .map_err(|e| utils::stringify_matrix_error(&e))?;
     let original_content = version_content(original.raw(), false)
-        .ok_or("this kind of message isn't supported.")?;
+        .ok_or(tr("this kind of message isn't supported.", "不支持此类型的消息。"))?;
 
     let (edits, mut has_older_edits, fetch_error) = match fetch_latest_edits(&room, event_id).await {
         Ok((edits, has_older_edits)) => (edits, has_older_edits, None),

@@ -74,7 +74,8 @@ use crate::{
     home::main_desktop_ui::MainDesktopUiAction,
     sliding_sync::{get_client, get_sync_service},
 };
-use super::delete_account_modal::{AccountNotDeleted, DeleteAccountModalAction, HOMESERVER_UNREACHABLE_TEXT};
+use crate::i18n::{self, tr};
+use super::delete_account_modal::{AccountNotDeleted, DeleteAccountModalAction, homeserver_unreachable_text};
 use super::logout_confirm_modal::{LogoutAction, ClearedComponentType};
 use super::logout_errors::{LogoutError, RecoverableError, UnrecoverableError};
 
@@ -496,21 +497,30 @@ impl LogoutStateMachine {
         let error = match tokio::time::timeout(self.config.server_logout_timeout, request).await {
             Ok(Ok(_)) => return Ok(()),
             Ok(Err(e)) => e,
-            Err(_) => return Err(AccountNotDeleted::Failed(String::from("Your homeserver took too long to answer.")).into()),
+            Err(_) => return Err(AccountNotDeleted::Failed(String::from(tr(
+                "Your homeserver took too long to answer.",
+                "主服务器响应超时。",
+            ))).into()),
         };
         warning!("The homeserver didn't delete the account: {error:?}");
         let Some(info) = error.as_uiaa_response() else {
             return Err(AccountNotDeleted::Failed(if error.as_client_api_error().is_some() {
-                format!("Your homeserver refused to do this: {}", explain_matrix_error(&error))
+                let err = explain_matrix_error(&error);
+                if i18n::is_zh() {
+                    format!("主服务器拒绝了此操作：{err}")
+                } else {
+                    format!("Your homeserver refused to do this: {err}")
+                }
             } else {
-                String::from(HOMESERVER_UNREACHABLE_TEXT)
+                String::from(homeserver_unreachable_text())
             }).into());
         };
         let Some(method) = ApprovalMethod::from_uiaa_info(client, info) else {
-            return Err(AccountNotDeleted::Failed(String::from(
+            return Err(AccountNotDeleted::Failed(String::from(tr(
                 "Your homeserver requires an authentication method that Robrix doesn't support. \
-                Please ask your homeserver's admins to delete your account."
-            )).into());
+                Please ask your homeserver's admins to delete your account.",
+                "你的主服务器要求使用 Robrix 暂不支持的认证方式。请联系主服务器管理员删除你的账户。",
+            ))).into());
         };
         // Only a second attempt is a rejection; the first one just finds out what the homeserver needs.
         let error = deletion.auth.is_some().then(|| match (&info.auth_error, &method) {

@@ -6,6 +6,7 @@ use url::Url;
 
 use crate::{
     home::home_screen::effective_is_desktop,
+    i18n::{self, tr},
     settings::account_settings::AccountManagementUrl,
     shared::password_input::PasswordTextInputWidgetExt,
     sliding_sync::{ApprovalMethod, MatrixRequest, current_user_id, password_auth_data, submit_async_request},
@@ -39,7 +40,10 @@ script_mod! {
 
         hide_messages_checkbox := ModalCheckBox {
             margin: Inset{top: 12}
-            text: "Hide my old messages from people who join those rooms later"
+            text: #(tr(
+                "Hide my old messages from people who join those rooms later",
+                "向之后加入这些房间的人隐藏我的旧消息",
+            ))
         }
 
         password_input := mod.widgets.PasswordTextInput {
@@ -71,7 +75,7 @@ script_mod! {
                 padding: 15,
                 draw_icon.svg: (ICON_CLOSE)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Cancel"
+                text: #(tr("Cancel", "取消"))
             }
 
             back_button := RobrixNeutralIconButton {
@@ -80,7 +84,7 @@ script_mod! {
                 padding: 15,
                 draw_icon.svg: (ICON_ARROW_LEFT)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Go Back"
+                text: #(tr("Go Back", "返回"))
             }
 
             delete_button := RobrixNegativeIconButton {
@@ -89,7 +93,7 @@ script_mod! {
                 padding: 15,
                 draw_icon.svg: (ICON_TRASH)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Delete Account"
+                text: #(tr("Delete Account", "删除账户"))
             }
 
             confirm_button := RobrixNegativeIconButton {
@@ -98,7 +102,7 @@ script_mod! {
                 padding: 15,
                 draw_icon.svg: (ICON_TRASH)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Yes, Delete"
+                text: #(tr("Yes, Delete", "确认删除"))
             }
 
             open_website_button := RobrixNegativeIconButton {
@@ -107,7 +111,7 @@ script_mod! {
                 padding: 15,
                 draw_icon.svg: (ICON_EXTERNAL_LINK)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Open Website"
+                text: #(tr("Open Website", "打开网页"))
             }
 
             quit_button := RobrixNegativeIconButton {
@@ -116,13 +120,18 @@ script_mod! {
                 padding: 15,
                 draw_icon.svg: (ICON_LOGOUT)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Quit Robrix"
+                text: #(tr("Quit Robrix", "退出 Robrix"))
             }
         }
     }
 }
 
-pub const HOMESERVER_UNREACHABLE_TEXT: &str = "Couldn't reach your homeserver. Please try again later.";
+pub fn homeserver_unreachable_text() -> &'static str {
+    tr(
+        "Couldn't reach your homeserver. Please try again later.",
+        "无法连接到你的主服务器，请稍后再试。",
+    )
+}
 
 /// Why the homeserver hasn't deleted the user's account.
 #[derive(Clone, Debug, PartialEq)]
@@ -206,7 +215,7 @@ impl WidgetMatchEvent for DeleteAccountModal {
                         AccountManagementUrl::Known(url) => DeletionStep::OpenWebsite(url.clone()),
                         AccountManagementUrl::Unavailable => DeletionStep::Confirm,
                         AccountManagementUrl::Unknown | AccountManagementUrl::OpenWhenKnown => DeletionStep::NotDeleted(
-                            AccountNotDeleted::Failed(String::from(HOMESERVER_UNREACHABLE_TEXT))
+                            AccountNotDeleted::Failed(String::from(homeserver_unreachable_text()))
                         ),
                     };
                     self.set_step(cx, step);
@@ -298,50 +307,101 @@ impl DeleteAccountModal {
     }
 
     fn set_step(&mut self, cx: &mut Cx, step: DeletionStep) {
-        const CONFIRM_TITLE: &str = "Delete your account?";
-        let user_id = current_user_id().map_or_else(|| String::from("your account"), |user_id| user_id.to_string());
+        let is_zh = i18n::is_zh();
+        let confirm_title = tr("Delete your account?", "删除你的账户？");
+        let user_id = current_user_id().map_or_else(
+            || String::from(tr("your account", "你的账户")),
+            |user_id| user_id.to_string(),
+        );
         let mut error_text = None;
         let mut is_busy = false;
         let mut is_password_needed = false;
         let (title, body) = match &step {
             DeletionStep::Loading => {
                 is_busy = true;
-                (CONFIRM_TITLE, String::from("Asking your homeserver how to do this..."))
+                (
+                    confirm_title,
+                    String::from(tr(
+                        "Asking your homeserver how to do this...",
+                        "正在向主服务器查询操作方式...",
+                    )),
+                )
             }
-            DeletionStep::Confirm => (CONFIRM_TITLE, format!(
-                "This permanently deletes {user_id}. You'll leave all of your rooms, lose your encrypted messages, \
-                and be logged out on all of your devices.\n\n\
-                You can't undo this, and nobody will be able to use this user ID again."
-            )),
-            DeletionStep::ConfirmAgain => ("Are you sure?", format!(
-                "You're about to permanently delete {user_id}. This can't be undone."
-            )),
-            DeletionStep::OpenWebsite(_) => (CONFIRM_TITLE, format!(
-                "You can permanently delete {user_id} on your homeserver's website. \
-                After logging in there, look for an option to delete or deactivate your account."
-            )),
+            DeletionStep::Confirm => (
+                confirm_title,
+                if is_zh {
+                    format!(
+                        "这将永久删除 {user_id}。你将退出所有房间、丢失加密消息，并从所有设备上退出登录。\n\n此操作无法撤销，且任何人都无法再次使用此用户 ID。"
+                    )
+                } else {
+                    format!(
+                        "This permanently deletes {user_id}. You'll leave all of your rooms, lose your encrypted messages, \
+                        and be logged out on all of your devices.\n\n\
+                        You can't undo this, and nobody will be able to use this user ID again."
+                    )
+                },
+            ),
+            DeletionStep::ConfirmAgain => (
+                tr("Are you sure?", "确定要删除吗？"),
+                if is_zh {
+                    format!("你即将永久删除 {user_id}。此操作无法撤销。")
+                } else {
+                    format!("You're about to permanently delete {user_id}. This can't be undone.")
+                },
+            ),
+            DeletionStep::OpenWebsite(_) => (
+                confirm_title,
+                if is_zh {
+                    format!(
+                        "你可以在主服务器的网站上永久删除 {user_id}。登录后，请查找删除或停用账户的选项。"
+                    )
+                } else {
+                    format!(
+                        "You can permanently delete {user_id} on your homeserver's website. \
+                        After logging in there, look for an option to delete or deactivate your account."
+                    )
+                },
+            ),
             DeletionStep::Deleting => {
                 is_busy = true;
-                ("Deleting your account", String::from("Waiting for your homeserver..."))
+                (
+                    tr("Deleting your account", "正在删除账户"),
+                    String::from(tr("Waiting for your homeserver...", "正在等待主服务器响应...")),
+                )
             }
             DeletionStep::NotDeleted(AccountNotDeleted::NeedsApproval { method, error, .. }) => {
                 error_text = error.as_deref();
                 is_password_needed = *method == ApprovalMethod::Password;
                 if is_password_needed {
-                    ("Confirm your password", format!("Enter your password to permanently delete {user_id}."))
+                    (
+                        tr("Confirm your password", "确认你的密码"),
+                        if is_zh {
+                            format!("请输入你的密码以永久删除 {user_id}。")
+                        } else {
+                            format!("Enter your password to permanently delete {user_id}.")
+                        },
+                    )
                 } else {
-                    ("Approve this in your browser", String::from(
-                        "Your homeserver's approval page is now open in your browser. \
-                        Once you've approved it there, come back to delete your account."
-                    ))
+                    (
+                        tr("Approve this in your browser", "请在浏览器中批准"),
+                        String::from(tr(
+                            "Your homeserver's approval page is now open in your browser. \
+                            Once you've approved it there, come back to delete your account.",
+                            "已在浏览器中打开主服务器的批准页面。批准后请返回此处以完成账户删除。",
+                        )),
+                    )
                 }
             }
             DeletionStep::NotDeleted(AccountNotDeleted::Failed(error)) => {
-                ("Couldn't delete your account", error.clone())
+                (tr("Couldn't delete your account", "无法删除账户"), error.clone())
             }
-            DeletionStep::NeedsRestart => ("Please restart Robrix", String::from(
-                "Your account was deleted, but Robrix couldn't finish logging out."
-            )),
+            DeletionStep::NeedsRestart => (
+                tr("Please restart Robrix", "请重启 Robrix"),
+                String::from(tr(
+                    "Your account was deleted, but Robrix couldn't finish logging out.",
+                    "你的账户已删除，但 Robrix 未能完成退出登录清理。",
+                )),
+            ),
         };
         self.view.label(cx, ids!(title)).set_text(cx, title);
         self.view.label(cx, ids!(body)).set_text(cx, &body);
@@ -356,7 +416,10 @@ impl DeleteAccountModal {
         error_label.set_text(cx, error_text.unwrap_or_default());
 
         let is_failed = matches!(step, DeletionStep::NotDeleted(AccountNotDeleted::Failed(_)));
-        self.view.button(cx, ids!(cancel_button)).set_text(cx, if is_failed { "Close" } else { "Cancel" });
+        self.view.button(cx, ids!(cancel_button)).set_text(
+            cx,
+            if is_failed { tr("Close", "关闭") } else { tr("Cancel", "取消") },
+        );
         for (button, is_visible) in [
             (ids!(cancel_button), !matches!(step, DeletionStep::ConfirmAgain | DeletionStep::Deleting | DeletionStep::NeedsRestart)),
             (ids!(back_button), matches!(step, DeletionStep::ConfirmAgain)),

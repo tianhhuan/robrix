@@ -4,6 +4,7 @@ use makepad_widgets::*;
 use ruma::OwnedUserId;
 
 use crate::home::room_screen::InviteResultAction;
+use crate::i18n::{self, tr};
 use crate::sliding_sync::{MatrixRequest, submit_async_request};
 use crate::utils::{RoomNameId, explain_matrix_error, has_only_soft_keyboard};
 
@@ -39,7 +40,7 @@ script_mod! {
                 padding: 12,
                 draw_icon.svg: (ICON_FORBIDDEN)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Cancel"
+                text: #(tr("Cancel", "取消"))
             }
 
             confirm_button := RobrixPositiveIconButton {
@@ -48,7 +49,7 @@ script_mod! {
                 padding: 12,
                 draw_icon.svg: (ICON_ADD_USER)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Invite"
+                text: #(tr("Invite", "邀请"))
             }
 
             okay_button := RobrixIconButton {
@@ -58,7 +59,7 @@ script_mod! {
                 padding: 12,
                 draw_icon.svg: (ICON_CHECKMARK)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Okay"
+                text: #(tr("Okay", "确定"))
             }
         }
 
@@ -179,7 +180,7 @@ impl WidgetMatchEvent for InviteModal {
         {
             // Validate the user ID
             if user_id_str.is_empty() {
-                status_label.set_text(cx, "Please enter a user ID.");
+                status_label.set_text(cx, tr("Please enter a user ID.", "请输入用户 ID。"));
                 self.update_status_color(cx);
                 status_view.set_visible(cx, true);
                 self.view.redraw(cx);
@@ -195,7 +196,7 @@ impl WidgetMatchEvent for InviteModal {
                             user_id: user_id.clone(),
                         });
                         self.state = InviteModalState::WaitingForInvite(user_id);
-                        status_label.set_text(cx, "Sending invite...");
+                        status_label.set_text(cx, tr("Sending invite...", "正在发送邀请..."));
                         self.update_status_color(cx);
                         status_view.set_visible(cx, true);
                         confirm_button.set_enabled(cx, false);
@@ -203,7 +204,13 @@ impl WidgetMatchEvent for InviteModal {
                     }
                 }
                 Err(_) => {
-                    status_label.set_text(cx, "Invalid User ID. Expected format: @user:server.xyz");
+                    status_label.set_text(
+                        cx,
+                        tr(
+                            "Invalid User ID. Expected format: @user:server.xyz",
+                            "无效的用户 ID，格式应为：@user:server.xyz",
+                        ),
+                    );
                     self.update_status_color(cx);
                     status_view.set_visible(cx, true);
                     user_id_input.set_key_focus(cx);
@@ -220,7 +227,11 @@ impl WidgetMatchEvent for InviteModal {
                         if self.room_name_id.as_ref().is_some_and(|rni| rni.room_id() == room_id)
                             && invited_user_id == user_id
                     => {
-                        let status = format!("Successfully invited {user_id}!");
+                        let status = if i18n::is_zh() {
+                            format!("已成功邀请 {user_id}！")
+                        } else {
+                            format!("Successfully invited {user_id}!")
+                        };
                         status_label.set_text(cx, &status);
                         status_view.set_visible(cx, true);
                         confirm_button.set_visible(cx, false);
@@ -232,7 +243,12 @@ impl WidgetMatchEvent for InviteModal {
                         if self.room_name_id.as_ref().is_some_and(|rni| rni.room_id() == room_id)
                             && invited_user_id == user_id
                     => {
-                        let status = format!("Failed to send invite: {}", explain_matrix_error(error));
+                        let err = explain_matrix_error(error);
+                        let status = if i18n::is_zh() {
+                            format!("发送邀请失败：{err}")
+                        } else {
+                            format!("Failed to send invite: {err}")
+                        };
                         status_label.set_text(cx, &status);
                         status_view.set_visible(cx, true);
                         confirm_button.set_enabled(cx, true);
@@ -266,7 +282,11 @@ impl InviteModal {
     pub fn show(&mut self, cx: &mut Cx, room_name_id: RoomNameId) {
         self.view.label(cx, ids!(title)).set_text(
             cx,
-            &format!("Invite to {room_name_id}"),
+            &if i18n::is_zh() {
+                format!("邀请加入 {room_name_id}")
+            } else {
+                format!("Invite to {room_name_id}")
+            },
         );
         self.state = InviteModalState::WaitingForUserInput;
         self.room_name_id = Some(room_name_id);

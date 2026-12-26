@@ -4,6 +4,7 @@ use makepad_code_editor::code_view::CodeViewWidgetExt;
 use makepad_widgets::*;
 use matrix_sdk::ruma::{OwnedEventId, OwnedRoomId};
 
+use crate::i18n::tr;
 use crate::shared::popup_list::{PopupKind, enqueue_popup_notification};
 
 
@@ -51,7 +52,7 @@ script_mod! {
                     text_style: TITLE_TEXT {font_size: 16},
                     color: (COLOR_TEXT_TITLE)
                 }
-                text: "View Event Source"
+                text: #(tr("View Event Source", "查看事件源码"))
             }
 
             close_button := RobrixIconButton {
@@ -99,7 +100,7 @@ script_mod! {
                         text_style: REGULAR_TEXT {font_size: 11},
                         color: (COLOR_TEXT_MUTED)
                     }
-                    text: "Room ID:"
+                    text: #(tr("Room ID:", "房间 ID："))
                 }
                 room_id_value := Label {
                     width: Fit, height: Fit,
@@ -109,7 +110,7 @@ script_mod! {
                         text_style: theme.font_code {font_size: 10},
                         color: (COLOR_TEXT_BODY)
                     }
-                    text: "<Unknown Room ID>"
+                    text: #(tr("<Unknown Room ID>", "<未知房间 ID>"))
                 }
                 room_id_copy_button := mod.widgets.CopyButton {
                     margin: Inset{left: 4}
@@ -130,7 +131,7 @@ script_mod! {
                         text_style: REGULAR_TEXT {font_size: 11},
                         color: (COLOR_TEXT_MUTED)
                     }
-                    text: "Event ID:"
+                    text: #(tr("Event ID:", "事件 ID："))
                 }
                 event_id_value := Label {
                     width: Fit, height: Fit,
@@ -140,7 +141,7 @@ script_mod! {
                         text_style: theme.font_code {font_size: 10},
                         color: (COLOR_TEXT_BODY)
                     }
-                    text: "<Unknown Event ID>"
+                    text: #(tr("<Unknown Event ID>", "<未知事件 ID>"))
                 }
                 event_id_copy_button := mod.widgets.CopyButton {
                     margin: Inset{left: 4}
@@ -165,7 +166,7 @@ script_mod! {
                         text_style: TITLE_TEXT {font_size: 13},
                         color: (COLOR_TEXT_TITLE)
                     }
-                    text: "Latest event source"
+                    text: #(tr("Latest event source", "最新事件源码"))
                 }
 
                 copy_source_button := mod.widgets.CopyButton {}
@@ -193,7 +194,7 @@ script_mod! {
                         }
                         draw_text +: { text_style +: { font_size: 11 } }
                     }
-                    text: "<Unknown Event Source>"
+                    text: #(tr("<Unknown Event Source>", "<未知事件源码>"))
                 }
 
                 // Border overlay frame (drawn on top of content)
@@ -283,7 +284,7 @@ impl WidgetMatchEvent for EventSourceModal {
             if let Some(room_id) = &self.room_id {
                 cx.copy_to_clipboard(room_id.as_str());
                 enqueue_popup_notification(
-                    "Copied Room ID to clipboard.",
+                    tr("Copied Room ID to clipboard.", "已复制房间 ID 到剪贴板。"),
                     PopupKind::Success,
                     Some(3.0),
                 );
@@ -294,7 +295,7 @@ impl WidgetMatchEvent for EventSourceModal {
             if let Some(event_id) = &self.event_id {
                 cx.copy_to_clipboard(event_id.as_str());
                 enqueue_popup_notification(
-                    "Copied Event ID to clipboard.",
+                    tr("Copied Event ID to clipboard.", "已复制事件 ID 到剪贴板。"),
                     PopupKind::Success,
                     Some(3.0),
                 );
@@ -305,7 +306,7 @@ impl WidgetMatchEvent for EventSourceModal {
             if let Some(json) = &self.latest_json {
                 cx.copy_to_clipboard(json);
                 enqueue_popup_notification(
-                    "Copied event source to clipboard.",
+                    tr("Copied event source to clipboard.", "已复制事件源码到剪贴板。"),
                     PopupKind::Success,
                     Some(3.0),
                 );
