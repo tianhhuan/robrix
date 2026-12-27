@@ -14,6 +14,7 @@ use matrix_sdk_ui::sync_service::State as SyncServiceState;
 use crate::{
     app::ConfirmDeleteAction,
     home::rooms_list_header::RoomsListHeaderAction,
+    i18n::tr,
     room::pane_dock::FRAME_PADDING,
     shared::{confirmation_modal::ConfirmationModalContent, list_rows::status_row},
     sliding_sync::{MatrixRequest, RoomDataKind, TimelineKind, submit_async_request},
@@ -61,7 +62,7 @@ script_mod! {
             spacing: 6
             icon_walk: Walk{width: 14, height: 14}
             draw_icon.svg: (ICON_UNPIN)
-            text: "Unpin all"
+            text: #(tr("Unpin all", "取消全部置顶"))
         }
     }
 }
@@ -135,7 +136,7 @@ impl Widget for PinnedMessagesList {
         if let Some(list) = list_ref.borrow() {
             let unpin_buttons = list.items().values()
                 .filter(|item| item.template == id!(pinned_row))
-                .map(|item| (item.widget.child(id!(message)).child(id!(button_view)).child(id!(unpin_button)), "Unpin"));
+                .map(|item| (item.widget.child(id!(message)).child(id!(button_view)).child(id!(unpin_button)), tr("Unpin", "取消置顶")));
             self.tooltip.handle_event(cx, event, unpin_buttons, TooltipPosition::Top);
         }
 

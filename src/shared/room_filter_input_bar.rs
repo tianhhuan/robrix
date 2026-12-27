@@ -2,7 +2,7 @@
 //! with a search icon, a microphone button for dictation, and a button to clear the input.
 
 use makepad_widgets::*;
-use crate::shared::speech_text_input::{SpeechTextInputWidgetExt, remove_punctuation};
+use crate::{i18n::tr, shared::speech_text_input::{SpeechTextInputWidgetExt, remove_punctuation}};
 
 script_mod! {
     use mod.prelude.widgets.*
@@ -45,7 +45,7 @@ script_mod! {
             color_down: (COLOR_ACTIVE_PRIMARY_DARKER)
             text_style: REGULAR_TEXT {font_size: 9}
         }
-        text: "Clear filter"
+        text: #(tr("Clear filter", "清除筛选"))
     }
 
     // A smaller ClearFilterButton for narrow layouts, with just the X and "Clear".
@@ -58,7 +58,7 @@ script_mod! {
         draw_text +: {
             text_style: REGULAR_TEXT {font_size: 8}
         }
-        text: "Clear"
+        text: #(tr("Clear", "清除"))
     }
 
     mod.widgets.RoomFilterInputBar = set_type_default() do #(RoomFilterInputBar::register_widget(vm)) {
@@ -80,12 +80,12 @@ script_mod! {
             // The clear button plus the space between it and the mic.
             extra_buttons_width: 32
             are_extra_buttons_in_corner: true
-            mic_tooltip: "Filter by voice"
+            mic_tooltip: #(tr("Filter by voice", "语音筛选"))
             drop_punctuation: true
 
             text_input +: {
                 height: Fill
-                empty_text: "Filter rooms & spaces..."
+                empty_text: #(tr("Filter rooms & spaces...", "筛选房间和空间..."))
                 autocapitalize: None,
 
                 draw_text +: {

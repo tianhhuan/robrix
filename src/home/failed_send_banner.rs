@@ -9,6 +9,7 @@ use matrix_sdk_ui::timeline::TimelineEventItemId;
 
 use crate::app::ConfirmDeleteAction;
 use crate::home::send_status_indicator::{is_send_error_retryable, stringify_send_error};
+use crate::i18n::tr;
 use crate::shared::confirmation_modal::ConfirmationModalContent;
 use crate::sliding_sync::{MatrixRequest, TimelineKind, submit_async_request};
 
@@ -57,14 +58,14 @@ script_mod! {
                 padding: 10,
                 draw_icon.svg: (ICON_SEND)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -1, right: -1}}
-                text: "Retry"
+                text: #(tr("Retry", "重试"))
             }
 
             cancel_send_button := RobrixNegativeIconButton {
                 padding: 10,
                 draw_icon.svg: (ICON_FORBIDDEN)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -1, right: -1, top: -1}}
-                text: "Cancel Send"
+                text: #(tr("Cancel Send", "取消发送"))
             }
         }
     }
@@ -100,10 +101,13 @@ impl Widget for FailedSendBanner {
                 let timeline_kind = blocked.timeline_kind.clone();
                 let timeline_event_id = blocked.timeline_event_id.clone();
                 let content = ConfirmationModalContent {
-                    title_text: "Cancel sending this message?".into(),
-                    body_text: "It won't be sent, and what you wrote will be discarded.".into(),
-                    accept_button_text: Some("Cancel Send".into()),
-                    cancel_button_text: Some("Keep It".into()),
+                    title_text: tr("Cancel sending this message?", "取消发送此消息？").into(),
+                    body_text: tr(
+                        "It won't be sent, and what you wrote will be discarded.",
+                        "此消息将不会被发送，已输入的内容将被丢弃。",
+                    ).into(),
+                    accept_button_text: Some(tr("Cancel Send", "取消发送").into()),
+                    cancel_button_text: Some(tr("Keep It", "保留").into()),
                     on_accept_clicked: Some(Box::new(move |_cx| {
                         submit_async_request(MatrixRequest::RedactMessage {
                             timeline_kind,

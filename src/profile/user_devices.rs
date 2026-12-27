@@ -7,6 +7,7 @@ use makepad_widgets::*;
 use matrix_sdk::{encryption::identities::Device, ruma::{OwnedDeviceId, OwnedUserId, UserId}, Client};
 
 use crate::{
+    i18n::tr,
     shared::collapsible_header::{CollapsibleHeaderAction, CollapsibleHeaderWidgetExt},
     sliding_sync::{submit_async_request, MatrixRequest},
 };
@@ -57,7 +58,7 @@ script_mod! {
             draw_text +: {
                 color: (COLOR_FG_ACCEPT_GREEN)
             }
-            text: "Verified"
+            text: #(tr("Verified", "已验证"))
         }
     }
 
@@ -75,7 +76,7 @@ script_mod! {
             draw_text +: {
                 color: (COLOR_FG_DANGER_RED)
             }
-            text: "Unverified"
+            text: #(tr("Unverified", "未验证"))
         }
     }
 
@@ -126,7 +127,7 @@ script_mod! {
                     draw_text +: {
                         color: (COLOR_FG_INFO_BLUE)
                     }
-                    text: "This device"
+                    text: #(tr("This device", "当前设备"))
                 }
             }
         }
@@ -175,7 +176,7 @@ script_mod! {
                     text_style: USERNAME_TEXT_STYLE { font_size: 11.5 },
                     color: (COLOR_TEXT_TITLE)
                 }
-                text: "Devices"
+                text: #(tr("Devices", "设备"))
             }
 
             loading_view := View {
@@ -195,7 +196,7 @@ script_mod! {
                         color: (MESSAGE_TEXT_COLOR),
                         text_style: MESSAGE_TEXT_STYLE { font_size: 10.5 },
                     }
-                    text: "Loading devices..."
+                    text: #(tr("Loading devices...", "正在加载设备..."))
                 }
             }
 

@@ -7,7 +7,7 @@ use std::{
 };
 
 use makepad_widgets::*;
-use crate::{LivePtr, utils, widget_ref_from_live_ptr};
+use crate::{LivePtr, i18n::tr, utils, widget_ref_from_live_ptr};
 use matrix_sdk::ruma::{events::room::{ImageInfo, MediaSource}, OwnedMxcUri, UInt};
 use serde::{Deserialize, Deserializer};
 use url::Url;
@@ -92,7 +92,7 @@ script_mod! {
                 },
                 color: (COLOR_TEXT_MUTED),
             }
-            text: "No preview available"
+            text: #(tr("No preview available", "暂无预览"))
         }
     }
 
@@ -305,7 +305,7 @@ script_mod! {
                         border_color_down: (COLOR_PREVIEW_TOGGLE_BUTTON_BORDER)
                         border_radius: 4.0
                     }
-                    text: "Show more links"
+                    text: #(tr("Show more links", "显示更多链接"))
                 }
 
                 collapse_button := RobrixIconButton {
@@ -336,7 +336,7 @@ script_mod! {
                         border_color_down: (COLOR_PREVIEW_TOGGLE_BUTTON_BORDER)
                         border_radius: 4.0
                     }
-                    text: "Show fewer links"
+                    text: #(tr("Show fewer links", "收起链接"))
                 }
             }
         }

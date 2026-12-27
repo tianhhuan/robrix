@@ -4,7 +4,7 @@ use std::{borrow::Cow, ops::{Deref, DerefMut}};
 use makepad_widgets::*;
 use matrix_sdk::{room::{RoomMember, RoomMemberRole}, ruma::{events::room::member::MembershipState, OwnedRoomId, OwnedUserId}};
 use crate::{
-    block_user_modal::{BlockUserModalAction, BlockUserRequest}, moderation::{MemberAbilities, MemberAbilitiesFetched, MemberAction, MemberModeration, ReportTarget}, moderation_modal::{ModerationModalAction, ModerationRequest}, remove_messages_modal::{RemoveMessagesModalAction, RemoveMessagesRequest}, room::room_members_list::RoomMembersChanged, shared::{avatar::{AvatarState, AvatarWidgetExt}, popup_list::{PopupKind, enqueue_popup_notification}, styles::set_view_bg_color, verification_badge::UserVerificationBadgeWidgetExt}, sliding_sync::{MatrixRequest, current_user_id, is_user_blocked, submit_async_request}, utils, verification::UserVerificationRequestAction
+    block_user_modal::{BlockUserModalAction, BlockUserRequest}, i18n::tr, moderation::{MemberAbilities, MemberAbilitiesFetched, MemberAction, MemberModeration, ReportTarget}, moderation_modal::{ModerationModalAction, ModerationRequest}, remove_messages_modal::{RemoveMessagesModalAction, RemoveMessagesRequest}, room::room_members_list::RoomMembersChanged, shared::{avatar::{AvatarState, AvatarWidgetExt}, popup_list::{PopupKind, enqueue_popup_notification}, styles::set_view_bg_color, verification_badge::UserVerificationBadgeWidgetExt}, sliding_sync::{MatrixRequest, current_user_id, is_user_blocked, submit_async_request}, utils, verification::UserVerificationRequestAction
 };
 use super::{
     user_devices::UserDevicesSectionWidgetExt,
@@ -138,7 +138,7 @@ script_mod! {
                     color: (COLOR_TEXT_TITLE),
                     text_style: USERNAME_TEXT_STYLE { font_size: 12 },
                 }
-                text: "User Name"
+                text: #(tr("User Name", "用户名"))
             }
 
             user_id := Label {
@@ -149,7 +149,7 @@ script_mod! {
                     color: (MESSAGE_TEXT_COLOR),
                     text_style: MESSAGE_TEXT_STYLE { font_size: 11 },
                 }
-                text: "User ID"
+                text: #(tr("User ID", "用户 ID"))
             }
 
             verified_label := RoundedView {
@@ -176,7 +176,7 @@ script_mod! {
                         color: (COLOR_FG_ACCEPT_GREEN),
                         text_style: MESSAGE_TEXT_STYLE { font_size: 10.5 },
                     }
-                    text: "Verified"
+                    text: #(tr("Verified", "已验证"))
                 }
             }
 
@@ -196,7 +196,7 @@ script_mod! {
                         color: (COLOR_FG_DANGER_RED),
                         text_style: MESSAGE_TEXT_STYLE { font_size: 11 },
                     }
-                    text: "This user's identity was reset, so they're no longer verified."
+                    text: #(tr("This user's identity was reset, so they're no longer verified.", "该用户的身份已重置，因此不再处于已验证状态。"))
                 }
 
                 withdraw_verification_button := RobrixNegativeIconButton {
@@ -204,7 +204,7 @@ script_mod! {
                     margin: 0,
                     draw_icon.svg: (VERIFICATION_NO)
                     icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -1, right: -1} }
-                    text: "Withdraw Verification"
+                    text: #(tr("Withdraw Verification", "撤销验证"))
                 }
             }
         }
@@ -226,7 +226,7 @@ script_mod! {
                     text_style: USERNAME_TEXT_STYLE { font_size: 11.5 },
                     color: (COLOR_TEXT_TITLE)
                 }
-                text: "Membership in this room"
+                text: #(tr("Membership in this room", "在此房间中的成员身份"))
             }
 
             membership_status_label := Label {
@@ -237,7 +237,7 @@ script_mod! {
                     color: (MESSAGE_TEXT_COLOR),
                     text_style: MESSAGE_TEXT_STYLE { font_size: 11 },
                 }
-                text: "Unknown"
+                text: #(tr("Unknown", "未知"))
             }
 
             role_info_label := Label {
@@ -248,7 +248,7 @@ script_mod! {
                     color: (MESSAGE_TEXT_COLOR),
                     text_style: MESSAGE_TEXT_STYLE { font_size: 11 },
                 }
-                text: "Unknown"
+                text: #(tr("Unknown", "未知"))
             }
         }
 
@@ -260,14 +260,14 @@ script_mod! {
             spacing: 10,
             padding: Inset{left: 10., right: 10, bottom: 10}
 
-            ActionsTitle { text: "Actions" }
+            ActionsTitle { text: #(tr("Actions", "操作")) }
 
             direct_message_button := RobrixIconButton {
                 margin: 0,
                 padding: Inset{top: 10, bottom: 10, left: 12, right: 15}
                 draw_icon.svg: (mod.widgets.ICON_DOUBLE_CHAT)
                 icon_walk: Walk{width: 22, height: 16, margin: Inset{left: -5, right: -3, top: 1.375, bottom: -1.375} }
-                text: "Direct Message"
+                text: #(tr("Direct Message", "私聊"))
             }
 
             verify_this_user_view := View {
@@ -281,7 +281,7 @@ script_mod! {
                     margin: 0,
                     draw_icon.svg: (VERIFICATION_YES)
                     icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -1, right: -1} }
-                    text: "Verify this User"
+                    text: #(tr("Verify this User", "验证此用户"))
                 }
 
                 verify_this_user_spinner := LoadingSpinner {
@@ -296,7 +296,7 @@ script_mod! {
                 margin: 0,
                 draw_icon.svg: (ICON_COPY)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -1, right: -1} }
-                text: "Copy Link to User"
+                text: #(tr("Copy Link to User", "复制用户链接"))
             }
 
             jump_to_read_receipt_button := RobrixNeutralIconButton {
@@ -304,7 +304,7 @@ script_mod! {
                 margin: 0,
                 draw_icon.svg: (ICON_JUMP)
                 icon_walk: Walk{width: 14, height: 16, margin: Inset{left: -1, right: 1.5}}
-                text: "Jump to Read Receipt"
+                text: #(tr("Jump to Read Receipt", "跳转到已读回执"))
             }
 
             block_user_button := RobrixNegativeIconButton {
@@ -312,7 +312,7 @@ script_mod! {
                 margin: 0,
                 draw_icon.svg: (ICON_FORBIDDEN)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -0.5} }
-                text: "Block User"
+                text: #(tr("Block User", "屏蔽用户"))
             }
 
             report_user_button := RobrixNegativeIconButton {
@@ -320,7 +320,7 @@ script_mod! {
                 margin: 0,
                 draw_icon.svg: (ICON_FLAG)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -0.5} }
-                text: "Report User"
+                text: #(tr("Report User", "举报用户"))
             }
         }
 
@@ -332,14 +332,14 @@ script_mod! {
             spacing: 10,
             padding: Inset{left: 10., right: 10, bottom: 10}
 
-            ActionsTitle { text: "Moderation" }
+            ActionsTitle { text: #(tr("Moderation", "管理")) }
 
             mute_user_button := RobrixNegativeIconButton {
                 padding: Inset{top: 10, bottom: 10, left: 12, right: 15}
                 margin: 0,
                 draw_icon.svg: (ICON_MUTE)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -0.5} }
-                text: "Mute User"
+                text: #(tr("Mute User", "禁言用户"))
             }
 
             unmute_user_button := RobrixPositiveIconButton {
@@ -347,7 +347,7 @@ script_mod! {
                 margin: 0,
                 draw_icon.svg: (ICON_CHECKMARK)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -0.5} }
-                text: "Unmute User"
+                text: #(tr("Unmute User", "解除禁言"))
             }
 
             kick_user_button := RobrixNegativeIconButton {
@@ -355,7 +355,7 @@ script_mod! {
                 margin: 0,
                 draw_icon.svg: (ICON_LOGOUT)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -0.5} }
-                text: "Kick User"
+                text: #(tr("Kick User", "踢出用户"))
             }
 
             ban_user_button := RobrixNegativeIconButton {
@@ -363,7 +363,7 @@ script_mod! {
                 margin: 0,
                 draw_icon.svg: (ICON_FORBIDDEN)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -0.5} }
-                text: "Ban User"
+                text: #(tr("Ban User", "封禁用户"))
             }
 
             unban_user_button := RobrixPositiveIconButton {
@@ -371,7 +371,7 @@ script_mod! {
                 margin: 0,
                 draw_icon.svg: (ICON_CHECKMARK)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -0.5} }
-                text: "Unban User"
+                text: #(tr("Unban User", "解除封禁"))
             }
 
             remove_messages_button := RobrixNegativeIconButton {
@@ -379,7 +379,7 @@ script_mod! {
                 margin: 0,
                 draw_icon.svg: (ICON_TRASH)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -0.5} }
-                text: "Remove Messages"
+                text: #(tr("Remove Messages", "删除消息"))
             }
         }
 

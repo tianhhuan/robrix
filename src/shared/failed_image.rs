@@ -5,7 +5,7 @@
 
 use makepad_widgets::*;
 
-use crate::{room::room_action_bar::RoomActionTooltip, utils};
+use crate::{i18n::tr, room::room_action_bar::RoomActionTooltip, utils};
 
 /// The space between our icon, texts, and buttons.
 /// If they're beneath each other, that's also the least space above and below them.
@@ -151,7 +151,7 @@ script_mod! {
                     }
                     in_progress_label := NameLineLabel {
                         visible: false
-                        text: "Downloading…"
+                        text: #(tr("Downloading…", "正在下载…"))
                     }
                     downloaded_icon := View {
                         visible: false
@@ -163,7 +163,7 @@ script_mod! {
                     }
                     downloaded_label := NameLineLabel {
                         visible: false
-                        text: "Downloaded"
+                        text: #(tr("Downloaded", "已下载"))
                     }
                     failed_icon := View {
                         visible: false
@@ -175,7 +175,7 @@ script_mod! {
                     }
                     failed_label := NameLineLabel {
                         visible: false
-                        text: "Download failed"
+                        text: #(tr("Download failed", "下载失败"))
                     }
                 }
             }

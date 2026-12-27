@@ -7,6 +7,7 @@
 //! * `ReplyingPreview` is a non-collapsible reply preview in the RoomInputBar.
 
 use makepad_widgets::*;
+use crate::i18n::tr;
 
 script_mod! {
     use mod.prelude.widgets.*
@@ -131,12 +132,12 @@ script_mod! {
 
         reply_expand_button := mod.widgets.ShowMoreLessButton {
             draw_icon +: { svg: (ICON_TRIANGLE_DOWN) }
-            text: "Show more…"
+            text: #(tr("Show more…", "展开更多…"))
         }
 
         reply_collapse_button := mod.widgets.ShowMoreLessButton {
             draw_icon +: { svg: (ICON_TRIANGLE_UP) }
-            text: "Show less"
+            text: #(tr("Show less", "收起"))
         }
     }
 
@@ -181,7 +182,7 @@ script_mod! {
                         text_style: REGULAR_TEXT {},
                         color: (COLOR_TEXT_MUTED),
                     }
-                    text: "Replying to:"
+                    text: #(tr("Replying to:", "回复："))
                 }
 
                 // The avatar and name stay together, so they wrap to the next line as one.

@@ -8,7 +8,7 @@ use std::{ops::Deref, rc::Rc};
 use makepad_widgets::*;
 use matrix_sdk::{RoomState, ruma::{OwnedRoomAliasId, OwnedRoomId, room::JoinRuleSummary}};
 
-use crate::{app::AppStateAction, block_user_modal::{BlockUserModalAction, BlockUserRequest}, home::rooms_list::RoomsListRef, join_leave_room_modal::{JoinLeaveModalKind, JoinLeaveRoomModalAction}, room::{BasicRoomDetails, FetchedRoomPreview, RoomAvatar, membership::{RoomMembership, RoomMembershipChanged, get_or_fetch_room_membership, get_room_membership}}, room_preview_cache::{self, CachedRoomPreview}, shared::{avatar::AvatarWidgetRefExt, collapsible_html::handle_link_clicked, restore_status_view::RestoreStatusViewWidgetExt}, sliding_sync::{is_user_blocked, submit_async_request, MatrixRequest}, utils::RoomNameId};
+use crate::{app::AppStateAction, block_user_modal::{BlockUserModalAction, BlockUserRequest}, home::rooms_list::RoomsListRef, i18n::tr, join_leave_room_modal::{JoinLeaveModalKind, JoinLeaveRoomModalAction}, room::{BasicRoomDetails, FetchedRoomPreview, RoomAvatar, membership::{RoomMembership, RoomMembershipChanged, get_or_fetch_room_membership, get_room_membership}}, room_preview_cache::{self, CachedRoomPreview}, shared::{avatar::AvatarWidgetRefExt, collapsible_html::handle_link_clicked, restore_status_view::RestoreStatusViewWidgetExt}, sliding_sync::{is_user_blocked, submit_async_request, MatrixRequest}, utils::RoomNameId};
 
 use super::rooms_list::{AcceptedInviteKind, InviteState, InviterInfo, RoomsListAction, get_invited_rooms, set_invite_state};
 
@@ -212,7 +212,7 @@ script_mod! {
                 padding: 15,
                 draw_icon.svg: (ICON_FORBIDDEN)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Reject Invite"
+                text: #(tr("Reject Invite", "拒绝邀请"))
             }
 
             accept_button := RobrixPositiveIconButton {
@@ -221,7 +221,7 @@ script_mod! {
                 padding: 15,
                 draw_icon.svg: (ICON_CHECKMARK)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Join Room"
+                text: #(tr("Join Room", "加入房间"))
             }
         }
 
@@ -233,7 +233,7 @@ script_mod! {
             padding: 15,
             draw_icon.svg: (ICON_FORBIDDEN)
             icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-            text: "Reject & Block Sender"
+            text: #(tr("Reject & Block Sender", "拒绝并屏蔽发送者"))
         }
 
         completion_label := Label {

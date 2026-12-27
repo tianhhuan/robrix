@@ -7,6 +7,7 @@ use matrix_sdk::{notification_settings::RoomNotificationMode, ruma::{OwnedRoomAl
 use crate::{
     app::AppStateAction,
     home::{invite_modal::InviteModalAction, rooms_list::{RoomAvatarUpdated, RoomsListRef}},
+    i18n::tr,
     moderation::ReportTarget,
     moderation_modal::{ModerationModalAction, ModerationRequest},
     profile::user_verification_cache::{UserVerificationStatesUpdated, get_or_fetch_dm_user_verification_state},
@@ -74,7 +75,7 @@ script_mod! {
         icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -25, right: -1}}
         // A fit-width label only wraps once it has a max number of lines.
         draw_text +: { max_lines: 3, text_overflow: TextOverflow.Ellipsis }
-        text: "View messages in older room"
+        text: #(tr("View messages in older room", "查看旧房间中的消息"))
     }
 
     mod.widgets.RoomInfoView = #(RoomInfoView::register_widget(vm)) {
@@ -160,14 +161,14 @@ script_mod! {
             members := RoomInfoPaneButton {
                 button := RoomInfoButton {
                     draw_icon.svg: (ICON_MEMBERS)
-                    text: "Members"
+                    text: #(tr("Members", "成员"))
                 }
                 RoomInfoPaneArrow {}
             }
             pinned_messages := RoomInfoPaneButton {
                 button := RoomInfoButton {
                     draw_icon.svg: (ICON_PIN)
-                    text: "Pinned messages"
+                    text: #(tr("Pinned messages", "置顶消息"))
                 }
                 RoomInfoPaneArrow {}
             }
@@ -175,7 +176,7 @@ script_mod! {
                 button := RoomInfoButton {
                     draw_icon.svg: (ICON_REPLY_IN_THREAD)
                     icon_walk +: { margin: Inset{top: 1.125, bottom: -1.125} }
-                    text: "Threads"
+                    text: #(tr("Threads", "子区"))
                 }
                 RoomInfoPaneArrow {}
             }
@@ -190,7 +191,7 @@ script_mod! {
                     text_style: REGULAR_TEXT {font_size: 10}
                     color: (COLOR_TEXT_SUBTLE)
                 }
-                text: "Notifications"
+                text: #(tr("Notifications", "通知"))
             }
             notification_mode_dropdown := mod.widgets.RobrixSettingsDropDown {
                 width: Fill {max: 320}
@@ -207,28 +208,28 @@ script_mod! {
                     margin: 0
                     draw_icon.svg: (ICON_LINK)
                     icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -1, right: -1}}
-                    text: "Copy Link to Room"
+                    text: #(tr("Copy Link to Room", "复制房间链接"))
                 }
                 invite_button := RobrixPositiveIconButton {
                     padding: Inset{top: 10, bottom: 10, left: 12, right: 15}
                     margin: 0
                     draw_icon.svg: (ICON_ADD_USER)
                     icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1}}
-                    text: "Invite"
+                    text: #(tr("Invite", "邀请"))
                 }
                 report_button := RobrixNegativeIconButton {
                     padding: Inset{top: 10, bottom: 10, left: 12, right: 15}
                     margin: 0
                     draw_icon.svg: (ICON_FLAG)
                     icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -1, right: -1}}
-                    text: "Report Room"
+                    text: #(tr("Report Room", "举报房间"))
                 }
                 leave_button := RobrixNegativeIconButton {
                     padding: Inset{top: 10, bottom: 10, left: 12, right: 15}
                     margin: 0
                     draw_icon.svg: (ICON_LOGOUT)
                     icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -1, right: -1}}
-                    text: "Leave Room"
+                    text: #(tr("Leave Room", "离开房间"))
                 }
             }
         }
@@ -472,14 +473,26 @@ impl RoomInfoView {
         self.redraw(cx);
     }
 
+    fn notification_mode_label(mode: Option<RoomNotificationMode>) -> &'static str {
+        match mode {
+            None => tr("Default", "默认"),
+            Some(RoomNotificationMode::AllMessages) => tr("All messages", "所有消息"),
+            Some(RoomNotificationMode::MentionsAndKeywordsOnly) => tr("Mentions and keywords", "仅提及和关键词"),
+            Some(RoomNotificationMode::Mute) => tr("Mute", "静音"),
+        }
+    }
+
     fn show_notification_modes(&mut self, cx: &mut Cx) {
         let default_label = self.notification_modes.and_then(|modes|
-            NOTIFICATION_MODES.iter().find(|(mode, _)| *mode == Some(modes.default)).map(|(_, label)| *label)
+            NOTIFICATION_MODES.iter().find(|(mode, _)| *mode == Some(modes.default)).map(|(mode, _)| Self::notification_mode_label(*mode))
         );
         let labels = NOTIFICATION_MODES.iter()
-            .map(|(mode, label)| match (mode, default_label) {
-                (None, Some(default_label)) => format!("{label} ({default_label})"),
-                _ => label.to_string(),
+            .map(|(mode, _)| {
+                let label = Self::notification_mode_label(*mode);
+                match (mode, default_label) {
+                    (None, Some(default_label)) => format!("{label} ({default_label})"),
+                    _ => label.to_string(),
+                }
             })
             .collect();
         let index = self.notification_modes

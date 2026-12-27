@@ -8,7 +8,7 @@ use matrix_sdk::RoomState;
 use ruma::{OwnedRoomOrAliasId, OwnedServerName, RoomId, ServerName, room::{JoinRuleSummary, RoomType}};
 use rustc_hash::FxHashSet;
 
-use crate::{app::AppStateAction, directory_search::{DirectorySearchAction, RoomKind, RoomSearchResult, SEARCH_PAGE_SIZE, Search, SearchQuery, UserSearchResult, get_room_directory_servers}, home::{create_room_modal::CreateRoomModalAction, invite_screen::{JoinRoomResultAction, LeaveRoomResultAction}, navigation_tab_bar::NavigationBarAction}, logout::logout_confirm_modal::LogoutAction, profile::{user_profile::{UserProfilePaneInfo, UserProfileSlidingPaneWidgetExt, UserProfileSlidingPaneWidgetRefExt}, user_profile_cache}, room::{FetchedRoomPreview, RoomPreviewAction}, settings::{app_preferences::AppPreferencesAction, settings_catalog::{SettingId, SettingsTarget}, settings_screen::SettingsScreenAction}, shared::{avatar::{AvatarWidgetRefExt, TextAvatarBgColor}, collapsible_header::{CollapsibleHeaderAction, CollapsibleHeaderWidgetExt}, collapsible_html::handle_link_clicked, list_rows::{LIST_ROW_HEIGHT, draw_flat_list_status_row, handle_row_actions}, page_header::PAGE_SIDE_PADDING, popup_list::{PopupKind, enqueue_popup_notification}, styles::set_view_bg_color}, sliding_sync::{MatrixRequest, RoomPreviewResponseMode, is_offline, submit_async_request}, utils::{self, MatchQuality}};
+use crate::{app::AppStateAction, directory_search::{DirectorySearchAction, RoomKind, RoomSearchResult, SEARCH_PAGE_SIZE, Search, SearchQuery, UserSearchResult, get_room_directory_servers}, home::{create_room_modal::CreateRoomModalAction, invite_screen::{JoinRoomResultAction, LeaveRoomResultAction}, navigation_tab_bar::NavigationBarAction}, i18n::tr, logout::logout_confirm_modal::LogoutAction, profile::{user_profile::{UserProfilePaneInfo, UserProfileSlidingPaneWidgetExt, UserProfileSlidingPaneWidgetRefExt}, user_profile_cache}, room::{FetchedRoomPreview, RoomPreviewAction}, settings::{app_preferences::AppPreferencesAction, settings_catalog::{SettingId, SettingsTarget}, settings_screen::SettingsScreenAction}, shared::{avatar::{AvatarWidgetRefExt, TextAvatarBgColor}, collapsible_header::{CollapsibleHeaderAction, CollapsibleHeaderWidgetExt}, collapsible_html::handle_link_clicked, list_rows::{LIST_ROW_HEIGHT, draw_flat_list_status_row, handle_row_actions}, page_header::PAGE_SIDE_PADDING, popup_list::{PopupKind, enqueue_popup_notification}, styles::set_view_bg_color}, sliding_sync::{MatrixRequest, RoomPreviewResponseMode, is_offline, submit_async_request}, utils::{self, MatchQuality}};
 
 /// The width of the Go buttons and the Edit button below the room search box, so they line up.
 const SEARCH_BUTTON_WIDTH: f64 = 72.0;
@@ -53,7 +53,7 @@ script_mod! {
         align: Align{x: 0.5, y: 0.5}
         draw_icon.svg: (ICON_SEARCH)
         icon_walk: Walk{width: 16, height: 16}
-        text: "Go"
+        text: #(tr("Go", "搜索"))
     }
 
     let SectionHeader = SubsectionLabel {
@@ -87,7 +87,7 @@ script_mod! {
                 padding: Inset{left: 10, right: 10, top: 5, bottom: 5}
                 load_more_button := RobrixNeutralIconButton {
                     padding: Inset{top: 8, bottom: 8, left: 14, right: 14}
-                    text: "Load more"
+                    text: #(tr("Load more", "加载更多"))
                 }
             }
         }
@@ -104,7 +104,7 @@ script_mod! {
         header_space := View { width: Fill, height: 0 }
 
         find_rooms_heading := SubsectionLabel {
-            text: "Find and join rooms or spaces"
+            text: #(tr("Find and join rooms or spaces", "查找并加入房间或空间"))
         }
 
         search_tips_header := CollapsibleHeader {
@@ -116,7 +116,7 @@ script_mod! {
             collapse_icon +: { draw_bg +: { color: (ROOM_NAME_TEXT_COLOR) } }
             label +: {
                 width: Fit
-                text: "What you can search for:"
+                text: #(tr("What you can search for:", "可搜索的内容："))
                 draw_text +: { color: (ROOM_NAME_TEXT_COLOR) }
             }
         }
@@ -129,21 +129,28 @@ script_mod! {
                 width: Fill, height: Fit
                 font_size: 10.
                 font_color: (MESSAGE_TEXT_COLOR)
-                body: "<ul>
+                body: #(tr("<ul>
                       <li> A room or space name like <code>Robrix</code>.</li>
                       <li> Keywords in a public room or space topic/description.</li>
                       <li> An <i>address</i>, starting with <code>#</code>, like <code>#robrix:matrix.org</code>.</li>
                       <li> An <i>ID</i>, starting with <code>!</code>, like <code>!room_id:matrix.org</code>.</li>
                       <li> A Matrix link, like <code>matrix:...</code> or <code>https://matrix.to/...</code>.</li>
                     </ul>
-                "
+                ", "<ul>
+                      <li> 房间或空间名称，例如 <code>Robrix</code>。</li>
+                      <li> 公开房间或空间主题/简介中的关键词。</li>
+                      <li> 以 <code>#</code> 开头的<i>地址</i>，例如 <code>#robrix:matrix.org</code>。</li>
+                      <li> 以 <code>!</code> 开头的<i>ID</i>，例如 <code>!room_id:matrix.org</code>。</li>
+                      <li> Matrix 链接，例如 <code>matrix:...</code> 或 <code>https://matrix.to/...</code>。</li>
+                    </ul>
+                "))
             }
         }
 
         join_room_view := SearchInputRow {
             room_search_box := SearchInputBox {
                 room_alias_id_input := SearchInput {
-                    empty_text: "Enter a name, address, ID, or Matrix link..."
+                    empty_text: #(tr("Enter a name, address, ID, or Matrix link...", "输入名称、地址、ID 或 Matrix 链接..."))
                 }
                 clear_room_search_button := SearchClearButton {}
             }

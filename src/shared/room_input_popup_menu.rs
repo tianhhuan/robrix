@@ -4,6 +4,7 @@
 
 use makepad_widgets::*;
 use makepad_widgets::makepad_platform::event::finger::TouchState;
+use crate::i18n::tr;
 
 script_mod! {
     use mod.prelude.widgets.*
@@ -70,22 +71,22 @@ script_mod! {
 
             upload_photo_video_button := mod.widgets.RoomInputPopupMenuButton {
                 draw_icon.svg: (ICON_ADD_PHOTO)
-                text: "Upload photo or video"
+                text: #(tr("Upload photo or video", "上传图片或视频"))
             }
 
             upload_file_button := mod.widgets.RoomInputPopupMenuButton {
                 draw_icon.svg: (ICON_ADD_ATTACHMENT)
-                text: "Upload file"
+                text: #(tr("Upload file", "上传文件"))
             }
 
             send_location_button := mod.widgets.RoomInputPopupMenuButton {
                 draw_icon.svg: (ICON_LOCATION_PIN)
-                text: "Send current location"
+                text: #(tr("Send current location", "发送当前位置"))
             }
 
             create_poll_button := mod.widgets.RoomInputPopupMenuButton {
                 draw_icon.svg: (ICON_POLL)
-                text: "Create a poll"
+                text: #(tr("Create a poll", "发起投票"))
             }
         }
     }

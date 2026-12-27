@@ -7,7 +7,7 @@ use matrix_sdk::{QueueWedgeError, media::MediaError, ruma::{api::error::ErrorKin
 use matrix_sdk_base::crypto::{OlmError, SessionRecipientCollectionError};
 use matrix_sdk_ui::timeline::{EventSendState, EventTimelineItem};
 
-use crate::{LivePtr, sliding_sync::is_offline, utils::{self, SERVER_REJECTED_TEXT, UNKNOWN_ERROR_TEXT, format_decimal_file_size, stringify_matrix_error}, widget_ref_from_live_ptr};
+use crate::{LivePtr, i18n::tr, sliding_sync::is_offline, utils::{self, SERVER_REJECTED_TEXT, UNKNOWN_ERROR_TEXT, format_decimal_file_size, stringify_matrix_error}, widget_ref_from_live_ptr};
 
 script_mod! {
     use mod.prelude.widgets.*
@@ -95,7 +95,7 @@ script_mod! {
                 text_style: theme.font_regular { font_size: 9.5 },
                 color: (COLOR_FG_DANGER_RED),
             }
-            text: "Send failed, tap to retry."
+            text: #(tr("Send failed, tap to retry.", "发送失败，点击重试。"))
         }
 
         queued_label: Label {
@@ -107,7 +107,7 @@ script_mod! {
                 text_style: theme.font_regular { font_size: 9.5 },
                 color: (mod.widgets.SEND_STATUS_ICON_COLOR),
             }
-            text: "Will send when online."
+            text: #(tr("Will send when online.", "联网后将自动发送。"))
         }
 
         blocked_label: Label {
@@ -119,7 +119,7 @@ script_mod! {
                 text_style: theme.font_regular { font_size: 9.5 },
                 color: (mod.widgets.SEND_STATUS_ICON_COLOR),
             }
-            text: "Waiting on an earlier message."
+            text: #(tr("Waiting on an earlier message.", "正在等待上一条消息发送完成。"))
         }
     }
 }
