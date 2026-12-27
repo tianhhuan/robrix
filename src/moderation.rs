@@ -229,16 +229,20 @@ pub async fn moderate_member(client: Client, moderation: MemberModeration, reaso
         Ok(())
     }.await;
 
-    let (verb, past_tense) = match action {
-        MemberAction::Kick => ("kick", "Kicked"),
-        MemberAction::Ban => ("ban", "Banned"),
-        MemberAction::Unban => ("unban", "Unbanned"),
-        MemberAction::Mute => ("mute", "Muted"),
-        MemberAction::Unmute => ("unmute", "Unmuted"),
+    let (verb, past_tense, verb_zh, past_zh) = match action {
+        MemberAction::Kick => ("kick", "Kicked", "移出", "已移出"),
+        MemberAction::Ban => ("ban", "Banned", "封禁", "已封禁"),
+        MemberAction::Unban => ("unban", "Unbanned", "解除封禁", "已解除封禁"),
+        MemberAction::Mute => ("mute", "Muted", "禁言", "已禁言"),
+        MemberAction::Unmute => ("unmute", "Unmuted", "解除禁言", "已解除禁言"),
     };
     match result {
         Ok(()) => enqueue_popup_notification(
-            format!("{past_tense} {user_name}."),
+            if crate::i18n::is_zh() {
+                format!("{past_zh} {user_name}。")
+            } else {
+                format!("{past_tense} {user_name}.")
+            },
             PopupKind::Success,
             Some(SUCCESS_POPUP_DURATION),
         ),
@@ -250,7 +254,11 @@ pub async fn moderate_member(client: Client, moderation: MemberModeration, reaso
                 _ => explain_matrix_error(&e),
             };
             enqueue_popup_notification(
-                format!("Failed to {verb} {user_name}: {reason}"),
+                if crate::i18n::is_zh() {
+                    format!("{verb_zh} {user_name} 失败：{reason}")
+                } else {
+                    format!("Failed to {verb} {user_name}: {reason}")
+                },
                 PopupKind::Error,
                 Some(FAILURE_POPUP_DURATION),
             );
@@ -276,21 +284,33 @@ pub async fn report(client: Client, target: ReportTarget, reason: Option<String>
     }.await;
 
     let description = match &target {
-        ReportTarget::Message { .. } => String::from("this message"),
-        ReportTarget::Event { .. } => String::from("this event"),
-        ReportTarget::Room(room_name_id) => format!("\"{room_name_id}\""),
+        ReportTarget::Message { .. } => String::from(crate::i18n::tr("this message", "此消息")),
+        ReportTarget::Event { .. } => String::from(crate::i18n::tr("this event", "此事件")),
+        ReportTarget::Room(room_name_id) => if crate::i18n::is_zh() {
+            format!("「{room_name_id}」")
+        } else {
+            format!("\"{room_name_id}\"")
+        },
         ReportTarget::User { user_name, .. } => user_name.clone(),
     };
     match result {
         Ok(()) => enqueue_popup_notification(
-            format!("Reported {description} to your homeserver's admins."),
+            if crate::i18n::is_zh() {
+                format!("已将{description}举报给主服务器管理员。")
+            } else {
+                format!("Reported {description} to your homeserver's admins.")
+            },
             PopupKind::Success,
             Some(SUCCESS_POPUP_DURATION),
         ),
         Err(e) => {
             error!("Failed to report {target:?}: {e:?}");
             enqueue_popup_notification(
-                format!("Failed to report {description}: {}", explain_matrix_error(&e)),
+                if crate::i18n::is_zh() {
+                    format!("举报{description}失败：{}", explain_matrix_error(&e))
+                } else {
+                    format!("Failed to report {description}: {}", explain_matrix_error(&e))
+                },
                 PopupKind::Error,
                 Some(FAILURE_POPUP_DURATION),
             );

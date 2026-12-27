@@ -112,14 +112,22 @@ async fn set_notification_mode(room: &Room, notification_settings: &Notification
     let label = NOTIFICATION_MODES.iter().find(|(m, _)| *m == mode).map_or("", |(_, label)| *label);
     match result {
         Ok(()) => enqueue_popup_notification(
-            format!("Successfully set the notifications of \"{room_name_id}\" to \"{label}\"."),
+            if crate::i18n::is_zh() {
+                format!("已将「{room_name_id}」的通知模式设为「{label}」。")
+            } else {
+                format!("Successfully set the notifications of \"{room_name_id}\" to \"{label}\".")
+            },
             PopupKind::Success,
             Some(4.0),
         ),
         Err(error) => {
             error!("Failed to set the notification mode of room {room_name_id:?} to {mode:?}: {error}");
             enqueue_popup_notification(
-                format!("Failed to set the notifications of \"{room_name_id}\" to \"{label}\": {}", stringify_notification_rules_error()),
+                if crate::i18n::is_zh() {
+                    format!("设置「{room_name_id}」的通知模式为「{label}」失败：{}", stringify_notification_rules_error())
+                } else {
+                    format!("Failed to set the notifications of \"{room_name_id}\" to \"{label}\": {}", stringify_notification_rules_error())
+                },
                 PopupKind::Error,
                 None,
             );

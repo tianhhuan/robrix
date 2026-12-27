@@ -315,7 +315,12 @@ impl Avatar {
                 // The user can click this avatar again to retry.
                 self.clicked_image_uri = None;
                 self.update_visibility(cx);
-                enqueue_popup_notification(format!("Couldn't load this image: {reason}"), PopupKind::Error, Some(5.0));
+                let msg = if crate::i18n::is_zh() {
+                    format!("无法加载此图片：{reason}")
+                } else {
+                    format!("Couldn't load this image: {reason}")
+                };
+                enqueue_popup_notification(msg, PopupKind::Error, Some(5.0));
             }
         }
     }

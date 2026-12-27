@@ -193,13 +193,22 @@ async fn update_rule_when_needed(client: Client, mut requests: UnboundedReceiver
                 RuleRequest::TurnOffEmails => {
                     match turn_off_emails(&client).await {
                         Ok(()) => {
-                            enqueue_popup_notification("Turned off email notifications.", PopupKind::Success, Some(3.0));
+                            enqueue_popup_notification(
+                                crate::i18n::tr("Turned off email notifications.", "已关闭邮件通知。"),
+                                PopupKind::Success,
+                                Some(3.0),
+                            );
                             is_blocked_by_emails = false;
                             was_needed = None;
                         }
                         Err(PusherError::Failed { message, .. } | PusherError::Unavailable(message)) => {
                             error!("Couldn't turn off the account's email notifications: {message}");
-                            enqueue_popup_notification(format!("Failed to turn off email notifications: {message}."), PopupKind::Error, Some(5.0));
+                            let msg = if crate::i18n::is_zh() {
+                                format!("关闭邮件通知失败：{message}。")
+                            } else {
+                                format!("Failed to turn off email notifications: {message}.")
+                            };
+                            enqueue_popup_notification(msg, PopupKind::Error, Some(5.0));
                         }
                     }
                     // The settings show that we're busy until they hear from us.

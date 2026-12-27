@@ -180,7 +180,7 @@ script_mod! {
             align: Align{x: 0.5, y: 0.5}
             draw_icon.svg: (ICON_DOWNLOAD)
             icon_walk: Walk{width: 16, height: 16}
-            text: "Download"
+            text: #(crate::i18n::tr("Download", "下载"))
         }
 
         cancel_download_button := RobrixNegativeIconButton {
@@ -192,7 +192,7 @@ script_mod! {
             align: Align{x: 0.5, y: 0.5}
             draw_icon.svg: (ICON_CLOSE)
             icon_walk: Walk{width: 16, height: 16}
-            text: "Cancel"
+            text: #(crate::i18n::tr("Cancel", "取消"))
         }
 
         open_button := RobrixIconButton {
@@ -204,7 +204,7 @@ script_mod! {
             align: Align{x: 0.5, y: 0.5}
             draw_icon.svg: (ICON_EXTERNAL_LINK)
             icon_walk: Walk{width: 16, height: 16}
-            text: "Open"
+            text: #(crate::i18n::tr("Open", "打开"))
         }
 
         // The second slot holds the share button, which becomes a cancel button while sharing.
@@ -216,7 +216,7 @@ script_mod! {
             align: Align{x: 0.5, y: 0.5}
             draw_icon.svg: (ICON_SHARE)
             icon_walk: Walk{width: 16, height: 16}
-            text: "Share"
+            text: #(crate::i18n::tr("Share", "分享"))
         }
 
         cancel_share_button := RobrixNegativeIconButton {
@@ -228,7 +228,7 @@ script_mod! {
             align: Align{x: 0.5, y: 0.5}
             draw_icon.svg: (ICON_CLOSE)
             icon_walk: Walk{width: 16, height: 16}
-            text: "Cancel"
+            text: #(crate::i18n::tr("Cancel", "取消"))
         }
 
         // After the buttons comes the status: whether the attachment is downloading or has been
@@ -242,7 +242,7 @@ script_mod! {
             draw_bg.color: (COLOR_ACTIVE_PRIMARY)
         }
         in_progress_label := mod.widgets.DownloadStatusLabel {
-            text: "Downloading…"
+            text: #(crate::i18n::tr("Downloading…", "下载中…"))
             draw_text +: { color: (COLOR_TEXT_MUTED) }
         }
         downloaded_icon := DownloadStatusIcon {
@@ -255,7 +255,7 @@ script_mod! {
             }
         }
         downloaded_label := mod.widgets.DownloadStatusLabel {
-            text: "Downloaded"
+            text: #(crate::i18n::tr("Downloaded", "已下载"))
             draw_text +: { color: (COLOR_FG_ACCEPT_GREEN) }
         }
         failed_icon := DownloadStatusIcon {
@@ -268,7 +268,7 @@ script_mod! {
             }
         }
         failed_label := mod.widgets.DownloadStatusLabel {
-            text: "Download failed"
+            text: #(crate::i18n::tr("Download failed", "下载失败"))
             draw_text +: { color: (COLOR_FG_DANGER_RED) }
         }
     }
@@ -336,7 +336,7 @@ script_mod! {
                 text_style: REGULAR_TEXT {font_size: 7.5}
                 color: (COLOR_TEXT_ON_ACCENT)
             }
-            text: "Pinned"
+            text: #(crate::i18n::tr("Pinned", "已置顶"))
         }
     }
 
@@ -488,7 +488,7 @@ script_mod! {
             }
             username := UsernameLabel {
                 margin: Inset{top: 20.0, right: 10.0} // centers it on the avatar
-                text: "<Username not available>"
+                text: #(crate::i18n::tr("<Username not available>", "<用户名不可用>"))
             }
         }
 
@@ -653,7 +653,7 @@ script_mod! {
             avatar_box +: { avatar +: { text_view +: { draw_bg.color: (COLOR_BG_DANGER_RED_SOLID), text +: { text: "⚠" } } } }
             username +: {
                 draw_text +: { color: (COLOR_FG_DANGER_RED) }
-                text: "Server notice"
+                text: #(crate::i18n::tr("Server notice", "服务器通知"))
             }
         }
         body +: { content +: { message +: { html_view +: { html +: {
@@ -780,7 +780,7 @@ script_mod! {
         }
 
         label := mod.widgets.LoadingMessagesLabel {
-            text: "Loading earlier messages..."
+            text: #(crate::i18n::tr("Loading earlier messages...", "正在加载更早的消息…"))
         }
     }
 
@@ -1627,9 +1627,13 @@ impl Widget for RoomScreen {
                         let username = utils::get_or_fetch_event_sender(event_tl_item, None);
                         let room_id = tl.kind.room_id().clone();
                         let content = ConfirmationModalContent {
-                            title_text: "Send Invitation".into(),
-                            body_text: format!("Are you sure you want to invite {username} to this room?").into(),
-                            accept_button_text: Some("Invite".into()),
+                            title_text: crate::i18n::tr("Send Invitation", "发送邀请").into(),
+                            body_text: if crate::i18n::is_zh() {
+                                format!("确定要邀请 {username} 加入此房间吗？")
+                            } else {
+                                format!("Are you sure you want to invite {username} to this room?")
+                            }.into(),
+                            accept_button_text: Some(crate::i18n::tr("Invite", "邀请").into()),
                             on_accept_clicked: Some(Box::new(move |_cx| {
                                 submit_async_request(MatrixRequest::InviteUser { room_id, user_id });
                             })),
@@ -3539,10 +3543,13 @@ impl RoomScreen {
                     let Some(poll_start_event_id) = details.event_id().cloned() else { continue };
                     let timeline_kind = tl.kind.clone();
                     let content = ConfirmationModalContent {
-                        title_text: "End Poll".into(),
-                        body_text: "Are you sure you want to end this poll? Nobody will be able to vote anymore, \
-                            and everyone will see the final results.".into(),
-                        accept_button_text: Some("End Poll".into()),
+                        title_text: crate::i18n::tr("End Poll", "结束投票").into(),
+                        body_text: crate::i18n::tr(
+                            "Are you sure you want to end this poll? Nobody will be able to vote anymore, \
+                            and everyone will see the final results.",
+                            "确定要结束此投票吗？结束后将无法继续投票，所有人都会看到最终结果。",
+                        ).into(),
+                        accept_button_text: Some(crate::i18n::tr("End Poll", "结束投票").into()),
                         on_accept_clicked: Some(Box::new(move |_cx| {
                             submit_async_request(MatrixRequest::EndPoll { timeline_kind, poll_start_event_id });
                         })),
@@ -7719,20 +7726,20 @@ fn draw_replied_to_message(
                 fully_drawn = true;
                 replied_to_message_view
                     .username_label(cx, ids!(preview_content.reply_preview_username))
-                    .set_text(cx, "[Error fetching username]");
+                    .set_text(cx, crate::i18n::tr("[Error fetching username]", "[获取用户名失败]"));
                 replied_to_message_view
                     .avatar(cx, ids!(preview_content.reply_preview_avatar))
                     .show_text(cx, None, None, "?");
                 replied_to_message_view
                     .html_or_plaintext(cx, ids!(preview_content.reply_preview_body))
-                    .show_plaintext(cx, "[Error fetching replied-to event]");
+                    .show_plaintext(cx, crate::i18n::tr("[Error fetching replied-to event]", "[获取被回复消息失败]"));
             }
             td @ TimelineDetails::Pending | td @ TimelineDetails::Unavailable => {
                 // We don't have the replied-to message yet, so we can't fully draw the preview.
                 fully_drawn = false;
                 replied_to_message_view
                     .username_label(cx, ids!(preview_content.reply_preview_username))
-                    .set_text(cx, "[Loading username...]");
+                    .set_text(cx, crate::i18n::tr("[Loading username...]", "[正在加载用户名…]"));
                 replied_to_message_view
                     .avatar(cx, ids!(preview_content.reply_preview_avatar))
                     .show_text(cx, None, None, "?");
@@ -9012,7 +9019,11 @@ fn start_editing(
     if let Some(poll) = event_tl_item.content().as_poll() {
         // Like the message menu, which only offers to edit a poll once it's sent.
         if event_tl_item.is_local_echo() {
-            enqueue_popup_notification("You can edit this poll once it has been sent.", PopupKind::Info, Some(4.0));
+            enqueue_popup_notification(
+                crate::i18n::tr("You can edit this poll once it has been sent.", "投票发送后即可编辑。"),
+                PopupKind::Info,
+                Some(4.0),
+            );
             return;
         }
         // Each edit replaces the whole poll, so only the latest one matters.
@@ -9036,7 +9047,11 @@ fn start_editing(
 /// Opens the modal that shows the edit history of the given message.
 fn show_edit_history(cx: &mut Cx, tl: &TimelineUiState, event_tl_item: &EventTimelineItem) {
     let Some(event_id) = event_tl_item.event_id() else {
-        enqueue_popup_notification("This message hasn't been sent yet, so it has no edit history.", PopupKind::Info, Some(4.0));
+        enqueue_popup_notification(
+            crate::i18n::tr("This message hasn't been sent yet, so it has no edit history.", "此消息尚未发送，暂无编辑历史。"),
+            PopupKind::Info,
+            Some(4.0),
+        );
         return;
     };
     let should_show_media = tl.media_rules.should_show_media_from(cx, event_tl_item.sender())

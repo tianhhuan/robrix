@@ -270,7 +270,7 @@ script_mod! {
                     draw_text +: {
                         text_style: theme.font_regular { font_size: 9.3, line_spacing: 1.32 },
                     }
-                    text: "[No recent messages]"
+                    text: #(crate::i18n::tr("[No recent messages]", "[暂无最近消息]"))
                 }
             }
         }

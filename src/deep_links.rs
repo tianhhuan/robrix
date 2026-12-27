@@ -141,13 +141,22 @@ fn open_url(cx: &mut Cx, app_state: &AppState, url: &str) {
         _ => url.to_owned(),
     };
     if utils::parse_matrix_link(&url).is_none() && parse_settings_link(&url).is_none() {
-        enqueue_popup_notification(format!("Robrix can't open this link: {url}"), PopupKind::Error, None);
+        let msg = if crate::i18n::is_zh() {
+            format!("Robrix 无法打开此链接：{url}")
+        } else {
+            format!("Robrix can't open this link: {url}")
+        };
+        enqueue_popup_notification(msg, PopupKind::Error, None);
         return;
     }
     // The login screen covers everything that a link opens.
     if !app_state.logged_in {
         cx.global::<DeepLinksUiState>().parked_link = Some(url);
-        enqueue_popup_notification("Robrix will open your link once you're logged in.", PopupKind::Info, Some(5.0));
+        enqueue_popup_notification(
+            crate::i18n::tr("Robrix will open your link once you're logged in.", "登录后 Robrix 将自动打开此链接。"),
+            PopupKind::Info,
+            Some(5.0),
+        );
         return;
     }
     open_link(cx, app_state, url);
@@ -174,7 +183,12 @@ fn open_matrix_link(cx: &mut Cx, app_state: &AppState, url: String) {
             return;
         }
         _ => {
-            enqueue_popup_notification(format!("Robrix can't open this link: {url}"), PopupKind::Error, None);
+            let msg = if crate::i18n::is_zh() {
+                format!("Robrix 无法打开此链接：{url}")
+            } else {
+                format!("Robrix can't open this link: {url}")
+            };
+            enqueue_popup_notification(msg, PopupKind::Error, None);
             return;
         }
     };

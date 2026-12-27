@@ -107,9 +107,21 @@ fn open_file(file: &DownloadedFile, filename: &str) -> robius_open::Result<()> {
 fn enqueue_open_error(filename: &str, error: &robius_open::Error) {
     error!("Failed to open {filename:?}: {error:?}");
     let message = match error {
-        robius_open::Error::NoHandler => format!("None of your apps can open \"{filename}\"."),
-        robius_open::Error::NotFound => format!("Couldn't open \"{filename}\": it couldn't be found."),
-        _ => format!("Couldn't open \"{filename}\": {UNKNOWN_ERROR_TEXT}"),
+        robius_open::Error::NoHandler => if crate::i18n::is_zh() {
+            format!("没有可以打开「{filename}」的应用。")
+        } else {
+            format!("None of your apps can open \"{filename}\".")
+        },
+        robius_open::Error::NotFound => if crate::i18n::is_zh() {
+            format!("无法打开「{filename}」：未找到文件。")
+        } else {
+            format!("Couldn't open \"{filename}\": it couldn't be found.")
+        },
+        _ => if crate::i18n::is_zh() {
+            format!("无法打开「{filename}」：{UNKNOWN_ERROR_TEXT}")
+        } else {
+            format!("Couldn't open \"{filename}\": {UNKNOWN_ERROR_TEXT}")
+        },
     };
     enqueue_popup_notification(message, PopupKind::Error, None);
 }
@@ -118,7 +130,11 @@ fn enqueue_open_error(filename: &str, error: &robius_open::Error) {
 fn enqueue_open_failed_notification(uri: &str, filename: &str) {
     error!("Failed to open downloaded file {uri}");
     enqueue_popup_notification(
-        format!("Couldn't open \"{filename}\". You may not have an app that can open that file type."),
+        if crate::i18n::is_zh() {
+            format!("无法打开「{filename}」，可能没有支持该文件类型的应用。")
+        } else {
+            format!("Couldn't open \"{filename}\". You may not have an app that can open that file type.")
+        },
         PopupKind::Error,
         None,
     );

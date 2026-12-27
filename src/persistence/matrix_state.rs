@@ -384,7 +384,7 @@ pub async fn restore_session(
     let status_str = format!("Loading previous session file for {user_id}...");
     log!("{status_str}: '{}'", session_file.display());
     Cx::post_action(LoginAction::Status {
-        title: "Restoring session".into(),
+        title: crate::i18n::tr("Restoring session", "正在恢复会话").into(),
         status: status_str,
     });
 
@@ -404,7 +404,7 @@ pub async fn restore_session(
     );
     log!("{status_str}");
     Cx::post_action(LoginAction::Status {
-        title: "Connecting to homeserver".into(),
+        title: crate::i18n::tr("Connecting to homeserver", "正在连接主服务器").into(),
         status: status_str,
     });
     let original_stored = &client_session.db_path;
@@ -425,7 +425,7 @@ pub async fn restore_session(
     let status_str = format!("Authenticating previous login session for {}...", user_session.meta.user_id);
     log!("{status_str}");
     Cx::post_action(LoginAction::Status {
-        title: "Authenticating session".into(),
+        title: crate::i18n::tr("Authenticating session", "正在验证会话").into(),
         status: status_str,
     });
 
