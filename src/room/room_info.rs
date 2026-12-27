@@ -109,15 +109,82 @@ script_mod! {
                     dm_verification_badge := UserVerificationBadge { width: 18, height: 18 }
                 }
 
-                room_name := Label {
+                room_name_row := View {
                     width: Fill, height: Fit
-                    align: Align{x: 0.5, y: 0}
-                    flow: Flow.Right{wrap: true}
-                    draw_text +: {
-                        text_style: TITLE_TEXT {font_size: 14}
-                        color: (ROOM_NAME_TEXT_COLOR)
+                    flow: Right
+                    align: Align{x: 0.5, y: 0.5}
+                    spacing: 4
+
+                    room_name := Label {
+                        width: Fit { max: FitBound.Rel { base: Base.Parent, factor: 0.85 } }
+                        height: Fit
+                        align: Align{x: 0.5, y: 0.5}
+                        flow: Flow.Right{wrap: true}
+                        draw_text +: {
+                            text_style: TITLE_TEXT {font_size: 14}
+                            color: (ROOM_NAME_TEXT_COLOR)
+                        }
+                        text: ""
                     }
-                    text: ""
+
+                    edit_room_name_button := RobrixIconButton {
+                        visible: false
+                        width: Fit, height: Fit
+                        padding: 4
+                        margin: 0
+                        draw_icon +: {
+                            svg: (ICON_EDIT)
+                            color: (COLOR_TEXT_SUBTLE)
+                        }
+                        draw_bg +: {
+                            color: (COLOR_TRANSPARENT)
+                            color_hover: (COLOR_BG_EDITOR)
+                            border_size: 0.0
+                            border_radius: 4.0
+                        }
+                        icon_walk: Walk{width: 14, height: 14, margin: 0}
+                    }
+                }
+
+                room_name_edit_row := View {
+                    visible: false
+                    width: Fill, height: Fit
+                    flow: Down, spacing: 6
+                    align: Align{x: 0.5, y: 0.0}
+
+                    room_name_input := RobrixTextInput {
+                        width: Fill { max: 280 }
+                        height: Fit
+                        empty_text: #(tr("Room name", "房间名称"))
+                    }
+
+                    room_name_edit_actions := View {
+                        width: Fit, height: Fit
+                        flow: Right, spacing: 8
+                        align: Align{x: 0.5, y: 0.5}
+
+                        cancel_room_name_button := RobrixNeutralIconButton {
+                            padding: Inset{top: 6, bottom: 6, left: 10, right: 12}
+                            margin: 0
+                            draw_icon.svg: (ICON_CLOSE)
+                            icon_walk: Walk{width: 13, height: 13, margin: 0}
+                            text: #(tr("Cancel", "取消"))
+                        }
+
+                        save_room_name_button := RobrixPositiveIconButton {
+                            padding: Inset{top: 6, bottom: 6, left: 10, right: 12}
+                            margin: 0
+                            draw_icon.svg: (ICON_CHECKMARK)
+                            icon_walk: Walk{width: 13, height: 13, margin: 0}
+                            text: #(tr("Save", "保存"))
+                        }
+
+                        room_name_save_spinner := LoadingSpinner {
+                            width: 16, height: 16
+                            visible: false
+                            draw_bg.color: (COLOR_ACTIVE_PRIMARY)
+                        }
+                    }
                 }
 
                 room_alias := Label {
@@ -274,6 +341,10 @@ pub enum RoomInfoAction {
         room_id: OwnedRoomId,
         modes: RoomNotificationModes,
     },
+    NameSaveFinished {
+        room_id: OwnedRoomId,
+        success: bool,
+    },
 }
 
 /// Widget actions emitted by a [`RoomInfoView`].
@@ -302,6 +373,9 @@ pub struct RoomInfoView {
     #[rust] subscription: Option<RoomDataSubscription>,
     #[rust] details: Option<RoomInfoDetails>,
     #[rust] notification_modes: Option<RoomNotificationModes>,
+    #[rust] can_edit_room_name: bool,
+    #[rust] is_editing_name: bool,
+    #[rust] is_saving_name: bool,
 }
 
 impl ScriptHook for RoomInfoView {
@@ -314,6 +388,7 @@ impl ScriptHook for RoomInfoView {
                 }
                 self.show_notification_modes(cx);
                 self.show_room_name(cx);
+                self.update_name_edit_ui(cx);
                 self.show_avatar(cx);
             });
         }
@@ -335,6 +410,14 @@ impl Widget for RoomInfoView {
                     self.notification_modes = Some(*modes);
                     self.show_notification_modes(cx);
                 }
+                Some(RoomInfoAction::NameSaveFinished { room_id, success }) if self.is_showing_room(room_id) => {
+                    self.is_saving_name = false;
+                    if *success {
+                        self.is_editing_name = false;
+                    }
+                    self.update_name_edit_ui(cx);
+                    self.redraw(cx);
+                }
                 _ => {}
             }
             if let Some(TimelineEndpointsRecreated { room_id }) = action.downcast_ref()
@@ -351,6 +434,11 @@ impl Widget for RoomInfoView {
                 && self.is_showing_room(room_id)
             {
                 self.view.button(cx, ids!(invite_button)).set_visible(cx, user_power_levels.can_invite());
+                self.can_edit_room_name = user_power_levels.can_change_room_name();
+                if !self.can_edit_room_name && !self.is_saving_name {
+                    self.is_editing_name = false;
+                }
+                self.update_name_edit_ui(cx);
             }
             if action.downcast_ref::<UserVerificationStatesUpdated>().is_some() {
                 self.view.redraw(cx);
@@ -359,6 +447,31 @@ impl Widget for RoomInfoView {
 
         let Some(room_name_id) = self.room_name_id.as_ref() else { return };
         let scroll = self.view.child(id!(room_info_scroll));
+        let room_header = scroll.child(id!(room_header));
+        if room_header.child(id!(room_name_row)).child(id!(edit_room_name_button)).as_button().clicked(actions)
+            && self.can_edit_room_name
+        {
+            self.begin_editing_name(cx);
+            return;
+        }
+        if self.is_editing_name && !self.is_saving_name {
+            let edit_row = room_header.child(id!(room_name_edit_row));
+            let edit_actions = edit_row.child(id!(room_name_edit_actions));
+            if edit_actions.child(id!(cancel_room_name_button)).as_button().clicked(actions)
+                || edit_row.child(id!(room_name_input)).as_text_input().escaped(actions)
+            {
+                self.is_editing_name = false;
+                self.update_name_edit_ui(cx);
+                self.redraw(cx);
+                return;
+            }
+            if edit_actions.child(id!(save_room_name_button)).as_button().clicked(actions)
+                || edit_row.child(id!(room_name_input)).as_text_input().returned(actions).is_some()
+            {
+                self.submit_room_name_edit(cx);
+                return;
+            }
+        }
         for (id, kind) in [
             (id!(members), RoomPaneKind::Members),
             (id!(pinned_messages), RoomPaneKind::PinnedMessages),
@@ -448,6 +561,8 @@ impl RoomInfoView {
             submit_async_request(MatrixRequest::GetRoomPowerLevels { room_id: room_name_id.room_id().clone() });
         }
         self.view.button(cx, ids!(invite_button)).set_visible(cx, user_power_levels.is_some_and(UserPowerLevels::can_invite));
+        self.can_edit_room_name = user_power_levels.is_some_and(UserPowerLevels::can_change_room_name);
+        self.update_name_edit_ui(cx);
     }
 
     fn set_details(&mut self, cx: &mut Cx, details: RoomInfoDetails) {
@@ -532,6 +647,59 @@ impl RoomInfoView {
         self.view.avatar(cx, ids!(room_avatar)).show_room(cx, &room_avatar, None);
     }
 
+    fn begin_editing_name(&mut self, cx: &mut Cx) {
+        let Some(room_name_id) = self.room_name_id.as_ref() else { return };
+        let initial_name = if room_name_id.is_empty() {
+            String::new()
+        } else {
+            room_name_id.display().into_owned()
+        };
+        let input = self.view.text_input(cx, ids!(room_name_input));
+        input.set_text(cx, &initial_name);
+        self.is_editing_name = true;
+        self.is_saving_name = false;
+        self.update_name_edit_ui(cx);
+        input.set_key_focus(cx);
+        self.redraw(cx);
+    }
+
+    fn submit_room_name_edit(&mut self, cx: &mut Cx) {
+        let Some(room_name_id) = self.room_name_id.as_ref() else { return };
+        let new_name = self.view.text_input(cx, ids!(room_name_input)).text().trim().to_owned();
+        if new_name.is_empty() {
+            return;
+        }
+        if !room_name_id.is_empty() && new_name == room_name_id.display() {
+            self.is_editing_name = false;
+            self.update_name_edit_ui(cx);
+            self.redraw(cx);
+            return;
+        }
+        let room_id = room_name_id.room_id().clone();
+        self.is_saving_name = true;
+        self.update_name_edit_ui(cx);
+        submit_async_request(MatrixRequest::SetRoomName {
+            room_id,
+            name: new_name,
+        });
+        self.redraw(cx);
+    }
+
+    fn update_name_edit_ui(&mut self, cx: &mut Cx) {
+        let scroll = self.view.child(id!(room_info_scroll));
+        let room_header = scroll.child(id!(room_header));
+        let name_row = room_header.child(id!(room_name_row));
+        let edit_row = room_header.child(id!(room_name_edit_row));
+        name_row.set_visible(cx, !self.is_editing_name);
+        name_row.child(id!(edit_room_name_button)).set_visible(cx, self.can_edit_room_name && !self.is_editing_name);
+        edit_row.set_visible(cx, self.is_editing_name);
+        let edit_actions = edit_row.child(id!(room_name_edit_actions));
+        edit_actions.child(id!(cancel_room_name_button)).as_button().set_enabled(cx, !self.is_saving_name);
+        edit_actions.child(id!(save_room_name_button)).as_button().set_enabled(cx, !self.is_saving_name);
+        edit_actions.child(id!(room_name_save_spinner)).set_visible(cx, self.is_saving_name);
+        edit_row.child(id!(room_name_input)).as_text_input().set_is_read_only(cx, self.is_saving_name);
+    }
+
     /// Clears this view and unsubscribes from its room's info,
     /// such that it shows nothing until `set_room()` is called.
     fn reset(&mut self, cx: &mut Cx) {
@@ -539,9 +707,14 @@ impl RoomInfoView {
         self.subscription = None;
         self.details = None;
         self.notification_modes = None;
+        self.can_edit_room_name = false;
+        self.is_editing_name = false;
+        self.is_saving_name = false;
         for id in [ids!(room_name), ids!(room_alias), ids!(room_encryption), ids!(room_member_count)] {
             self.view.label(cx, id).set_text(cx, "");
         }
+        self.view.text_input(cx, ids!(room_name_input)).set_text(cx, "");
+        self.update_name_edit_ui(cx);
         let room_topic = self.view.widget(cx, ids!(room_topic));
         room_topic.set_text(cx, "");
         room_topic.set_visible(cx, false);

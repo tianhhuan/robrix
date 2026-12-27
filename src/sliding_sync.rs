@@ -48,7 +48,7 @@ use crate::{
         user_profile::UserProfile,
         user_profile_cache::{UserProfileUpdate, enqueue_user_profile_update},
         user_verification_cache::{UserVerificationState, UserVerificationUpdate, enqueue_user_verification_update},
-    }, push::{self, PushRequest}, room::{BasicRoomDetails, FetchedRoomPreview, RoomAvatar, RoomPreviewAction, leave_warning::LeaveImpact, membership::{JoinMethod, RemovedBy, RoomMembership, RoomMembershipUpdate, enqueue_room_membership_update}, pinned_messages_list::PinnedMessagesAction, room_members_list::{LISTED_MEMBERSHIPS, RoomMembersChanged, RoomMembersFetchAction}}, room_info_sync::{num_joined_members, room_info_subscriber_handler, set_room_notification_mode}, room_preview_cache::{RoomPreviewUpdate, enqueue_room_preview_update}, settings::{account_settings::AccountManagementUrl, media_preview_config::{RoomMediaRules, get_room_media_rules, handle_media_preview_config_subscriber, observe_room_media_rules, spawn_media_preview_config_writer}, notification_settings::{AccountNotificationRulesChange, spawn_account_notification_rules_handler}}, shared::{
+    }, push::{self, PushRequest}, room::{BasicRoomDetails, FetchedRoomPreview, RoomAvatar, RoomPreviewAction, leave_warning::LeaveImpact, membership::{JoinMethod, RemovedBy, RoomMembership, RoomMembershipUpdate, enqueue_room_membership_update}, pinned_messages_list::PinnedMessagesAction, room_members_list::{LISTED_MEMBERSHIPS, RoomMembersChanged, RoomMembersFetchAction}}, room_info_sync::{num_joined_members, room_info_subscriber_handler, set_room_name, set_room_notification_mode}, room_preview_cache::{RoomPreviewUpdate, enqueue_room_preview_update}, settings::{account_settings::AccountManagementUrl, media_preview_config::{RoomMediaRules, get_room_media_rules, handle_media_preview_config_subscriber, observe_room_media_rules, spawn_media_preview_config_writer}, notification_settings::{AccountNotificationRulesChange, spawn_account_notification_rules_handler}}, shared::{
         attachment_download::{MediaDownloadResult, media_source_mxc, stringify_download_error}, avatar::AvatarState, file_upload_modal::{AttachmentUpload, FileUploadAttemptId, FileUploadMetadata}, jump_to_bottom_button::UnreadMessageCount, mention_popup::{MentionItem, RoomMentionCandidate}, mentionable_text_input::MentionMatches, popup_list::{PopupItem, PopupKind, enqueue_popup_item, enqueue_popup_notification}, recent_emojis::{handle_recent_emojis_subscriber, spawn_recent_emoji_writer}, slash_commands::NewMessage
     }, space_service_sync::space_service_loop, threads_list_sync::{get_bundled_thread_summary, threads_list_subscriber_handler}, unreads_sync::unreads_subscriber_handler, utils::{self, AVATAR_THUMBNAIL_FORMAT, MatchQuality, RoomNameId, STORAGE_PROBLEM_TEXT, UNKNOWN_ERROR_TEXT, VecDiff, alias_localpart, explain_matrix_error, get_name_or_alias, stringify_event_cache_error, stringify_http_error, stringify_io_error, stringify_timeline_load_error}, verification::{add_verification_event_handlers_and_sync_client, handle_user_devices_subscriber, handle_user_identities_subscriber}
 };
@@ -812,6 +812,11 @@ pub enum MatrixRequest {
         room_id: OwnedRoomId,
         /// The new mode, or `None` to use the default mode.
         mode: Option<RoomNotificationMode>,
+    },
+    /// Request to rename the given room by sending a new `m.room.name` state event.
+    SetRoomName {
+        room_id: OwnedRoomId,
+        name: String,
     },
     /// Request to fetch the account's notification rules, which are posted to the notification settings.
     GetAccountNotificationRules,
@@ -2366,6 +2371,26 @@ async fn matrix_worker_task(
                     continue;
                 };
                 Handle::current().spawn(set_room_notification_mode(room, mode));
+            }
+
+            MatrixRequest::SetRoomName { room_id, name } => {
+                let Some(room) = get_client().and_then(|client| client.get_room(&room_id)) else {
+                    error!("BUG: skipping set room name request for unknown room {room_id}");
+                    enqueue_popup_notification(
+                        crate::i18n::tr(
+                            "Failed to rename the room: Robrix couldn't locate it.",
+                            "修改房间名失败：找不到该房间。",
+                        ),
+                        PopupKind::Error,
+                        None,
+                    );
+                    Cx::post_action(crate::room::room_info::RoomInfoAction::NameSaveFinished {
+                        room_id,
+                        success: false,
+                    });
+                    continue;
+                };
+                Handle::current().spawn(set_room_name(room, name));
             }
 
             MatrixRequest::GetAccountNotificationRules => {
@@ -9254,7 +9279,7 @@ bitflags! {
         // const RoomHistoryVisibility = 1 << 44;
         // const RoomJoinRules = 1 << 45;
         // const RoomMember = 1 << 46;
-        // const RoomName = 1 << 47;
+        const RoomName = 1 << 47;
         const RoomPinnedEvents = 1 << 48;
         // const RoomPowerLevels = 1 << 49;
         // const RoomServerAcl = 1 << 50;
@@ -9287,6 +9312,7 @@ impl UserPowerLevels {
         retval.set(UserPowerLevels::UnstablePollStart, user_power >= power_levels.for_message(MessageLikeEventType::UnstablePollStart));
         retval.set(UserPowerLevels::UnstablePollResponse, user_power >= power_levels.for_message(MessageLikeEventType::UnstablePollResponse));
         retval.set(UserPowerLevels::UnstablePollEnd, user_power >= power_levels.for_message(MessageLikeEventType::UnstablePollEnd));
+        retval.set(UserPowerLevels::RoomName, user_power >= power_levels.for_state(StateEventType::RoomName));
         retval.set(UserPowerLevels::RoomPinnedEvents, user_power >= power_levels.for_state(StateEventType::RoomPinnedEvents));
         retval.set(UserPowerLevels::ModOrAdmin, RoomMemberRole::suggested_role_for_power_level(user_power) != RoomMemberRole::User);
         retval
@@ -9297,7 +9323,7 @@ impl UserPowerLevels {
     /// This avoids unexpectedly hiding any regular UI elements, but inviting
     /// and moderation actions must only be offered to users who really can perform them.
     pub fn assumed_until_fetched() -> Self {
-        Self::all() - (Self::Ban | Self::Invite | Self::Kick | Self::Redact | Self::ModOrAdmin)
+        Self::all() - (Self::Ban | Self::Invite | Self::Kick | Self::Redact | Self::RoomName | Self::ModOrAdmin)
     }
 
     pub async fn from_room(room: &Room, user_id: &UserId) -> Option<Self> {
@@ -9315,6 +9341,10 @@ impl UserPowerLevels {
 
     pub fn can_invite(self) -> bool {
         self.contains(UserPowerLevels::Invite)
+    }
+
+    pub fn can_change_room_name(self) -> bool {
+        self.contains(UserPowerLevels::RoomName)
     }
 
     pub fn can_kick(self) -> bool {

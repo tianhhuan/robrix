@@ -13,7 +13,7 @@ use crate::{
     room::{PredecessorRoomDetails, room_info::{NOTIFICATION_MODES, RoomInfoAction, RoomInfoDetails, RoomNotificationModes}},
     settings::notification_settings::stringify_notification_rules_error,
     shared::popup_list::{enqueue_popup_notification, PopupKind},
-    utils::{RoomNameId, get_name_or_alias},
+    utils::{RoomNameId, get_name_or_alias, stringify_matrix_error},
 };
 
 /// Posts the given room's info and notification modes initially, whenever they change, and whenever
@@ -89,6 +89,39 @@ pub async fn room_info_subscriber_handler(
             }
             _ = resend_notifier.notified() => true,
         };
+    }
+}
+
+/// Renames the given room by sending an `m.room.name` state event.
+pub async fn set_room_name(room: Room, name: String) {
+    let room_id = room.room_id().to_owned();
+    let trimmed = name.trim().to_owned();
+    match room.set_name(trimmed.clone()).await {
+        Ok(_response) => {
+            enqueue_popup_notification(
+                if crate::i18n::is_zh() {
+                    format!("房间名已修改为「{trimmed}」。")
+                } else {
+                    format!("Room name changed to \"{trimmed}\".")
+                },
+                PopupKind::Success,
+                Some(4.0),
+            );
+            Cx::post_action(RoomInfoAction::NameSaveFinished { room_id, success: true });
+        }
+        Err(error) => {
+            error!("Failed to set name of room {room_id} to {trimmed:?}: {error}");
+            enqueue_popup_notification(
+                if crate::i18n::is_zh() {
+                    format!("修改房间名失败：{}", stringify_matrix_error(&error))
+                } else {
+                    format!("Failed to rename the room: {}", stringify_matrix_error(&error))
+                },
+                PopupKind::Error,
+                None,
+            );
+            Cx::post_action(RoomInfoAction::NameSaveFinished { room_id, success: false });
+        }
     }
 }
 
