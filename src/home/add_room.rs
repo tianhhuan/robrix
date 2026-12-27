@@ -8,7 +8,7 @@ use matrix_sdk::RoomState;
 use ruma::{OwnedRoomOrAliasId, OwnedServerName, RoomId, ServerName, room::{JoinRuleSummary, RoomType}};
 use rustc_hash::FxHashSet;
 
-use crate::{app::AppStateAction, directory_search::{DirectorySearchAction, RoomKind, RoomSearchResult, SEARCH_PAGE_SIZE, Search, SearchQuery, UserSearchResult, get_room_directory_servers}, home::{create_room_modal::CreateRoomModalAction, invite_screen::{JoinRoomResultAction, LeaveRoomResultAction}, navigation_tab_bar::NavigationBarAction}, i18n::tr, logout::logout_confirm_modal::LogoutAction, profile::{user_profile::{UserProfilePaneInfo, UserProfileSlidingPaneWidgetExt, UserProfileSlidingPaneWidgetRefExt}, user_profile_cache}, room::{FetchedRoomPreview, RoomPreviewAction}, settings::{app_preferences::AppPreferencesAction, settings_catalog::{SettingId, SettingsTarget}, settings_screen::SettingsScreenAction}, shared::{avatar::{AvatarWidgetRefExt, TextAvatarBgColor}, collapsible_header::{CollapsibleHeaderAction, CollapsibleHeaderWidgetExt}, collapsible_html::handle_link_clicked, list_rows::{LIST_ROW_HEIGHT, draw_flat_list_status_row, handle_row_actions}, page_header::PAGE_SIDE_PADDING, popup_list::{PopupKind, enqueue_popup_notification}, styles::set_view_bg_color}, sliding_sync::{MatrixRequest, RoomPreviewResponseMode, is_offline, submit_async_request}, utils::{self, MatchQuality}};
+use crate::{app::AppStateAction, directory_search::{DirectorySearchAction, RoomKind, RoomSearchResult, SEARCH_PAGE_SIZE, Search, SearchQuery, UserSearchResult, get_room_directory_servers}, home::{create_room_modal::CreateRoomModalAction, invite_screen::{JoinRoomResultAction, LeaveRoomResultAction}, navigation_tab_bar::NavigationBarAction}, i18n::{self, tr}, logout::logout_confirm_modal::LogoutAction, profile::{user_profile::{UserProfilePaneInfo, UserProfileSlidingPaneWidgetExt, UserProfileSlidingPaneWidgetRefExt}, user_profile_cache}, room::{FetchedRoomPreview, RoomPreviewAction}, settings::{app_preferences::AppPreferencesAction, settings_catalog::{SettingId, SettingsTarget}, settings_screen::SettingsScreenAction}, shared::{avatar::{AvatarWidgetRefExt, TextAvatarBgColor}, collapsible_header::{CollapsibleHeaderAction, CollapsibleHeaderWidgetExt}, collapsible_html::handle_link_clicked, list_rows::{LIST_ROW_HEIGHT, draw_flat_list_status_row, handle_row_actions}, page_header::PAGE_SIDE_PADDING, popup_list::{PopupKind, enqueue_popup_notification}, styles::set_view_bg_color}, sliding_sync::{MatrixRequest, RoomPreviewResponseMode, is_offline, submit_async_request}, utils::{self, MatchQuality}};
 
 /// The width of the Go buttons and the Edit button below the room search box, so they line up.
 const SEARCH_BUTTON_WIDTH: f64 = 72.0;
@@ -187,7 +187,7 @@ script_mod! {
                 padding: Inset{top: 6, bottom: 6, left: 10, right: 12}
                 draw_icon.svg: (ICON_SETTINGS)
                 icon_walk: Walk{width: 14, height: 14}
-                text: "Edit"
+                text: #(tr("Edit", "编辑"))
             }
         }
 
@@ -355,7 +355,7 @@ script_mod! {
                     padding: 15
                     draw_icon.svg: (ICON_FORBIDDEN)
                     icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                    text: "Cancel"
+                    text: #(tr("Cancel", "取消"))
                 }
             }
         }
@@ -366,7 +366,7 @@ script_mod! {
         LineH { padding: 10, margin: Inset{top: 15, right: 2} }
 
         find_people_heading := SubsectionLabel {
-            text: "Find people"
+            text: #(tr("Find people", "查找联系人"))
         }
 
         user_help_info := MessageHtml {
@@ -374,13 +374,16 @@ script_mod! {
             width: Fill, height: Fit
             font_size: 10.
             font_color: (MESSAGE_TEXT_COLOR)
-            body: "<p>Search by name or user ID (<code>@alice:matrix.org</code>).</p>"
+            body: #(tr(
+                "<p>Search by name or user ID (<code>@alice:matrix.org</code>).</p>",
+                "<p>按名称或用户 ID（<code>@alice:matrix.org</code>）搜索。</p>",
+            ))
         }
 
         find_user_view := SearchInputRow {
             user_search_box := SearchInputBox {
                 user_search_input := SearchInput {
-                    empty_text: "Enter a name or user ID..."
+                    empty_text: #(tr("Enter a name or user ID...", "输入名称或用户 ID..."))
                 }
                 clear_user_search_button := SearchClearButton {}
             }
@@ -392,7 +395,7 @@ script_mod! {
         LineH { padding: 10, margin: Inset{top: 15, right: 2} }
 
         SubsectionLabel {
-            text: "Create a new room"
+            text: #(tr("Create a new room", "创建新房间"))
         }
 
         MessageHtml {
@@ -400,7 +403,10 @@ script_mod! {
             width: Fill, height: Fit
             font_size: 10.
             font_color: (MESSAGE_TEXT_COLOR)
-            body: "<p>To create a direct message (DM), it's easier to find a person above.</p>"
+            body: #(tr(
+                "<p>To create a direct message (DM), it's easier to find a person above.</p>",
+                "<p>如需发起私聊（DM），直接在上方查找联系人会更方便。</p>",
+            ))
         }
 
         create_room_button := RobrixIconButton {
@@ -408,7 +414,7 @@ script_mod! {
             padding: Inset{top: 10, bottom: 10, left: 12, right: 15}
             draw_icon.svg: (ICON_ADD)
             icon_walk: Walk{width: 16, height: 16}
-            text: "Create a Room"
+            text: #(tr("Create a Room", "创建房间"))
         }
 
         View {
@@ -436,7 +442,7 @@ script_mod! {
             page_header := PageHeader {
                 title_row +: {
                     padding: Inset{left: 5}
-                    title +: { text: "Add Rooms, Spaces, and People" }
+                    title +: { text: #(tr("Add Rooms, Spaces, and People", "添加房间、空间和联系人")) }
                 }
             }
 
@@ -1091,7 +1097,11 @@ impl Widget for AddRoomScreen {
             let text = if other_servers.is_empty() {
                 String::from("Only searching your homeserver's room directory.")
             } else {
-                format!("Also searching: {}", other_servers.join(", "))
+                if i18n::is_zh() {
+                    format!("同时搜索：{}", other_servers.join("、"))
+                } else {
+                    format!("Also searching: {}", other_servers.join(", "))
+                }
             };
             self.view.label(cx, ids!(room_directories_label)).set_text(cx, &text);
         }
