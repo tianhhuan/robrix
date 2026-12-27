@@ -404,7 +404,7 @@ impl LogoutStateMachine {
             if let Some(user_id) = user_id {
                 delete_account_data(&user_id).await;
             }
-            enqueue_popup_notification("Your account was deleted.", PopupKind::Success, Some(5.0));
+            enqueue_popup_notification(tr("Your account was deleted.", "你的账号已删除。"), PopupKind::Success, Some(5.0));
         }
 
         self.transition_to(

@@ -7,7 +7,7 @@ use std::{
 };
 
 use makepad_widgets::*;
-use crate::{LivePtr, i18n::tr, utils, widget_ref_from_live_ptr};
+use crate::{LivePtr, i18n::{self, tr}, utils, widget_ref_from_live_ptr};
 use matrix_sdk::ruma::{events::room::{ImageInfo, MediaSource}, OwnedMxcUri, UInt};
 use serde::{Deserialize, Deserializer};
 use url::Url;
@@ -545,7 +545,12 @@ impl LinkPreview {
                 expand_btn.set_visible(cx, false);
                 collapse_btn.set_visible(cx, true);
             } else {
-                expand_btn.set_text(cx, &format!("Show {} more links", self.num_hidden_links));
+                let text = if i18n::is_zh() {
+                    format!("展开其余 {} 个链接", self.num_hidden_links)
+                } else {
+                    format!("Show {} more links", self.num_hidden_links)
+                };
+                expand_btn.set_text(cx, &text);
                 expand_btn.set_visible(cx, true);
                 collapse_btn.set_visible(cx, false);
             }

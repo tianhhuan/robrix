@@ -49,7 +49,7 @@ script_mod! {
                 color: (MESSAGE_TEXT_COLOR),
                 text_style: MESSAGE_TEXT_STYLE { font_size: 10.0 },
             }
-            text: "Send your location to this room?"
+            text: #(tr("Send your location to this room?", "是否将你的位置发送到此房间？"))
         }
 
         location_label := Label {
@@ -62,7 +62,7 @@ script_mod! {
                 color: (MESSAGE_TEXT_COLOR),
                 text_style: MESSAGE_TEXT_STYLE {},
             }
-            text: "➡ Fetching current location..."
+            text: #(tr("➡ Fetching current location...", "➡ 正在获取当前位置…"))
         }
 
         View {
@@ -77,7 +77,7 @@ script_mod! {
                 margin: 0
                 draw_icon.svg: (ICON_FORBIDDEN)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1, top: -1} }
-                text: "Cancel"
+                text: #(tr("Cancel", "取消"))
             }
 
             send_location_button := RobrixPositiveIconButton {
@@ -86,7 +86,7 @@ script_mod! {
                 margin: 0
                 draw_icon.svg: (ICON_SEND)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Yes"
+                text: #(tr("Yes", "是"))
             }
         }
     }
@@ -103,16 +103,26 @@ struct LocationPreview {
 fn location_error_message(error: robius_location::Error) -> &'static str {
     use robius_location::Error;
     match error {
-        Error::AuthorizationDenied =>
+        Error::AuthorizationDenied => tr(
             "Permission denied. Give Robrix location access in your device's settings, then try again.",
-        Error::TemporarilyUnavailable =>
+            "权限被拒绝。请在设备设置中允许 Robrix 访问位置信息，然后重试。",
+        ),
+        Error::TemporarilyUnavailable => tr(
             "Your location isn't available right now. Please try again in a moment.",
-        Error::Network =>
+            "暂时无法获取你的位置，请稍后再试。",
+        ),
+        Error::Network => tr(
             "A network problem prevented getting your location. Check your connection and try again.",
-        Error::PermanentlyUnavailable =>
+            "网络问题导致无法获取你的位置，请检查网络连接后重试。",
+        ),
+        Error::PermanentlyUnavailable => tr(
             "Location services aren't available on this device.",
-        Error::AndroidEnvironment | Error::NotMainThread | Error::Unknown =>
+            "此设备不支持位置服务。",
+        ),
+        Error::AndroidEnvironment | Error::NotMainThread | Error::Unknown => tr(
             "Couldn't get your location. Please try again.",
+            "无法获取你的位置，请重试。",
+        ),
     }
 }
 

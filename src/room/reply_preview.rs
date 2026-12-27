@@ -38,7 +38,7 @@ script_mod! {
             draw_text +: {
                 text_style: USERNAME_TEXT_STYLE { font_size: 10 },
             }
-            text: "<Username not available>"
+            text: #(tr("<Username not available>", "<用户名不可用>"))
         }
     }
 

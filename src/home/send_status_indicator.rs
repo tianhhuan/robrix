@@ -474,23 +474,23 @@ impl SendStatusIndicator {
             };
             match kind {
                 SendStatusLabel::Progress => match info.upload_percent {
-                    None => label.set_text(cx, "Encrypting"),
+                    None => label.set_text(cx, tr("Encrypting", "正在加密")),
                     Some(percent) if percent < 100 => label.set_text(cx, &format!("{percent}%")),
-                    Some(_) => label.set_text(cx, "Sending"),
+                    Some(_) => label.set_text(cx, tr("Sending", "正在发送")),
                 },
                 SendStatusLabel::Failed => label.set_text(cx, match info.icon {
                     SendStatusIcon::Retry => match subject {
-                        SendStatusSubject::Message => "Send failed, retrying...",
-                        SendStatusSubject::Edit => "Edit failed, retrying...",
-                        SendStatusSubject::Deletion => "Delete failed, retrying...",
+                        SendStatusSubject::Message => tr("Send failed, retrying...", "发送失败，正在重试…"),
+                        SendStatusSubject::Edit => tr("Edit failed, retrying...", "编辑失败，正在重试…"),
+                        SendStatusSubject::Deletion => tr("Delete failed, retrying...", "删除失败，正在重试…"),
                     },
-                    _ if info.error.as_deref().is_none_or(is_send_error_retryable) => "Send failed, tap to retry.",
-                    _ => "Send failed, tap for options.",
+                    _ if info.error.as_deref().is_none_or(is_send_error_retryable) => tr("Send failed, tap to retry.", "发送失败，点击重试。"),
+                    _ => tr("Send failed, tap for options.", "发送失败，点击查看选项。"),
                 }),
                 SendStatusLabel::Queued => label.set_text(cx, match subject {
-                    SendStatusSubject::Message => "Will send when online.",
-                    SendStatusSubject::Edit => "Will send edit when online.",
-                    SendStatusSubject::Deletion => "Will delete when online.",
+                    SendStatusSubject::Message => tr("Will send when online.", "联网后将自动发送。"),
+                    SendStatusSubject::Edit => tr("Will send edit when online.", "联网后将自动发送编辑。"),
+                    SendStatusSubject::Deletion => tr("Will delete when online.", "联网后将自动删除。"),
                 }),
                 SendStatusLabel::Sent | SendStatusLabel::Blocked => { }
             }

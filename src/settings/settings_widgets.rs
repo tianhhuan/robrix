@@ -109,7 +109,7 @@ script_mod! {
             padding: Inset{left: 12, right: 15}
             draw_icon.svg: (ICON_ADD)
             icon_walk: Walk{width: 16, height: 16}
-            text: "Add"
+            text: #(crate::i18n::tr("Add", "添加"))
         }
     }
 

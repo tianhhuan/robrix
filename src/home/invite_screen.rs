@@ -8,7 +8,7 @@ use std::{ops::Deref, rc::Rc};
 use makepad_widgets::*;
 use matrix_sdk::{RoomState, ruma::{OwnedRoomAliasId, OwnedRoomId, room::JoinRuleSummary}};
 
-use crate::{app::AppStateAction, block_user_modal::{BlockUserModalAction, BlockUserRequest}, home::rooms_list::RoomsListRef, i18n::tr, join_leave_room_modal::{JoinLeaveModalKind, JoinLeaveRoomModalAction}, room::{BasicRoomDetails, FetchedRoomPreview, RoomAvatar, membership::{RoomMembership, RoomMembershipChanged, get_or_fetch_room_membership, get_room_membership}}, room_preview_cache::{self, CachedRoomPreview}, shared::{avatar::AvatarWidgetRefExt, collapsible_html::handle_link_clicked, restore_status_view::RestoreStatusViewWidgetExt}, sliding_sync::{is_user_blocked, submit_async_request, MatrixRequest}, utils::RoomNameId};
+use crate::{app::AppStateAction, block_user_modal::{BlockUserModalAction, BlockUserRequest}, home::rooms_list::RoomsListRef, i18n::{self, tr}, join_leave_room_modal::{JoinLeaveModalKind, JoinLeaveRoomModalAction}, room::{BasicRoomDetails, FetchedRoomPreview, RoomAvatar, membership::{RoomMembership, RoomMembershipChanged, get_or_fetch_room_membership, get_room_membership}}, room_preview_cache::{self, CachedRoomPreview}, shared::{avatar::AvatarWidgetRefExt, collapsible_html::handle_link_clicked, restore_status_view::RestoreStatusViewWidgetExt}, sliding_sync::{is_user_blocked, submit_async_request, MatrixRequest}, utils::RoomNameId};
 
 use super::rooms_list::{AcceptedInviteKind, InviteState, InviterInfo, RoomsListAction, get_invited_rooms, set_invite_state};
 
@@ -584,22 +584,34 @@ impl Widget for InviteScreen {
         room_alias.set_text(cx, alias.unwrap_or_default());
 
         let join_rule = info.join_rule.as_ref().map(|rule| match rule {
-            JoinRuleSummary::Public => "🌐  Public",
-            _ => "🔒  Private",
+            JoinRuleSummary::Public => tr("🌐  Public", "🌐  公开"),
+            _ => tr("🔒  Private", "🔒  私密"),
         });
-        let room_or_space = if self.is_space { "space" } else { "room" };
+        let room_or_space = if self.is_space { tr("space", "空间") } else { tr("room", "房间") };
         let room_join_rule = room_view.label(cx, ids!(room_join_rule));
         room_join_rule.set_visible(cx, join_rule.is_some());
         if let Some(rule) = join_rule {
-            room_join_rule.set_text(cx, &format!("{rule} {room_or_space}"));
+            let join_rule_text = if i18n::is_zh() {
+                format!("{rule}{room_or_space}")
+            } else {
+                format!("{rule} {room_or_space}")
+            };
+            room_join_rule.set_text(cx, &join_rule_text);
         }
         // If there are 0 members, that actually means we don't know how many members there are.
         let num_members = self.room_preview.as_deref().map(|p| p.num_joined_members).filter(|n| *n > 0);
-        let plural = if num_members == Some(1) { "" } else { "s" };
-        let member_count = num_members.map_or_else(
-            || String::from("👥  ?? members"),
-            |n| format!("👥  {n} member{plural}"),
-        );
+        let member_count = if i18n::is_zh() {
+            num_members.map_or_else(
+                || String::from("👥  ?? 位成员"),
+                |n| format!("👥  {n} 位成员"),
+            )
+        } else {
+            let plural = if num_members == Some(1) { "" } else { "s" };
+            num_members.map_or_else(
+                || String::from("👥  ?? members"),
+                |n| format!("👥  {n} member{plural}"),
+            )
+        };
         room_view.label(cx, ids!(room_member_count)).set_text(cx, &member_count);
 
         let room_topic = room_view.widget(cx, ids!(room_topic));
@@ -619,35 +631,38 @@ impl Widget for InviteScreen {
         if !is_ended {
             self.view.label(cx, ids!(completion_label)).set_text(cx, "");
         }
-        let join_text = match self.is_space { true => "Join Space", false => "Join Room" };
+        let join_text = match self.is_space {
+            true => tr("Join Space", "加入空间"),
+            false => tr("Join Room", "加入房间"),
+        };
         match self.invite_state {
             InviteState::WaitingOnUserInput => {
                 cancel_button.set_enabled(cx, true);
                 accept_button.set_enabled(cx, true);
                 reject_and_block_button.set_enabled(cx, true);
-                cancel_button.set_text(cx, "Reject Invite");
+                cancel_button.set_text(cx, tr("Reject Invite", "拒绝邀请"));
                 accept_button.set_text(cx, join_text);
             }
             InviteState::WaitingForJoinResult => {
                 cancel_button.set_enabled(cx, false);
                 accept_button.set_enabled(cx, false);
                 reject_and_block_button.set_enabled(cx, false);
-                cancel_button.set_text(cx, "Reject Invite");
-                accept_button.set_text(cx, "Joining...");
+                cancel_button.set_text(cx, tr("Reject Invite", "拒绝邀请"));
+                accept_button.set_text(cx, tr("Joining...", "正在加入…"));
             }
             InviteState::WaitingForLeaveResult => {
                 cancel_button.set_enabled(cx, false);
                 accept_button.set_enabled(cx, false);
                 reject_and_block_button.set_enabled(cx, false);
-                cancel_button.set_text(cx, "Rejecting...");
+                cancel_button.set_text(cx, tr("Rejecting...", "正在拒绝…"));
                 accept_button.set_text(cx, join_text);
             }
             InviteState::WaitingForJoinedRoom => {
                 cancel_button.set_enabled(cx, false);
                 accept_button.set_enabled(cx, false);
                 reject_and_block_button.set_enabled(cx, false);
-                cancel_button.set_text(cx, "Reject Invite");
-                accept_button.set_text(cx, "Joined!");
+                cancel_button.set_text(cx, tr("Reject Invite", "拒绝邀请"));
+                accept_button.set_text(cx, tr("Joined!", "已加入！"));
             }
             InviteState::RoomLeft => {
                 cancel_button.set_visible(cx, false);
@@ -655,8 +670,8 @@ impl Widget for InviteScreen {
                 reject_and_block_button.set_visible(cx, false);
                 let completion_text = match self.ended_by.as_ref() {
                     Some(membership) => invite_ended_text(membership, room_or_space),
-                    None if self.was_rejected_here => String::from("Invite successfully rejected. You may close this invite."),
-                    None => String::from("This invite is no longer valid. You may close this invite."),
+                    None if self.was_rejected_here => String::from(tr("Invite successfully rejected. You may close this invite.", "已拒绝邀请，你可以关闭此页面。")),
+                    None => String::from(tr("This invite is no longer valid. You may close this invite.", "此邀请已失效，你可以关闭此页面。")),
                 };
                 self.view.label(cx, ids!(completion_label)).set_text(cx, &completion_text);
             }
@@ -849,14 +864,27 @@ pub fn is_invite_pending(cx: &mut Cx, room_id: &OwnedRoomId) -> bool {
 
 /// Returns the text to show for an invite that ended in some way other than us rejecting it here.
 fn invite_ended_text(membership: &RoomMembership, room_or_space: &str) -> String {
-    let by = membership.removed_by.as_ref().map(|by| format!(" by {by}")).unwrap_or_default();
-    let what_happened = match membership.state {
-        RoomState::Banned => format!("You were banned from this {room_or_space}{by}."),
-        RoomState::Left if membership.removed_by.is_some() => format!("This invite was taken back{by}."),
-        _ => String::from("This invite is no longer valid."),
-    };
-    match &membership.reason {
-        Some(reason) => format!("{what_happened}\nReason: {reason}\nYou may close this invite."),
-        None => what_happened + " You may close this invite.",
+    if i18n::is_zh() {
+        let what_happened = match (membership.state, &membership.removed_by) {
+            (RoomState::Banned, Some(by)) => format!("你已被 {by} 从此{room_or_space}封禁。"),
+            (RoomState::Banned, None) => format!("你已被此{room_or_space}封禁。"),
+            (RoomState::Left, Some(by)) => format!("此邀请已被 {by} 撤回。"),
+            _ => String::from("此邀请已失效。"),
+        };
+        match &membership.reason {
+            Some(reason) => format!("{what_happened}\n原因：{reason}\n你可以关闭此邀请。"),
+            None => format!("{what_happened} 你可以关闭此邀请。"),
+        }
+    } else {
+        let by = membership.removed_by.as_ref().map(|by| format!(" by {by}")).unwrap_or_default();
+        let what_happened = match membership.state {
+            RoomState::Banned => format!("You were banned from this {room_or_space}{by}."),
+            RoomState::Left if membership.removed_by.is_some() => format!("This invite was taken back{by}."),
+            _ => String::from("This invite is no longer valid."),
+        };
+        match &membership.reason {
+            Some(reason) => format!("{what_happened}\nReason: {reason}\nYou may close this invite."),
+            None => what_happened + " You may close this invite.",
+        }
     }
 }

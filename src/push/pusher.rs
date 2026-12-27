@@ -193,7 +193,10 @@ async fn get_pusher_for_endpoint(client: &Client, user_id: &UserId, endpoint: &E
                 return Err(PusherError::Unavailable(NO_PUSH_GATEWAY.into()));
             };
             let Some(pushkey) = get_apns_pushkey(token) else {
-                return Err(PusherError::Failed { message: "the push service gave an invalid token".into(), is_retryable: false });
+                return Err(PusherError::Failed {
+                    message: crate::i18n::tr("the push service gave an invalid token", "推送服务返回了无效的令牌").into(),
+                    is_retryable: false,
+                });
             };
             // The gateway sends to APNs's sandbox or production servers by app ID.
             let app_id = match environment {
@@ -226,7 +229,10 @@ async fn get_pusher_for_endpoint(client: &Client, user_id: &UserId, endpoint: &E
 /// Returns the Matrix gateway of the push server at `endpoint_url` if it has one, else UnifiedPush's.
 async fn discover_matrix_gateway(client: &Client, endpoint_url: &str) -> Result<String, PusherError> {
     let Ok(url) = Url::parse(endpoint_url) else {
-        return Err(PusherError::Failed { message: "the push service gave an invalid address".into(), is_retryable: false });
+        return Err(PusherError::Failed {
+            message: crate::i18n::tr("the push service gave an invalid address", "推送服务返回了无效的地址").into(),
+            is_retryable: false,
+        });
     };
     if !url.origin().is_tuple() {
         return Ok(UNIFIEDPUSH_MATRIX_GATEWAY.into());
@@ -245,7 +251,10 @@ async fn discover_matrix_gateway(client: &Client, endpoint_url: &str) -> Result<
         // We may be offline, and then UnifiedPush's gateway could be the wrong one.
         Err(e) => {
             warning!("Couldn't ask the push server whether it has a Matrix gateway: {e}");
-            Err(PusherError::Failed { message: "couldn't reach the push server".into(), is_retryable: true })
+            Err(PusherError::Failed {
+                message: crate::i18n::tr("couldn't reach the push server", "无法连接推送服务器").into(),
+                is_retryable: true,
+            })
         }
     }
 }
@@ -277,7 +286,10 @@ pub(super) fn to_pusher_error(error: &matrix_sdk::Error) -> PusherError {
 }
 
 pub(super) fn homeserver_unreachable() -> PusherError {
-    PusherError::Failed { message: "couldn't reach your homeserver".into(), is_retryable: true }
+    PusherError::Failed {
+        message: crate::i18n::tr("couldn't reach your homeserver", "无法连接你的主服务器").into(),
+        is_retryable: true,
+    }
 }
 
 fn get_pusher_file_path(user_id: &UserId) -> PathBuf {

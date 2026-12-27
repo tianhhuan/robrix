@@ -880,7 +880,11 @@ impl Widget for AddRoomScreen {
                             if fetched_id == room_or_alias_id =>
                         {
                             error!("Failed to fetch the preview of room {room_or_alias_id}: {e:?}");
-                            let err_str = format!("Failed to fetch room info: {}", stringify_room_preview_error(e));
+                            let err_str = if i18n::is_zh() {
+                                format!("获取房间信息失败：{}", stringify_room_preview_error(e))
+                            } else {
+                                format!("Failed to fetch room info: {}", stringify_room_preview_error(e))
+                            };
                             enqueue_popup_notification(
                                 err_str.clone(),
                                 PopupKind::Error,
@@ -1144,9 +1148,11 @@ impl Widget for AddRoomScreen {
                 room_avatar.set_is_invite(frp.state == Some(RoomState::Invited));
                 room_avatar.show_room(cx, &frp.room_avatar, Some(TextAvatarBgColor::UnknownRoom));
 
-                let (room_or_space_lc, room_or_space_uc) = match &frp.room_type {
-                    Some(RoomType::Space) => ("space", "Space"),
-                    _ => ("room", "Room"),
+                let is_space = matches!(&frp.room_type, Some(RoomType::Space));
+                let (room_or_space_lc, room_or_space_uc) = if is_space {
+                    (tr("space", "空间"), tr("Space", "空间"))
+                } else {
+                    (tr("room", "房间"), tr("Room", "房间"))
                 };
                 let room_name = frp.room_name_id.display();
                 fetched_room_summary.label(cx, ids!(room_name)).set_text(cx, &room_name);
@@ -1156,10 +1162,24 @@ impl Widget for AddRoomScreen {
                 let show_alias = alias != Some(&*room_name);
                 fetched_room_summary.label(cx, ids!(subsection_alias_id)).set_text(
                     cx,
-                    &if show_alias { format!("Main {room_or_space_uc} Address and ID") } else { format!("{room_or_space_uc} ID") },
+                    &if i18n::is_zh() {
+                        if show_alias {
+                            format!("{room_or_space_uc}主地址和 ID")
+                        } else {
+                            format!("{room_or_space_uc} ID")
+                        }
+                    } else if show_alias {
+                        format!("Main {room_or_space_uc} Address and ID")
+                    } else {
+                        format!("{room_or_space_uc} ID")
+                    },
                 );
                 let room_alias = fetched_room_summary.label(cx, ids!(room_alias));
-                room_alias.set_text(cx, &format!("Address: {}", alias.unwrap_or("not set")));
+                room_alias.set_text(cx, &if i18n::is_zh() {
+                    format!("地址：{}", alias.unwrap_or("未设置"))
+                } else {
+                    format!("Address: {}", alias.unwrap_or("not set"))
+                });
                 room_alias.set_visible(cx, show_alias);
                 fetched_room_summary.label(cx, ids!(room_id)).set_text(
                     cx,
@@ -1167,7 +1187,11 @@ impl Widget for AddRoomScreen {
                 );
                 let topic = frp.topic.as_deref().map(str::trim).filter(|topic| !topic.is_empty());
                 let subsection_topic = fetched_room_summary.label(cx, ids!(subsection_topic));
-                subsection_topic.set_text(cx, &format!("{room_or_space_uc} Topic"));
+                subsection_topic.set_text(cx, &if i18n::is_zh() {
+                    format!("{room_or_space_uc}简介")
+                } else {
+                    format!("{room_or_space_uc} Topic")
+                });
                 subsection_topic.set_visible(cx, topic.is_some());
                 let room_topic = fetched_room_summary.widget(cx, ids!(room_topic));
                 room_topic.set_text(cx, topic.unwrap_or_default());
@@ -1180,46 +1204,90 @@ impl Widget for AddRoomScreen {
                 let can_join_directly = frp.is_in_allowed_room || matches!(frp.join_rule, Some(JoinRuleSummary::Public));
                 let join_function = match (&frp.state, &frp.join_rule) {
                     (Some(RoomState::Joined), _) => {
-                        room_summary.set_text(cx, &format!("You have already joined this {room_or_space_lc}."));
-                        join_room_button.set_text(cx, &format!("Go to {room_or_space_lc}"));
+                        room_summary.set_text(cx, &if i18n::is_zh() {
+                            format!("你已加入此{room_or_space_lc}。")
+                        } else {
+                            format!("You have already joined this {room_or_space_lc}.")
+                        });
+                        join_room_button.set_text(cx, &if i18n::is_zh() {
+                            format!("前往{room_or_space_lc}")
+                        } else {
+                            format!("Go to {room_or_space_lc}")
+                        });
                         JoinButtonFunction::NavigateOrJoin
                     }
                     (Some(RoomState::Banned), _) => {
-                        room_summary.set_text(cx, &format!("You have been banned from this {room_or_space_lc}."));
-                        join_room_button.set_text(cx, "Cannot join until un-banned");
+                        room_summary.set_text(cx, &if i18n::is_zh() {
+                            format!("你已被此{room_or_space_lc}封禁。")
+                        } else {
+                            format!("You have been banned from this {room_or_space_lc}.")
+                        });
+                        join_room_button.set_text(cx, tr("Cannot join until un-banned", "解除封禁前无法加入"));
                         JoinButtonFunction::None
                     }
                     (Some(RoomState::Invited), _) => {
-                        room_summary.set_text(cx, &format!("You have already been invited to this {room_or_space_lc}."));
-                        join_room_button.set_text(cx, "Go to invitation");
+                        room_summary.set_text(cx, &if i18n::is_zh() {
+                            format!("你已收到此{room_or_space_lc}的邀请。")
+                        } else {
+                            format!("You have already been invited to this {room_or_space_lc}.")
+                        });
+                        join_room_button.set_text(cx, tr("Go to invitation", "查看邀请"));
                         JoinButtonFunction::NavigateOrJoin
                     }
                     (Some(RoomState::Knocked), _) => {
-                        room_summary.set_text(cx, &format!("You have already knocked on this {room_or_space_lc}."));
-                        join_room_button.set_text(cx, "Knock again (be nice!)");
+                        room_summary.set_text(cx, &if i18n::is_zh() {
+                            format!("你已申请加入此{room_or_space_lc}。")
+                        } else {
+                            format!("You have already knocked on this {room_or_space_lc}.")
+                        });
+                        join_room_button.set_text(cx, tr("Knock again (be nice!)", "再次申请加入（请保持礼貌！）"));
                         JoinButtonFunction::Knock
                     }
                     (Some(RoomState::Left), join_rule) => {
-                        room_summary.set_text(cx, &format!("You previously left this {room_or_space_lc}."));
+                        room_summary.set_text(cx, &if i18n::is_zh() {
+                            format!("你之前已离开此{room_or_space_lc}。")
+                        } else {
+                            format!("You previously left this {room_or_space_lc}.")
+                        });
                         let (join_room_text, join_function) = match join_rule {
                             _ if can_join_directly => (
-                                format!("Re-join this {room_or_space_lc}"),
+                                if i18n::is_zh() {
+                                    format!("重新加入此{room_or_space_lc}")
+                                } else {
+                                    format!("Re-join this {room_or_space_lc}")
+                                },
                                 JoinButtonFunction::NavigateOrJoin,
                             ),
                             Some(JoinRuleSummary::Invite) => (
-                                format!("Re-joining {room_or_space_lc} requires an invite"),
+                                if i18n::is_zh() {
+                                    format!("重新加入此{room_or_space_lc}需要邀请")
+                                } else {
+                                    format!("Re-joining {room_or_space_lc} requires an invite")
+                                },
                                 JoinButtonFunction::None,
                             ),
                             Some(JoinRuleSummary::Knock | JoinRuleSummary::KnockRestricted(_)) => (
-                                format!("Knock to re-join {room_or_space_lc}"),
+                                if i18n::is_zh() {
+                                    format!("申请重新加入此{room_or_space_lc}")
+                                } else {
+                                    format!("Knock to re-join {room_or_space_lc}")
+                                },
                                 JoinButtonFunction::Knock,
                             ),
                             Some(JoinRuleSummary::Restricted(_)) => (
-                                format!("Re-joining {room_or_space_lc} requires an invite or other room membership"),
+                                if i18n::is_zh() {
+                                    format!("重新加入此{room_or_space_lc}需要邀请或满足其他房间成员资格")
+                                } else {
+                                    format!("Re-joining {room_or_space_lc} requires an invite or other room membership")
+                                },
                                 JoinButtonFunction::None,
                             ),
                             _ => (
-                                format!("Not allowed to re-join this {room_or_space_lc}"),
+                                if i18n::is_zh() {
+                                    format!("不允许重新加入此{room_or_space_lc}")
+                                } else {
+                                    format!("Not allowed to re-join this {room_or_space_lc}")
+                                },
                                 JoinButtonFunction::None,
                             ),
                         };
@@ -1228,35 +1296,61 @@ impl Widget for AddRoomScreen {
                     }
                     // This room is not yet known to the user.
                     (None, join_rule) => {
-                        let direct = if frp.is_direct == Some(true) { "direct" } else { "regular" }; 
-                        room_summary.set_text(cx, &format!(
-                            "This is a {direct} {room_or_space_lc} with {} {}.",
-                            frp.num_joined_members,
-                            match frp.num_joined_members {
-                                1 => "member",
-                                _ => "members",
-                            },
-                        ));
+                        let summary_text = if i18n::is_zh() {
+                            let direct = if frp.is_direct == Some(true) { "私聊" } else { "普通" };
+                            format!("这是一个{direct}{room_or_space_lc}，共有 {} 位成员。", frp.num_joined_members)
+                        } else {
+                            let direct = if frp.is_direct == Some(true) { "direct" } else { "regular" };
+                            format!(
+                                "This is a {direct} {room_or_space_lc} with {} {}.",
+                                frp.num_joined_members,
+                                match frp.num_joined_members {
+                                    1 => "member",
+                                    _ => "members",
+                                },
+                            )
+                        };
+                        room_summary.set_text(cx, &summary_text);
 
                         let (join_room_text, join_function) = match join_rule {
                             _ if can_join_directly => (
-                                format!("Join this {room_or_space_lc}"),
+                                if i18n::is_zh() {
+                                    format!("加入此{room_or_space_lc}")
+                                } else {
+                                    format!("Join this {room_or_space_lc}")
+                                },
                                 JoinButtonFunction::NavigateOrJoin,
                             ),
                             Some(JoinRuleSummary::Invite) => (
-                                format!("Joining {room_or_space_lc} requires an invite"),
+                                if i18n::is_zh() {
+                                    format!("加入此{room_or_space_lc}需要邀请")
+                                } else {
+                                    format!("Joining {room_or_space_lc} requires an invite")
+                                },
                                 JoinButtonFunction::None,
                             ),
                             Some(JoinRuleSummary::Knock | JoinRuleSummary::KnockRestricted(_)) => (
-                                format!("Knock to join {room_or_space_lc}"),
+                                if i18n::is_zh() {
+                                    format!("申请加入此{room_or_space_lc}")
+                                } else {
+                                    format!("Knock to join {room_or_space_lc}")
+                                },
                                 JoinButtonFunction::Knock,
                             ),
                             Some(JoinRuleSummary::Restricted(_)) => (
-                                format!("Joining {room_or_space_lc} requires an invite or other room membership"),
+                                if i18n::is_zh() {
+                                    format!("加入此{room_or_space_lc}需要邀请或满足其他房间成员资格")
+                                } else {
+                                    format!("Joining {room_or_space_lc} requires an invite or other room membership")
+                                },
                                 JoinButtonFunction::None,
                             ),
-                            _ => ( 
-                                format!("Not allowed to join this {room_or_space_lc}"),
+                            _ => (
+                                if i18n::is_zh() {
+                                    format!("不允许加入此{room_or_space_lc}")
+                                } else {
+                                    format!("Not allowed to join this {room_or_space_lc}")
+                                },
                                 JoinButtonFunction::None,
                             ),
                         };
@@ -1271,20 +1365,46 @@ impl Widget for AddRoomScreen {
                         self.join_function = join_function;
                     }
                     AddRoomState::Knocked { .. } => {
-                        room_summary.set_text(cx, &format!("You have knocked on this {room_or_space_lc} and must now wait for someone to invite you in."));
-                        join_room_button.set_text(cx, "Successfully knocked!");
+                        room_summary.set_text(cx, &if i18n::is_zh() {
+                            format!("你已申请加入此{room_or_space_lc}，请等待成员邀请你进入。")
+                        } else {
+                            format!("You have knocked on this {room_or_space_lc} and must now wait for someone to invite you in.")
+                        });
+                        join_room_button.set_text(cx, tr("Successfully knocked!", "已发送申请！"));
                         join_room_button.set_enabled(cx, false);
                     }
                     AddRoomState::Joined { .. } => {
-                        room_summary.set_text(cx, &format!("You have joined this {room_or_space_lc}. It is now being loaded from the homeserver; please wait..."));
-                        join_room_button.set_text(cx, "Successfully joined!");
+                        room_summary.set_text(cx, &if i18n::is_zh() {
+                            format!("你已加入此{room_or_space_lc}，正在从主服务器加载，请稍候…")
+                        } else {
+                            format!("You have joined this {room_or_space_lc}. It is now being loaded from the homeserver; please wait...")
+                        });
+                        join_room_button.set_text(cx, tr("Successfully joined!", "已加入！"));
                         join_room_button.set_enabled(cx, false);
                     }
                     AddRoomState::Loaded { is_invite, .. } => {
-                        let verb = if *is_invite { "been invited to" } else { "fully joined" };
-                        room_summary.set_text(cx, &format!("You have {verb} this {room_or_space_lc}."));
-                        let adj = if *is_invite { "invited" } else { "joined" };
-                        join_room_button.set_text(cx, &format!("Go to {adj} {room_or_space_lc}"));
+                        let (summary_text, button_text) = if i18n::is_zh() {
+                            if *is_invite {
+                                (
+                                    format!("你已收到此{room_or_space_lc}的邀请。"),
+                                    format!("前往受邀{room_or_space_lc}"),
+                                )
+                            } else {
+                                (
+                                    format!("你已完全加入此{room_or_space_lc}。"),
+                                    format!("前往已加入的{room_or_space_lc}"),
+                                )
+                            }
+                        } else {
+                            let verb = if *is_invite { "been invited to" } else { "fully joined" };
+                            let adj = if *is_invite { "invited" } else { "joined" };
+                            (
+                                format!("You have {verb} this {room_or_space_lc}."),
+                                format!("Go to {adj} {room_or_space_lc}"),
+                            )
+                        };
+                        room_summary.set_text(cx, &summary_text);
+                        join_room_button.set_text(cx, &button_text);
                         join_room_button.set_enabled(cx, true);
                         self.join_function = JoinButtonFunction::NavigateOrJoin;
                     }
@@ -1311,7 +1431,7 @@ impl Widget for AddRoomScreen {
                             draw_search_section(cx, scope, &mut list, &results.spaces, &SPACES_SECTION, rows, visible_y, color, color_hover, color_focus);
                         }
                         None if !self.room_search.query.is_empty() => {
-                            draw_flat_list_status_row(cx, scope, &mut list, id!(rooms_hint), false, "To find a person, search for them below.");
+                            draw_flat_list_status_row(cx, scope, &mut list, id!(rooms_hint), false, tr("To find a person, search for them below.", "要查找联系人，请在下方搜索。"));
                         }
                         None => {}
                     }
@@ -1320,7 +1440,7 @@ impl Widget for AddRoomScreen {
                 match &self.user_search.results {
                     Some(section) => draw_search_section(cx, scope, &mut list, section, &PEOPLE_SECTION, rows, visible_y, color, color_hover, color_focus),
                     None if !self.user_search.query.is_empty() => {
-                        draw_flat_list_status_row(cx, scope, &mut list, id!(people_hint), false, "To find a room or space, search for it above.");
+                        draw_flat_list_status_row(cx, scope, &mut list, id!(people_hint), false, tr("To find a room or space, search for it above.", "要查找房间或空间，请在上方搜索。"));
                     }
                     None => {}
                 }
@@ -1346,7 +1466,7 @@ impl AddRoomScreen {
         match SearchQuery::parse(address).and_then(|search_query| search_query.full_room_address()) {
             Some((room_or_alias_id, via)) => self.request_room_preview(cx, room_or_alias_id, via),
             None => {
-                let err_str = String::from("Could not parse the text as a valid room address.");
+                let err_str = String::from(tr("Could not parse the text as a valid room address.", "无法将该文本解析为有效的房间地址。"));
                 enqueue_popup_notification(
                     err_str.clone(),
                     PopupKind::Error,
@@ -1984,10 +2104,10 @@ impl ResultRows {
 
 /// The texts, the list keys, and the header template of one section of the search results.
 struct SectionInfo {
-    header: Option<&'static str>,
+    header: Option<(&'static str, &'static str)>,
     header_template: LiveId,
-    searching_text: &'static str,
-    empty_text: &'static str,
+    searching_text: (&'static str, &'static str),
+    empty_text: (&'static str, &'static str),
     header_key: LiveId,
     loading_key: LiveId,
     status_key: LiveId,
@@ -1995,10 +2115,10 @@ struct SectionInfo {
 }
 
 const ROOMS_SECTION: SectionInfo = SectionInfo {
-    header: Some("Rooms"),
+    header: Some(("Rooms", "房间")),
     header_template: LiveId::from_str("first_section_header"),
-    searching_text: "Searching for rooms...",
-    empty_text: "No rooms found.",
+    searching_text: ("Searching for rooms...", "正在搜索房间…"),
+    empty_text: ("No rooms found.", "未找到房间。"),
     header_key: LiveId::from_str("rooms_header"),
     loading_key: LiveId::from_str("rooms_loading"),
     status_key: LiveId::from_str("rooms_status"),
@@ -2006,10 +2126,10 @@ const ROOMS_SECTION: SectionInfo = SectionInfo {
 };
 
 const SPACES_SECTION: SectionInfo = SectionInfo {
-    header: Some("Spaces"),
+    header: Some(("Spaces", "空间")),
     header_template: LiveId::from_str("section_header"),
-    searching_text: "Searching for spaces...",
-    empty_text: "No spaces found.",
+    searching_text: ("Searching for spaces...", "正在搜索空间…"),
+    empty_text: ("No spaces found.", "未找到空间。"),
     header_key: LiveId::from_str("spaces_header"),
     loading_key: LiveId::from_str("spaces_loading"),
     status_key: LiveId::from_str("spaces_status"),
@@ -2020,8 +2140,8 @@ const SPACES_SECTION: SectionInfo = SectionInfo {
 const PEOPLE_SECTION: SectionInfo = SectionInfo {
     header: None,
     header_template: LiveId::from_str("section_header"),
-    searching_text: "Searching for people...",
-    empty_text: "No people found.",
+    searching_text: ("Searching for people...", "正在搜索联系人…"),
+    empty_text: ("No people found.", "未找到联系人。"),
     header_key: LiveId::from_str("people_header"),
     loading_key: LiveId::from_str("people_loading"),
     status_key: LiveId::from_str("people_status"),
@@ -2125,10 +2245,10 @@ fn draw_search_section<T: SearchResultRow>(
     color_hover: Vec4f,
     color_focus: Vec4f,
 ) {
-    if let Some(header_text) = info.header
+    if let Some((en, zh)) = info.header
         && let Some(header) = list.item(cx, info.header_key, info.header_template)
     {
-        header.set_text(cx, header_text);
+        header.set_text(cx, tr(en, zh));
         header.draw_all(cx, scope);
     }
 
@@ -2175,10 +2295,10 @@ fn draw_search_section<T: SearchResultRow>(
         }
     }
     if section.items.is_empty() && !section.is_searching() && !section.has_error() {
-        draw_flat_list_status_row(cx, scope, list, info.status_key, false, info.empty_text);
+        draw_flat_list_status_row(cx, scope, list, info.status_key, false, tr(info.empty_text.0, info.empty_text.1));
     }
     if section.is_searching() || section.directories.iter().any(|directory| directory.is_loading_more) {
-        draw_flat_list_status_row(cx, scope, list, info.loading_key, true, info.searching_text);
+        draw_flat_list_status_row(cx, scope, list, info.loading_key, true, tr(info.searching_text.0, info.searching_text.1));
     } else if section.has_more()
         && let Some(load_more_row) = list.item(cx, info.load_more_key, id!(load_more_row))
     {
