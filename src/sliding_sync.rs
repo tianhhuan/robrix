@@ -1474,7 +1474,14 @@ async fn matrix_worker_task(
                 let Some((timeline, sender)) = get_timeline_and_sender(&timeline_kind) else {
                     log!("BUG: {timeline_kind} not found for edit request");
                     // The editing pane still has the user's text, so they just need to know it wasn't sent.
-                    enqueue_popup_notification("Couldn't send your edit: this room isn't available right now.", PopupKind::Error, None);
+                    enqueue_popup_notification(
+                        crate::i18n::tr(
+                            "Couldn't send your edit: this room isn't available right now.",
+                            "无法发送编辑：此房间当前不可用。",
+                        ),
+                        PopupKind::Error,
+                        None,
+                    );
                     continue;
                 };
 
@@ -1664,7 +1671,11 @@ async fn matrix_worker_task(
                                     .remove(&thread_root_event_id);
                             }
                             enqueue_popup_notification(
-                                format!("Failed to load this thread: {}\n\nPlease try opening it again later.", stringify_timeline_load_error(&error)),
+                                if crate::i18n::is_zh() {
+                                    format!("加载此话题失败：{}\n\n请稍后重试。", stringify_timeline_load_error(&error))
+                                } else {
+                                    format!("Failed to load this thread: {}\n\nPlease try opening it again later.", stringify_timeline_load_error(&error))
+                                },
                                 PopupKind::Error,
                                 None,
                             );
@@ -1697,10 +1708,17 @@ async fn matrix_worker_task(
                         Ok(room) => {
                             let room_name_id = RoomNameId::from_room(&room).await;
                             enqueue_popup_notification(
-                                format!(
-                                    "Successfully knocked on {} \"{room_name_id}\".",
-                                    if room.is_space() { "space" } else { "room" },
-                                ),
+                                if crate::i18n::is_zh() {
+                                    format!(
+                                        "已申请加入{}「{room_name_id}」。",
+                                        if room.is_space() { "空间" } else { "房间" },
+                                    )
+                                } else {
+                                    format!(
+                                        "Successfully knocked on {} \"{room_name_id}\".",
+                                        if room.is_space() { "space" } else { "room" },
+                                    )
+                                },
                                 PopupKind::Success,
                                 Some(4.0),
                             );
@@ -1712,7 +1730,11 @@ async fn matrix_worker_task(
                         Err(error) => {
                             error!("Failed to knock on room {room_or_alias_id}: {error:?}");
                             enqueue_popup_notification(
-                                format!("Failed to knock on room: {}", explain_matrix_error(&error)),
+                                if crate::i18n::is_zh() {
+                                    format!("申请加入房间失败：{}", explain_matrix_error(&error))
+                                } else {
+                                    format!("Failed to knock on room: {}", explain_matrix_error(&error))
+                                },
                                 PopupKind::Error,
                                 None,
                             );
@@ -1781,10 +1803,17 @@ async fn matrix_worker_task(
                             let is_space = room.is_space();
                             let room_name_id = RoomNameId::from_room(&room).await;
                             enqueue_popup_notification(
-                                format!(
-                                    "Successfully joined {} \"{room_name_id}\".",
-                                    if is_space { "space" } else { "room" },
-                                ),
+                                if crate::i18n::is_zh() {
+                                    format!(
+                                        "已加入{}「{room_name_id}」。",
+                                        if is_space { "空间" } else { "房间" },
+                                    )
+                                } else {
+                                    format!(
+                                        "Successfully joined {} \"{room_name_id}\".",
+                                        if is_space { "space" } else { "room" },
+                                    )
+                                },
                                 PopupKind::Success,
                                 Some(4.0),
                             );
@@ -1820,7 +1849,10 @@ async fn matrix_worker_task(
                     let Some(room) = client.get_room(&room_id) else {
                         error!("BUG: client could not get room with ID {room_id}");
                         enqueue_popup_notification(
-                            "Failed to leave room: Robrix couldn't locate it.",
+                            crate::i18n::tr(
+                                "Failed to leave room: Robrix couldn't locate it.",
+                                "离开房间失败：找不到该房间。",
+                            ),
                             PopupKind::Error,
                             None,
                         );
@@ -1848,7 +1880,13 @@ async fn matrix_worker_task(
                                 });
                             }
                             enqueue_popup_notification(
-                                if was_invite {
+                                if crate::i18n::is_zh() {
+                                    if was_invite {
+                                        format!("已拒绝「{room_name_id}」的邀请。")
+                                    } else {
+                                        format!("已离开「{room_name_id}」。")
+                                    }
+                                } else if was_invite {
                                     format!("Successfully rejected the invite to \"{room_name_id}\".")
                                 } else {
                                     format!("Successfully left \"{room_name_id}\".")
@@ -2318,7 +2356,10 @@ async fn matrix_worker_task(
                 let Some(room) = get_client().and_then(|client| client.get_room(&room_id)) else {
                     error!("BUG: skipping set notification mode request for unknown room {room_id}");
                     enqueue_popup_notification(
-                        "Failed to change the room's notifications: Robrix couldn't locate it.",
+                        crate::i18n::tr(
+                            "Failed to change the room's notifications: Robrix couldn't locate it.",
+                            "更改房间通知设置失败：找不到该房间。",
+                        ),
                         PopupKind::Error,
                         None,
                     );
@@ -2391,7 +2432,15 @@ async fn matrix_worker_task(
                         Ok(_) => {
                             log!("Successfully {} display name.", if is_removing { "removed" } else { "set" });
                             enqueue_popup_notification(
-                                format!("Successfully {} display name.", if is_removing { "removed" } else { "updated" }),
+                                if crate::i18n::is_zh() {
+                                    if is_removing {
+                                        "已移除显示名称。".to_string()
+                                    } else {
+                                        "已更新显示名称。".to_string()
+                                    }
+                                } else {
+                                    format!("Successfully {} display name.", if is_removing { "removed" } else { "updated" })
+                                },
                                 PopupKind::Success,
                                 Some(4.0),
                             );
@@ -2665,7 +2714,11 @@ async fn matrix_worker_task(
                     if let Err(e) = result {
                         error!("Failed to acknowledge the identity reset of {user_id}: {e:?}");
                         enqueue_popup_notification(
-                            format!("Couldn't accept {user_id}'s new identity: {STORAGE_PROBLEM_TEXT}"),
+                            if crate::i18n::is_zh() {
+                                format!("无法接受 {user_id} 的新身份：{STORAGE_PROBLEM_TEXT}")
+                            } else {
+                                format!("Couldn't accept {user_id}'s new identity: {STORAGE_PROBLEM_TEXT}")
+                            },
                             PopupKind::Error,
                             None,
                         );
@@ -2781,15 +2834,22 @@ async fn matrix_worker_task(
                     let Some(event_cache) = client.event_cache() else { return };
                     match event_cache.clear_all_rooms().await {
                         Ok(()) => enqueue_popup_notification(
-                            "Cleared all rooms' cached events.\n\n\
-                            Timelines will now be re-fetched from your homeserver.",
+                            crate::i18n::tr(
+                                "Cleared all rooms' cached events.\n\n\
+                                Timelines will now be re-fetched from your homeserver.",
+                                "已清除所有房间的事件缓存。\n\n时间线将从主服务器重新拉取。",
+                            ),
                             PopupKind::Success,
                             Some(6.0),
                         ),
                         Err(e) => {
                             error!("Failed to clear the event cache: {e:?}");
                             enqueue_popup_notification(
-                                format!("Failed to clear the event cache: {}", stringify_event_cache_error(&e)),
+                                if crate::i18n::is_zh() {
+                                    format!("清除事件缓存失败：{}", stringify_event_cache_error(&e))
+                                } else {
+                                    format!("Failed to clear the event cache: {}", stringify_event_cache_error(&e))
+                                },
                                 PopupKind::Error,
                                 None,
                             );
@@ -2844,7 +2904,15 @@ async fn matrix_worker_task(
                     if let Err(e) = block_result {
                         error!("Failed to {}block user {user_id}: {e:?}", if block { "" } else { "un" });
                         enqueue_popup_notification(
-                            format!("Couldn't {}block {user_id}: {}", if block { "" } else { "un" }, explain_matrix_error(&e)),
+                            if crate::i18n::is_zh() {
+                                format!(
+                                    "{} {user_id} 失败：{}",
+                                    if block { "屏蔽" } else { "取消屏蔽" },
+                                    explain_matrix_error(&e),
+                                )
+                            } else {
+                                format!("Couldn't {}block {user_id}: {}", if block { "" } else { "un" }, explain_matrix_error(&e))
+                            },
                             PopupKind::Error,
                             None,
                         );
@@ -2852,7 +2920,11 @@ async fn matrix_worker_task(
                     }
                     log!("Successfully {}blocked user {user_id}.", if block { "" } else { "un" });
                     enqueue_popup_notification(
-                        format!("{} blocking {user_id}.", if block { "Now" } else { "No longer" }),
+                        if crate::i18n::is_zh() {
+                            format!("{} {user_id}。", if block { "已屏蔽" } else { "已取消屏蔽" })
+                        } else {
+                            format!("{} blocking {user_id}.", if block { "Now" } else { "No longer" })
+                        },
                         PopupKind::Success,
                         Some(4.0),
                     );
@@ -3114,7 +3186,10 @@ async fn matrix_worker_task(
                 if browser_login_redirects.as_ref().is_none_or(|redirects| redirects.send(url).is_err()) {
                     warning!("Got a login redirect, but no browser login is waiting for one.");
                     enqueue_popup_notification(
-                        "That login has already ended. Please log in again.",
+                        crate::i18n::tr(
+                            "That login has already ended. Please log in again.",
+                            "该登录会话已过期，请重新登录。",
+                        ),
                         PopupKind::Warning,
                         None,
                     );
@@ -3184,7 +3259,11 @@ async fn matrix_worker_task(
                                             Err(e) => {
                                                 error!("Failed to sign message with TSP: {e:?}");
                                                 enqueue_popup_notification(
-                                                    format!("Failed to sign message with TSP: {e}"),
+                                                    if crate::i18n::is_zh() {
+                                                        format!("使用 TSP 签名消息失败：{e}")
+                                                    } else {
+                                                        format!("Failed to sign message with TSP: {e}")
+                                                    },
                                                     PopupKind::Error,
                                                     None,
                                                 );
@@ -3197,7 +3276,11 @@ async fn matrix_worker_task(
                                     Err(e) => {
                                         error!("Failed to serialize message to bytes for TSP signing: {e:?}");
                                         enqueue_popup_notification(
-                                            format!("Failed to serialize message for TSP signing: {e}"),
+                                            if crate::i18n::is_zh() {
+                                                format!("序列化消息以供 TSP 签名失败：{e}")
+                                            } else {
+                                                format!("Failed to serialize message for TSP signing: {e}")
+                                            },
                                             PopupKind::Error,
                                             None,
                                         );
@@ -3224,7 +3307,11 @@ async fn matrix_worker_task(
                                 error!("Failed to build reply content to send to {timeline_kind}: {e:?}");
                                 let room_name = RoomNameId::from_room(timeline.room()).await;
                                 enqueue_popup_notification(
-                                    format!("Couldn't send your reply in {room_name}: the message you're replying to couldn't be loaded."),
+                                    if crate::i18n::is_zh() {
+                                        format!("无法在 {room_name} 中发送回复：无法加载被回复的消息。")
+                                    } else {
+                                        format!("Couldn't send your reply in {room_name}: the message you're replying to couldn't be loaded.")
+                                    },
                                     PopupKind::Error,
                                     None,
                                 );
@@ -3242,7 +3329,12 @@ async fn matrix_worker_task(
                             error!("Failed to send {r_or_m} to {timeline_kind}: {e:?}");
                             let room_name = RoomNameId::from_room(timeline.room()).await;
                             enqueue_popup_notification(
-                                format!("Couldn't send your {r_or_m} in {room_name}: {}", stringify_timeline_send_error(&e)),
+                                if crate::i18n::is_zh() {
+                                    let kind = if replied_to.is_some() { "回复" } else { "消息" };
+                                    format!("无法在 {room_name} 中发送{kind}：{}", stringify_timeline_send_error(&e))
+                                } else {
+                                    format!("Couldn't send your {r_or_m} in {room_name}: {}", stringify_timeline_send_error(&e))
+                                },
                                 PopupKind::Error,
                                 None,
                             );
@@ -3261,7 +3353,10 @@ async fn matrix_worker_task(
                 let Some((timeline, sender)) = get_timeline_and_sender(&timeline_kind) else {
                     log!("BUG: {timeline_kind} not found for send attachment request");
                     enqueue_popup_notification(
-                        "Cannot upload file: timeline not available.",
+                        crate::i18n::tr(
+                            "Cannot upload file: timeline not available.",
+                            "无法上传文件：时间线不可用。",
+                        ),
                         PopupKind::Error,
                         None,
                     );
@@ -3561,7 +3656,15 @@ async fn matrix_worker_task(
                 let Some((timeline, sender)) = get_timeline_and_sender(&timeline_kind) else {
                     error!("BUG: {timeline_kind} not found when getting read receipt of user {user_id}");
                     enqueue_popup_notification(
-                        format!("Couldn't look up read receipts in this {}.", timeline_kind.desc()),
+                        if crate::i18n::is_zh() {
+                            let desc_zh = match timeline_kind {
+                                TimelineKind::Thread { .. } => "话题",
+                                _ => "房间",
+                            };
+                            format!("无法在此{desc_zh}中查找已读回执。")
+                        } else {
+                            format!("Couldn't look up read receipts in this {}.", timeline_kind.desc())
+                        },
                         PopupKind::Error,
                         Some(5.0),
                     );
@@ -3666,7 +3769,12 @@ async fn matrix_worker_task(
                         },
                         Err(e) => {
                             error!("Failed to send toggle reaction to {timeline_kind}; error: {e:?}");
-                            enqueue_popup_notification(format!("Couldn't react to this message: {}", stringify_timeline_send_error(&e)), PopupKind::Error, Some(8.0));
+                            let msg = if crate::i18n::is_zh() {
+                                format!("无法回应此消息：{}", stringify_timeline_send_error(&e))
+                            } else {
+                                format!("Couldn't react to this message: {}", stringify_timeline_send_error(&e))
+                            };
+                            enqueue_popup_notification(msg, PopupKind::Error, Some(8.0));
                         }
                     }
                 });
@@ -3675,7 +3783,14 @@ async fn matrix_worker_task(
             MatrixRequest::SendPoll { timeline_kind, poll } => {
                 let Some(timeline) = get_timeline(&timeline_kind) else {
                     log!("BUG: {timeline_kind} not found for send poll request");
-                    enqueue_popup_notification("Couldn't send your poll: this room isn't available right now.", PopupKind::Error, None);
+                    enqueue_popup_notification(
+                        crate::i18n::tr(
+                            "Couldn't send your poll: this room isn't available right now.",
+                            "无法发送投票：此房间当前不可用。",
+                        ),
+                        PopupKind::Error,
+                        None,
+                    );
                     continue;
                 };
                 let _send_poll_task = Handle::current().spawn(async move {
@@ -3686,7 +3801,11 @@ async fn matrix_worker_task(
                             error!("Failed to send poll to {timeline_kind}: {e:?}");
                             let room_name = RoomNameId::from_room(timeline.room()).await;
                             enqueue_popup_notification(
-                                format!("Couldn't send your poll in {room_name}: {}", stringify_timeline_send_error(&e)),
+                                if crate::i18n::is_zh() {
+                                    format!("无法在 {room_name} 中发送投票：{}", stringify_timeline_send_error(&e))
+                                } else {
+                                    format!("Couldn't send your poll in {room_name}: {}", stringify_timeline_send_error(&e))
+                                },
                                 PopupKind::Error,
                                 None,
                             );
@@ -3728,7 +3847,14 @@ async fn matrix_worker_task(
             MatrixRequest::EndPoll { timeline_kind, poll_start_event_id } => {
                 let Some(timeline) = get_timeline(&timeline_kind) else {
                     log!("BUG: {timeline_kind} not found for end poll request");
-                    enqueue_popup_notification("Couldn't end the poll: this room isn't available right now.", PopupKind::Error, None);
+                    enqueue_popup_notification(
+                        crate::i18n::tr(
+                            "Couldn't end the poll: this room isn't available right now.",
+                            "无法结束投票：此房间当前不可用。",
+                        ),
+                        PopupKind::Error,
+                        None,
+                    );
                     continue;
                 };
                 // The user's own vote has to get there first. If it hasn't been sent yet, it goes into the same send queue as the end.
@@ -3765,7 +3891,11 @@ async fn matrix_worker_task(
                             error!("Failed to end poll in {timeline_kind}: {e:?}");
                             let room_name = RoomNameId::from_room(timeline.room()).await;
                             enqueue_popup_notification(
-                                format!("Couldn't end the poll in {room_name}: {}", stringify_timeline_send_error(&e)),
+                                if crate::i18n::is_zh() {
+                                    format!("无法在 {room_name} 中结束投票：{}", stringify_timeline_send_error(&e))
+                                } else {
+                                    format!("Couldn't end the poll in {room_name}: {}", stringify_timeline_send_error(&e))
+                                },
                                 PopupKind::Error,
                                 None,
                             );
@@ -3853,19 +3983,31 @@ async fn matrix_worker_task(
                     let send_handle = match event_tl_item.map(|ev| (ev, ev.send_state())) {
                         Some((ev, Some(EventSendState::SendingFailed { .. }))) => ev.local_echo_send_handle(),
                         Some((_, Some(EventSendState::NotSentYet { .. }))) => {
-                            enqueue_popup_notification("This message is already being sent.", PopupKind::Info, Some(5.0));
+                            enqueue_popup_notification(
+                                crate::i18n::tr("This message is already being sent.", "此消息正在发送中。"),
+                                PopupKind::Info,
+                                Some(5.0),
+                            );
                             return;
                         }
                         _ => None,
                     };
                     let Some(send_handle) = send_handle else {
-                        enqueue_popup_notification("This message was already sent.", PopupKind::Info, Some(5.0));
+                        enqueue_popup_notification(
+                            crate::i18n::tr("This message was already sent.", "此消息已发送。"),
+                            PopupKind::Info,
+                            Some(5.0),
+                        );
                         return;
                     };
                     if let Err(e) = send_handle.unwedge().await {
                         error!("Failed to retry sending{timeline_event_id:?} in {timeline_kind}: {e:?}");
                         enqueue_popup_notification(
-                            format!("Couldn't retry sending: {}", stringify_timeline_send_error(&e.into())),
+                            if crate::i18n::is_zh() {
+                                format!("重试发送失败：{}", stringify_timeline_send_error(&e.into()))
+                            } else {
+                                format!("Couldn't retry sending: {}", stringify_timeline_send_error(&e.into()))
+                            },
                             PopupKind::Error,
                             Some(8.0),
                         );
@@ -3875,7 +4017,10 @@ async fn matrix_worker_task(
                     timeline.room().send_queue().set_enabled(true);
                     if is_offline() {
                         enqueue_popup_notification(
-                            "You're offline. This message will be re-sent automatically when you're back online.",
+                            crate::i18n::tr(
+                                "You're offline. This message will be re-sent automatically when you're back online.",
+                                "当前处于离线状态，恢复连接后将自动重新发送。",
+                            ),
                             PopupKind::Warning,
                             Some(7.0),
                         );
@@ -5426,7 +5571,10 @@ async fn start_matrix_client_login_and_sync(rt: Handle, requests: UnboundedRecei
                         Ok(Err(e)) => {
                             error!("Error: space service loop task ended:\n\t{e:?}");
                             enqueue_popup_notification(
-                                "Spaces sync service has died. Rooms will still be synced, but spaces won't until you restart Robrix.",
+                                crate::i18n::tr(
+                                    "Spaces sync service has died. Rooms will still be synced, but spaces won't until you restart Robrix.",
+                                    "空间同步服务已停止。房间仍会正常同步，但空间同步需重启 Robrix 后恢复。",
+                                ),
                                 PopupKind::Error,
                                 None,
                             );
@@ -6577,7 +6725,10 @@ fn handle_load_app_state(user_id: OwnedUserId, notifications_sender: Notificatio
                 notifications_sender.set_prefs(NotificationPrefs::default());
                 log!("Failed to restore app state from persistent storage: {_e}");
                 enqueue_popup_notification(
-                    "Could not restore the previous session's app state.",
+                    crate::i18n::tr(
+                        "Could not restore the previous session's app state.",
+                        "无法恢复上一次会话的应用状态。",
+                    ),
                     PopupKind::Warning,
                     None,
                 );
@@ -6978,7 +7129,10 @@ fn handle_sync_service_state_subscriber(
                             apply_sync_service_desired_state("sync service error restart").await;
                         } else {
                             enqueue_popup_notification(
-                                "Unable to restart the Matrix sync service.\n\nPlease quit and restart Robrix.",
+                                crate::i18n::tr(
+                                    "Unable to restart the Matrix sync service.\n\nPlease quit and restart Robrix.",
+                                    "无法重启 Matrix 同步服务。\n\n请退出并重新启动 Robrix。",
+                                ),
                                 PopupKind::Error,
                                 None,
                             );
@@ -7169,8 +7323,18 @@ async fn wait_for_joined_room(client: &Client, room_id: &RoomId) -> Result<Room,
     if let Ok(room) = wait(2).await {
         return Ok(room);
     }
-    enqueue_popup_notification("Robrix will open your link once its room is loaded.", PopupKind::Info, Some(5.0));
-    wait(60).await.map_err(|_| String::from("Couldn't open that link: its room is taking too long to load."))
+    enqueue_popup_notification(
+        crate::i18n::tr(
+            "Robrix will open your link once its room is loaded.",
+            "房间加载完成后 Robrix 将自动打开此链接。",
+        ),
+        PopupKind::Info,
+        Some(5.0),
+    );
+    wait(60).await.map_err(|_| String::from(crate::i18n::tr(
+        "Couldn't open that link: its room is taking too long to load.",
+        "无法打开此链接：房间加载超时。",
+    )))
 }
 
 /// Resolves a room link to determine whether we should show it as a room, space, or event.
