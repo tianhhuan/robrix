@@ -14,6 +14,7 @@ use matrix_sdk_ui::timeline::{AnyOtherStateEventContentChange, EventTimelineItem
 
 use crate::{
     app::AppStateAction,
+    i18n::{self, tr},
     home::{
         room_read_receipt::populate_read_receipts,
         room_screen::ItemDrawnStatus,
@@ -138,7 +139,7 @@ script_mod! {
                 text_style: REGULAR_TEXT {font_size: 10}
                 color: (COLOR_TEXT_SUBTLE)
             }
-            text: "This is the beginning of the room."
+            text: #(tr("This is the beginning of the room.", "这是房间的起点。"))
         }
 
         older_room_button := mod.widgets.OlderRoomButton {
@@ -157,19 +158,19 @@ script_mod! {
             spacing: 6
             wrap_spacing: 6
 
-            encrypted := GreenPill { label +: { text: "🔒 End-to-end encrypted" } }
-            not_encrypted := OrangePill { label +: { text: "🔓 Not encrypted" } }
-            invite_only := GreenPill { label +: { text: "📩 Invite only" } }
-            space_members_can_join := BluePill { label +: { text: "🧩 Space members can join" } }
-            ask_to_join := BluePill { label +: { text: "🙋 Ask to join" } }
-            anyone_can_join := BluePill { label +: { text: "🌐 Anyone can join" } }
-            in_room_directory := BluePill { label +: { text: "🔎 In room directory" } }
-            anyone_can_read := OrangePill { label +: { text: "👀 Anyone can read" } }
-            full_history := BluePill { label +: { text: "📜 Members see all history" } }
-            history_since_invite := GreenPill { label +: { text: "📜 History since invite" } }
-            history_since_joining := GreenPill { label +: { text: "📜 History since joining" } }
-            guests_allowed := OrangePill { label +: { text: "🧳 Guests allowed" } }
-            limited_posting := PurplePill { label +: { text: "📣 Limited posting" } }
+            encrypted := GreenPill { label +: { text: #(tr("🔒 End-to-end encrypted", "🔒 端到端加密")) } }
+            not_encrypted := OrangePill { label +: { text: #(tr("🔓 Not encrypted", "🔓 未加密")) } }
+            invite_only := GreenPill { label +: { text: #(tr("📩 Invite only", "📩 仅限受邀")) } }
+            space_members_can_join := BluePill { label +: { text: #(tr("🧩 Space members can join", "🧩 空间成员可加入")) } }
+            ask_to_join := BluePill { label +: { text: #(tr("🙋 Ask to join", "🙋 申请加入")) } }
+            anyone_can_join := BluePill { label +: { text: #(tr("🌐 Anyone can join", "🌐 所有人可加入")) } }
+            in_room_directory := BluePill { label +: { text: #(tr("🔎 In room directory", "🔎 已公开到目录")) } }
+            anyone_can_read := OrangePill { label +: { text: #(tr("👀 Anyone can read", "👀 所有人可读")) } }
+            full_history := BluePill { label +: { text: #(tr("📜 Members see all history", "📜 成员可见全部历史")) } }
+            history_since_invite := GreenPill { label +: { text: #(tr("📜 History since invite", "📜 仅可见受邀后历史")) } }
+            history_since_joining := GreenPill { label +: { text: #(tr("📜 History since joining", "📜 仅可见加入后历史")) } }
+            guests_allowed := OrangePill { label +: { text: #(tr("🧳 Guests allowed", "🧳 允许访客")) } }
+            limited_posting := PurplePill { label +: { text: #(tr("📣 Limited posting", "📣 限制发言")) } }
             local_only := GrayPill {}
             room_version := GrayPill {}
         }
@@ -267,10 +268,21 @@ impl RoomIntroCardRef {
             pills.child(pill).set_visible(cx, is_shown);
         }
         if let Some(server) = local_only_server {
-            inner.view.label(cx, ids!(local_only.label)).set_text(cx, &format!("🏠 {server} users only"));
+            let text = if i18n::is_zh() {
+                format!("🏠 仅限 {server} 用户")
+            } else {
+                format!("🏠 {server} users only")
+            };
+            inner.view.label(cx, ids!(local_only.label)).set_text(cx, &text);
         }
         if let Some(room_version) = room_version {
-            inner.view.label(cx, ids!(room_version.label)).set_text(cx, &format!("🔢 Room {}", format_room_version(room_version)));
+            let ver = format_room_version(room_version);
+            let text = if i18n::is_zh() {
+                format!("🔢 房间 {ver}")
+            } else {
+                format!("🔢 Room {ver}")
+            };
+            inner.view.label(cx, ids!(room_version.label)).set_text(cx, &text);
         }
     }
 }
@@ -359,8 +371,8 @@ impl RoomCreationItem {
                 Some(create_event.sender()),
             ));
         self.view.label(cx, ids!(description)).set_text(cx, match self.predecessor_room {
-            Some(_) => "This room is a continuation of an older room.",
-            None => "This is the beginning of the room.",
+            Some(_) => tr("This room is a continuation of an older room.", "此房间延续自一个旧房间。"),
+            None => tr("This is the beginning of the room.", "这是房间的起点。"),
         });
         self.view.button(cx, ids!(older_room_button)).set_visible(cx, self.predecessor_room.is_some());
 

@@ -7,7 +7,7 @@ use matrix_sdk::{notification_settings::RoomNotificationMode, ruma::{OwnedRoomAl
 use crate::{
     app::AppStateAction,
     home::{invite_modal::InviteModalAction, rooms_list::{RoomAvatarUpdated, RoomsListRef}},
-    i18n::tr,
+    i18n::{self, tr},
     moderation::ReportTarget,
     moderation_modal::{ModerationModalAction, ModerationRequest},
     profile::user_verification_cache::{UserVerificationStatesUpdated, get_or_fetch_dm_user_verification_state},
@@ -452,15 +452,22 @@ impl RoomInfoView {
 
     fn set_details(&mut self, cx: &mut Cx, details: RoomInfoDetails) {
         let encryption = match details.is_encrypted {
-            Some(true) => "🔒  Encrypted",
-            Some(false) => "🔓  Not encrypted",
+            Some(true) => tr("🔒  Encrypted", "🔒  已加密"),
+            Some(false) => tr("🔓  Not encrypted", "🔓  未加密"),
             None => "",
         };
         self.view.label(cx, ids!(room_encryption)).set_text(cx, encryption);
-        let member_count = match details.num_joined_members {
-            0 => String::from("👥  ?? members"),
-            1 => String::from("👥  1 member"),
-            n => format!("👥  {n} members"),
+        let member_count = if i18n::is_zh() {
+            match details.num_joined_members {
+                0 => String::from("👥  ?? 位成员"),
+                n => format!("👥  {n} 位成员"),
+            }
+        } else {
+            match details.num_joined_members {
+                0 => String::from("👥  ?? members"),
+                1 => String::from("👥  1 member"),
+                n => format!("👥  {n} members"),
+            }
         };
         self.view.label(cx, ids!(room_member_count)).set_text(cx, &member_count);
         let topic = details.topic.as_deref().map_or("", str::trim);
