@@ -318,7 +318,14 @@ impl SpeechTextInput {
                 };
                 match started {
                     Ok(speech) => self.speech = Some(speech),
-                    Err(error) => enqueue_popup_notification(format!("Speech input: {error}"), PopupKind::Error, Some(8.0)),
+                    Err(error) => {
+                        let msg = if crate::i18n::is_zh() {
+                            format!("语音输入：{error}")
+                        } else {
+                            format!("Speech input: {error}")
+                        };
+                        enqueue_popup_notification(msg, PopupKind::Error, Some(8.0));
+                    }
                 }
             }
         }
@@ -572,7 +579,12 @@ impl SpeechTextInput {
                         self.is_mic_hidden = true;
                         self.show_mic(cx, false);
                     }
-                    enqueue_popup_notification(format!("Speech input: {error}"), PopupKind::Error, Some(8.0));
+                    let msg = if crate::i18n::is_zh() {
+                        format!("语音输入：{error}")
+                    } else {
+                        format!("Speech input: {error}")
+                    };
+                    enqueue_popup_notification(msg, PopupKind::Error, Some(8.0));
                     break;
                 }
                 _ => {}

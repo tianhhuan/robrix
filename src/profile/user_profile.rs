@@ -754,7 +754,7 @@ impl Widget for UserProfileSlidingPane {
                 let matrix_to_uri = info.user_id.matrix_to_uri().to_string();
                 cx.copy_to_clipboard(&matrix_to_uri);
                 enqueue_popup_notification(
-                    "Copied User ID to the clipboard.",
+                    tr("Copied User ID to the clipboard.", "已复制用户 ID 到剪贴板。"),
                     PopupKind::Success,
                     Some(3.0),
                 );

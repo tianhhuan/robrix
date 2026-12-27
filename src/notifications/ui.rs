@@ -326,7 +326,10 @@ pub fn open_system_settings() {
     if let Err(e) = robius_notifications::open_notification_settings(SettingsScope::App) {
         error!("Failed to open the system's notification settings. Error: {e}");
         enqueue_popup_notification(
-            "Could not open your system's notification settings.",
+            crate::i18n::tr(
+                "Could not open your system's notification settings.",
+                "无法打开系统通知设置。",
+            ),
             PopupKind::Error,
             Some(6.0),
         );

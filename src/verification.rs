@@ -535,7 +535,11 @@ async fn request_verification_handler(client: Client, request: VerificationReque
 /// Sends a self-verification request to the user's other logged-in sessions,
 pub async fn request_self_verification_handler(client: Client) {
     let Some(user_id) = client.user_id() else {
-        enqueue_popup_notification("Can't verify this device: you are not logged in.", PopupKind::Error, Some(5.0));
+        enqueue_popup_notification(
+            crate::i18n::tr("Can't verify this device: you are not logged in.", "无法验证此设备：你尚未登录。"),
+            PopupKind::Error,
+            Some(5.0),
+        );
         return;
     };
 
@@ -544,8 +548,11 @@ pub async fn request_self_verification_handler(client: Client) {
         Ok(Some(identity)) => identity,
         Ok(None) => {
             enqueue_popup_notification(
-                "Can't verify this device yet: no cross-signing identity exists. \
-                Verify from another client first, or reset your identity.",
+                crate::i18n::tr(
+                    "Can't verify this device yet: no cross-signing identity exists. \
+                    Verify from another client first, or reset your identity.",
+                    "暂无法验证此设备：尚未建立交叉签名身份。请先在其他客户端完成验证，或重置身份。",
+                ),
                 PopupKind::Error,
                 Some(8.0),
             );
@@ -553,7 +560,12 @@ pub async fn request_self_verification_handler(client: Client) {
         }
         Err(e) => {
             error!("Failed to get own user identity for self-verification: {e:?}");
-            enqueue_popup_notification(format!("Couldn't start verification: {}", explain_matrix_error(&e)), PopupKind::Error, Some(6.0));
+            let msg = if crate::i18n::is_zh() {
+                format!("无法发起验证：{}", explain_matrix_error(&e))
+            } else {
+                format!("Couldn't start verification: {}", explain_matrix_error(&e))
+            };
+            enqueue_popup_notification(msg, PopupKind::Error, Some(6.0));
             return;
         }
     };
@@ -566,9 +578,13 @@ pub async fn request_self_verification_handler(client: Client) {
                 .peekable();
             if other_devices.peek().is_none() {
                 enqueue_popup_notification(
-                    "Cannot verify this device because it's the only one logged into this account.\n\n\
-                    Sign in to this account on another device or Matrix client, and then unlock it \
-                    with your recovery key or security phrase, then use that to verify this device.",
+                    crate::i18n::tr(
+                        "Cannot verify this device because it's the only one logged into this account.\n\n\
+                        Sign in to this account on another device or Matrix client, and then unlock it \
+                        with your recovery key or security phrase, then use that to verify this device.",
+                        "无法验证此设备，因为这是当前账号唯一登录的设备。\n\n\
+                        请在另一台设备或 Matrix 客户端登录此账号，使用恢复密钥或安全短语解锁后，再验证此设备。",
+                    ),
                     PopupKind::Error,
                     None,
                 );
@@ -577,9 +593,13 @@ pub async fn request_self_verification_handler(client: Client) {
             // Signing this device needs cross-signing keys, so only a cross-signed session can do it.
             if !other_devices.any(|d| d.is_cross_signed_by_owner()) {
                 enqueue_popup_notification(
-                    "You don't have any other devices/sessions with cross-signing keys. \
-                    Verification might succeed, but this device will stay unverified.\n\n\
-                    Unlock another session with your recovery key or security phrase, then try again.",
+                    crate::i18n::tr(
+                        "You don't have any other devices/sessions with cross-signing keys. \
+                        Verification might succeed, but this device will stay unverified.\n\n\
+                        Unlock another session with your recovery key or security phrase, then try again.",
+                        "你没有其他持有交叉签名密钥的设备/会话。验证可能会成功，但此设备仍将保持未验证状态。\n\n\
+                        请先使用恢复密钥或安全短语解锁另一台设备后重试。",
+                    ),
                     PopupKind::Warning,
                     Some(20.0),
                 );
@@ -600,8 +620,11 @@ pub async fn request_user_verification_handler(client: Client, user_id: OwnedUse
     // Only a device with our user-signing key can sign (verify) another user's identity.
     if !client.encryption().cross_signing_status().await.is_some_and(|status| status.has_user_signing) {
         enqueue_popup_notification(
-            "You need to verify this device before you can verify other users.\n\n\
-            You can verify it in Settings.",
+            crate::i18n::tr(
+                "You need to verify this device before you can verify other users.\n\n\
+                You can verify it in Settings.",
+                "你需要先验证此设备，才能验证其他用户。\n\n你可以在设置中完成验证。",
+            ),
             PopupKind::Error,
             Some(8.0),
         );
@@ -613,7 +636,11 @@ pub async fn request_user_verification_handler(client: Client, user_id: OwnedUse
         Ok(Some(identity)) => identity,
         Ok(None) => {
             enqueue_popup_notification(
-                format!("Can't verify {user_id} yet, since they haven't set up cross-signing."),
+                if crate::i18n::is_zh() {
+                    format!("暂无法验证 {user_id}，对方尚未设置交叉签名。")
+                } else {
+                    format!("Can't verify {user_id} yet, since they haven't set up cross-signing.")
+                },
                 PopupKind::Error,
                 Some(8.0),
             );
@@ -621,7 +648,12 @@ pub async fn request_user_verification_handler(client: Client, user_id: OwnedUse
         }
         Err(e) => {
             error!("Failed to get the identity of {user_id} for verification: {e:?}");
-            enqueue_popup_notification(format!("Couldn't start verification: {}", explain_matrix_error(&e)), PopupKind::Error, Some(6.0));
+            let msg = if crate::i18n::is_zh() {
+                format!("无法发起验证：{}", explain_matrix_error(&e))
+            } else {
+                format!("Couldn't start verification: {}", explain_matrix_error(&e))
+            };
+            enqueue_popup_notification(msg, PopupKind::Error, Some(6.0));
             return;
         }
     };
@@ -648,7 +680,10 @@ async fn outgoing_verification_request_handler(
     // Now we try to start the verification flow.
     let Some(in_progress) = VerificationInProgress::start() else {
         enqueue_popup_notification(
-            "A verification request is already in progress. Finish or cancel it first.",
+            crate::i18n::tr(
+                "A verification request is already in progress. Finish or cancel it first.",
+                "当前已有正在进行的验证请求，请先完成或取消。",
+            ),
             PopupKind::Error,
             Some(6.0),
         );
@@ -663,7 +698,12 @@ async fn outgoing_verification_request_handler(
                 RequestVerificationError::Sdk(e) => explain_matrix_error(e),
                 RequestVerificationError::RoomCreation(_) => "a DM room with them couldn't be created.".into(),
             };
-            enqueue_popup_notification(format!("Couldn't send verification request: {reason}"), PopupKind::Error, Some(6.0));
+            let msg = if crate::i18n::is_zh() {
+                format!("无法发送验证请求：{reason}")
+            } else {
+                format!("Couldn't send verification request: {reason}")
+            };
+            enqueue_popup_notification(msg, PopupKind::Error, Some(6.0));
             return;
         }
     };

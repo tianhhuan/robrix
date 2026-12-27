@@ -28,15 +28,18 @@ pub enum MediaDownloadResult {
 /// Returns the latter half of an error message explaining why an attachment couldn't be downloaded.
 pub fn stringify_download_error(error: &matrix_sdk::Error) -> Cow<'static, str> {
     match error {
-        matrix_sdk::Error::DecryptorError(_) | matrix_sdk::Error::Io(_) => "it couldn't be decrypted.".into(),
-        e if matches!(e.client_api_error_kind(), Some(ErrorKind::NotFound)) => "the server couldn't find it.".into(),
+        matrix_sdk::Error::DecryptorError(_) | matrix_sdk::Error::Io(_) => crate::i18n::tr("it couldn't be decrypted.", "无法解密。").into(),
+        e if matches!(e.client_api_error_kind(), Some(ErrorKind::NotFound)) => crate::i18n::tr("the server couldn't find it.", "服务器找不到该文件。").into(),
         e => explain_matrix_error(e),
     }
 }
 
 pub fn enqueue_already_downloading_notification() {
-    const ALREADY_DOWNLOADING_MESSAGE: &str = "This media is already being downloaded.";
-    enqueue_popup_notification(ALREADY_DOWNLOADING_MESSAGE, PopupKind::Warning, Some(4.0));
+    enqueue_popup_notification(
+        crate::i18n::tr("This media is already being downloaded.", "此媒体文件正在下载中。"),
+        PopupKind::Warning,
+        Some(4.0),
+    );
 }
 
 /// The mxc URI inside any media source, whether plain or encrypted.
@@ -176,7 +179,11 @@ fn download_media(
             MediaDownloadResult::Downloaded(bytes) => on_downloaded(filename, mxc, bytes, update_sender),
             MediaDownloadResult::Failed(e) => {
                 enqueue_popup_notification(
-                    format!("Failed to download \"{filename}\": {e}"),
+                    if crate::i18n::is_zh() {
+                        format!("下载「{filename}」失败：{e}")
+                    } else {
+                        format!("Failed to download \"{filename}\": {e}")
+                    },
                     PopupKind::Error,
                     None,
                 );
@@ -310,7 +317,11 @@ pub fn enqueue_share_failed_notification(filename: &str, error: &robius_share::E
         _ => UNKNOWN_ERROR_TEXT,
     };
     enqueue_popup_notification(
-        format!("Couldn't open the share sheet for \"{filename}\": {reason}"),
+        if crate::i18n::is_zh() {
+            format!("无法为「{filename}」打开分享面板：{reason}")
+        } else {
+            format!("Couldn't open the share sheet for \"{filename}\": {reason}")
+        },
         PopupKind::Error,
         None,
     );
@@ -325,7 +336,11 @@ fn share_bytes(filename: &str, mxc: &MxcUri, kind: DownloadKind, bytes: &[u8]) -
     if let Err(e) = write_share_file(&path, bytes) {
         error!("Failed to write the share file {path:?}: {e:?}");
         enqueue_popup_notification(
-            format!("Failed to prepare \"{filename}\" for sharing: {}", stringify_io_error(&e)),
+            if crate::i18n::is_zh() {
+                format!("准备分享「{filename}」失败：{}", stringify_io_error(&e))
+            } else {
+                format!("Failed to prepare \"{filename}\" for sharing: {}", stringify_io_error(&e))
+            },
             PopupKind::Error,
             None,
         );
@@ -428,10 +443,17 @@ fn save_to_downloads(
             Err(e) => {
                 error!("Failed to save {file_name:?} to the Downloads folder: {e:?}");
                 enqueue_popup_notification(
-                    format!(
-                        "Couldn't save \"{file_name}\" to your Downloads folder: {}\n\nPlease choose where to save it.",
-                        stringify_file_picker_error(&e),
-                    ),
+                    if crate::i18n::is_zh() {
+                        format!(
+                            "无法将「{file_name}」保存到下载文件夹：{}\n\n请选择保存位置。",
+                            stringify_file_picker_error(&e),
+                        )
+                    } else {
+                        format!(
+                            "Couldn't save \"{file_name}\" to your Downloads folder: {}\n\nPlease choose where to save it.",
+                            stringify_file_picker_error(&e),
+                        )
+                    },
                     PopupKind::Warning,
                     Some(10.0),
                 );
@@ -443,7 +465,11 @@ fn save_to_downloads(
     if let Err(e) = dialog.save_data_to_downloads(data, on_done) {
         error!("Failed to save {file_name2:?}: {e:?}");
         enqueue_popup_notification(
-            format!("Failed to save \"{file_name2}\": {}", stringify_file_picker_error(&e)),
+            if crate::i18n::is_zh() {
+                format!("保存「{file_name2}」失败：{}", stringify_file_picker_error(&e))
+            } else {
+                format!("Failed to save \"{file_name2}\": {}", stringify_file_picker_error(&e))
+            },
             PopupKind::Error,
             None,
         );
@@ -480,7 +506,11 @@ fn show_save_dialog<D: AsRef<[u8]> + Send + 'static>(
         match result {
             Ok(Some(saved_file)) => {
                 enqueue_popup_notification(
-                    format!("Downloaded \"{filename2}\"."),
+                    if crate::i18n::is_zh() {
+                        format!("已下载「{filename2}」。")
+                    } else {
+                        format!("Downloaded \"{filename2}\".")
+                    },
                     PopupKind::Success,
                     Some(DOWNLOAD_RESULT_DURATION_SECS),
                 );
@@ -498,7 +528,11 @@ fn show_save_dialog<D: AsRef<[u8]> + Send + 'static>(
             Err(e) => {
                 error!("Failed to save {filename2:?}: {e:?}");
                 enqueue_popup_notification(
-                    format!("Failed to save \"{filename2}\": {}", stringify_file_picker_error(&e)),
+                    if crate::i18n::is_zh() {
+                        format!("保存「{filename2}」失败：{}", stringify_file_picker_error(&e))
+                    } else {
+                        format!("Failed to save \"{filename2}\": {}", stringify_file_picker_error(&e))
+                    },
                     PopupKind::Error,
                     None,
                 );
@@ -514,7 +548,11 @@ fn show_save_dialog<D: AsRef<[u8]> + Send + 'static>(
     if let Err(e) = res {
         error!("Failed to open the save dialog for {filename:?}: {e:?}");
         enqueue_popup_notification(
-            format!("Failed to open save dialog: {}", stringify_file_picker_error(&e)),
+            if crate::i18n::is_zh() {
+                format!("打开保存对话框失败：{}", stringify_file_picker_error(&e))
+            } else {
+                format!("Failed to open save dialog: {}", stringify_file_picker_error(&e))
+            },
             PopupKind::Error,
             None,
         );
