@@ -6,6 +6,7 @@
 use makepad_widgets::{image_cache::ImageCacheImpl, *};
 use matrix_sdk::ruma::events::room::MediaSource;
 use crate::{
+    i18n::tr,
     settings::app_preferences::AppPreferencesGlobal,
     shared::{attachment_download::media_source_mxc, failed_image::FailedImageWidgetRefExt, lazy_view::{LazyViewWidgetExt, LazyViewWidgetRefExt}, styles::set_view_bg_color},
 };
@@ -43,7 +44,7 @@ script_mod! {
                 text_style: theme.font_regular { font_size: 10.5 }
                 color: (COLOR_TEXT_MUTED)
             }
-            text: "Show image"
+            text: #(tr("Show image", "显示图片"))
         }
     }
 

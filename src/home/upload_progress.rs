@@ -11,6 +11,7 @@ use crate::sliding_sync::{MatrixRequest, TimelineKind, submit_async_request};
 use crate::shared::popup_list::{PopupKind, enqueue_popup_notification};
 use crate::shared::progress_bar::ProgressBarWidgetRefExt;
 use crate::home::send_status_indicator::upload_progress_text;
+use crate::i18n::{self, tr};
 
 script_mod! {
     use mod.prelude.widgets.*
@@ -58,7 +59,7 @@ script_mod! {
                 padding: 13,
                 draw_icon.svg: (ICON_FORBIDDEN)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Cancel"
+                text: #(tr("Cancel", "取消"))
             }
         }
 
@@ -86,7 +87,7 @@ script_mod! {
             retry_button := RobrixIconButton {
                 visible: false,
                 padding: 13
-                text: "Retry"
+                text: #(tr("Retry", "重试"))
             }
         }
     }
@@ -271,7 +272,11 @@ impl UploadProgressView {
             UploadPhase::Reading(abort_handle) => {
                 abort_handle.abort();
                 enqueue_popup_notification(
-                    format!("Sending \"{}\" was interrupted, please try again.", upload.file_name),
+                    if i18n::is_zh() {
+                        format!("发送「{}」已中断，请重试。", upload.file_name)
+                    } else {
+                        format!("Sending \"{}\" was interrupted, please try again.", upload.file_name)
+                    },
                     PopupKind::Warning,
                     Some(7.0),
                 );
@@ -304,16 +309,27 @@ impl UploadProgressView {
             self.redraw(cx);
             return;
         };
-        let file_name = format!("Sending:  {}", upload.file_name);
+        let file_name = if i18n::is_zh() {
+            format!("正在发送：{}", upload.file_name)
+        } else {
+            format!("Sending:  {}", upload.file_name)
+        };
         let (status, fraction) = match &upload.phase {
-            UploadPhase::Reading(_) => ("Preparing upload...".to_string(), 0.0),
-            UploadPhase::Queued { is_encrypted: true, .. } => ("Encrypting...".to_string(), 0.0),
-            UploadPhase::Queued { is_encrypted: false, .. } => ("Starting upload...".to_string(), 0.0),
+            UploadPhase::Reading(_) => (tr("Preparing upload...", "正在准备上传…").to_string(), 0.0),
+            UploadPhase::Queued { is_encrypted: true, .. } => (tr("Encrypting...", "正在加密…").to_string(), 0.0),
+            UploadPhase::Queued { is_encrypted: false, .. } => (tr("Starting upload...", "正在开始上传…").to_string(), 0.0),
             UploadPhase::Uploading { current_bytes, total_bytes, .. } => (
                 upload_progress_text(*current_bytes, *total_bytes),
                 if *total_bytes > 0 { (*current_bytes as f32 / *total_bytes as f32).clamp(0.0, 1.0) } else { 0.0 },
             ),
-            UploadPhase::Failed { error, .. } => (format!("Error: {error}"), 1.0),
+            UploadPhase::Failed { error, .. } => (
+                if i18n::is_zh() {
+                    format!("错误：{error}")
+                } else {
+                    format!("Error: {error}")
+                },
+                1.0,
+            ),
         };
         let is_failed = matches!(upload.phase, UploadPhase::Failed { .. });
         let can_retry = matches!(upload.phase, UploadPhase::Failed { retry: Some(_), .. });

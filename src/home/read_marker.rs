@@ -10,7 +10,7 @@ use std::sync::Arc;
 use imbl::Vector;
 use makepad_widgets::{animator::Ease, *};
 use matrix_sdk_ui::timeline::{TimelineItem, TimelineItemKind, TimelineUniqueId, VirtualTimelineItem};
-use crate::home::{state_event_group::StateEventGroups, timeline_items::{ChangedItems, items_in}};
+use crate::{home::{state_event_group::StateEventGroups, timeline_items::{ChangedItems, items_in}}, i18n::tr};
 
 const ANIMATION_DURATION_SECS: f64 = 0.3;
 
@@ -53,7 +53,7 @@ script_mod! {
 
             date := Label {
                 draw_text.color: (mod.widgets.COLOR_READ_MARKER)
-                text: "New Messages"
+                text: #(tr("New Messages", "新消息"))
             }
 
             right_line := LineH {

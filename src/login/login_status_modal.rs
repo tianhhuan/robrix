@@ -1,4 +1,5 @@
 use makepad_widgets::*;
+use crate::i18n::tr;
 
 script_mod! {
     use mod.prelude.widgets.*
@@ -9,7 +10,7 @@ script_mod! {
     mod.widgets.LoginStatusModal = set_type_default() do #(LoginStatusModal::register_widget(vm)) {
         ..mod.widgets.SmallModal
 
-        title := ModalTitle { text: "Login Status" }
+        title := ModalTitle { text: #(tr("Login Status", "登录状态")) }
 
         body := ModalBody {
             align: Align{x: 0.5}
@@ -21,7 +22,7 @@ script_mod! {
                 align: Align{x: 0.5, y: 0.5}
                 width: Fit, height: Fit
                 padding: 12
-                text: "Cancel"
+                text: #(tr("Cancel", "取消"))
             }
         }
     }

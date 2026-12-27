@@ -1,7 +1,7 @@
 use makepad_widgets::*;
 use matrix_sdk::ruma::{EventId, OwnedEventId};
 
-use crate::{home::room_screen::RoomLink, sliding_sync::TimelineRequestSender};
+use crate::{home::room_screen::RoomLink, i18n::{self, tr}, sliding_sync::TimelineRequestSender};
 
 
 script_mod! {
@@ -44,7 +44,7 @@ script_mod! {
                 align: Align{x: 0.5, y: 0.0}
 
                 title := Label {
-                    text: "Loading content..."
+                    text: #(tr("Loading content...", "正在加载内容…"))
                     draw_text +: {
                         text_style: TITLE_TEXT {font_size: 13},
                         color: (COLOR_TEXT_TITLE)
@@ -80,7 +80,7 @@ script_mod! {
                         align: Align{x: 0.5, y: 0.5}
                         padding: 15
                         icon_walk: Walk{width: 0, height: 0 }
-                        text: "Cancel"
+                        text: #(tr("Cancel", "取消"))
                     }
                 }
             }
@@ -92,8 +92,21 @@ script_mod! {
 /// The error shown when a jumped-to event can't be found.
 /// `noun` is what the search covered, i.e. "room" or "thread".
 fn jump_target_not_found_msg(noun: &str) -> String {
-    format!("Couldn't find that event in this {noun}'s history.\n\n\
-        It may have been deleted, or the homeserver may not be able to return it.")
+    if i18n::is_zh() {
+        let noun_zh = match noun {
+            "thread" => "话题",
+            _ => "房间",
+        };
+        format!(
+            "在此{noun_zh}的历史记录中未找到该事件。\n\n\
+            它可能已被删除，或主服务器无法返回该事件。"
+        )
+    } else {
+        format!(
+            "Couldn't find that event in this {noun}'s history.\n\n\
+            It may have been deleted, or the homeserver may not be able to return it."
+        )
+    }
 }
 
 
@@ -324,28 +337,39 @@ impl LoadingPane {
     fn populate(&mut self, cx: &mut Cx) {
         let ui_text = match &self.state {
             LoadingPaneState::BackwardsPaginateUntilEvent { description, events_paginated, .. } => Some((
-                "Searching older messages...",
-                format!(
-                    "Looking for {description}...\n\n\
-                    Fetched {events_paginated} messages so far...",
-                ),
-                "Cancel",
+                tr("Searching older messages...", "正在搜索更早的消息…"),
+                if i18n::is_zh() {
+                    format!(
+                        "正在查找 {description}…\n\n\
+                        已拉取 {events_paginated} 条消息…"
+                    )
+                } else {
+                    format!(
+                        "Looking for {description}...\n\n\
+                        Fetched {events_paginated} messages so far...",
+                    )
+                },
+                tr("Cancel", "取消"),
             )),
             LoadingPaneState::ResolvingLink(link) => Some((
-                "Opening link...",
+                tr("Opening link...", "正在打开链接…"),
                 if link.event_id.is_some() {
-                    String::from("Looking for the linked message...")
+                    String::from(tr("Looking for the linked message...", "正在查找链接的消息…"))
                 } else if link.room_or_alias_id.is_room_alias_id() {
-                    format!("Looking up {}...", link.room_or_alias_id)
+                    if i18n::is_zh() {
+                        format!("正在查找 {}…", link.room_or_alias_id)
+                    } else {
+                        format!("Looking up {}...", link.room_or_alias_id)
+                    }
                 } else {
-                    String::from("Looking up the linked room...")
+                    String::from(tr("Looking up the linked room...", "正在查找链接的房间…"))
                 },
-                "Cancel",
+                tr("Cancel", "取消"),
             )),
             LoadingPaneState::Error(error_message) => Some((
-                "Error loading content",
+                tr("Error loading content", "加载内容出错"),
                 error_message.clone(),
-                "Okay",
+                tr("Okay", "确定"),
             )),
             LoadingPaneState::None => None,
         };

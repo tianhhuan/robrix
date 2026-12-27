@@ -5,6 +5,7 @@ use makepad_widgets::*;
 
 use crate::{
     app::AppStateAction,
+    i18n::tr,
     profile::user_profile::UserProfileSlidingPaneWidgetExt,
     room::{
         room_members_list::{MembersUpdate, RoomMembersListAction, RoomMembersListWidgetRefExt, get_members_update, show_member_profile},
@@ -49,7 +50,7 @@ script_mod! {
                     spacing: 6
                     draw_icon.svg: (ICON_JUMP)
                     icon_walk: Walk{width: 12, height: 12}
-                    text: "Back to room"
+                    text: #(tr("Back to room", "返回房间"))
                 }
             }
 
@@ -225,7 +226,11 @@ impl RoomPaneScreen {
 
     /// Labels the return button with where it docks this pane back into: its room, or its space's lobby.
     fn set_return_button_text(&self, cx: &mut Cx, room_name_id: &RoomNameId) {
-        let text = if room_pane::is_space(cx, room_name_id.room_id()) { "Back to space" } else { "Back to room" };
+        let text = if room_pane::is_space(cx, room_name_id.room_id()) {
+            tr("Back to space", "返回空间")
+        } else {
+            tr("Back to room", "返回房间")
+        };
         self.view.button(cx, ids!(return_button)).set_text(cx, text);
     }
 

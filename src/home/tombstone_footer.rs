@@ -9,10 +9,15 @@ use matrix_sdk::{
     ruma::{OwnedRoomId, OwnedServerName}, RoomState, SuccessorRoom
 };
 
-use crate::{app::AppStateAction, room::{BasicRoomDetails, FetchedRoomPreview}, shared::avatar::AvatarWidgetExt, utils};
+use crate::{app::AppStateAction, i18n::tr, room::{BasicRoomDetails, FetchedRoomPreview}, shared::avatar::AvatarWidgetExt, utils};
 
-const DEFAULT_TOMBSTONE_REASON: &str = "This room has been replaced and is no longer active.";
-const DEFAULT_JOIN_BUTTON_TEXT: &str = "Go to the replacement room";
+fn default_tombstone_reason() -> &'static str {
+    tr("This room has been replaced and is no longer active.", "此房间已被替代，不再活跃。")
+}
+
+fn default_join_button_text() -> &'static str {
+    tr("Go to the replacement room", "前往替代房间")
+}
 
 script_mod! {
     use mod.prelude.widgets.*
@@ -178,20 +183,20 @@ impl TombstoneFooter {
         log!("Showing TombstoneFooter for room {tombstoned_room_id}, Successor: {successor_room_details:?}");
         match successor_room_details {
             SuccessorRoomDetails::None => {
-                replacement_reason.set_text(cx, DEFAULT_TOMBSTONE_REASON);
-                join_successor_button.set_text(cx, DEFAULT_JOIN_BUTTON_TEXT);
+                replacement_reason.set_text(cx, default_tombstone_reason());
+                join_successor_button.set_text(cx, default_join_button_text());
                 successor_room_avatar.show_text(cx, None, None, "?");
-                successor_room_name.set_text(cx, "(Unknown successor room)");
+                successor_room_name.set_text(cx, tr("(Unknown successor room)", "（未知替代房间）"));
                 self.successor_info = None;
             }
             SuccessorRoomDetails::Basic { successor_room: sr, via } => {
                 replacement_reason.set_text(
                     cx,
-                    sr.reason.as_deref().unwrap_or(DEFAULT_TOMBSTONE_REASON)
+                    sr.reason.as_deref().unwrap_or(default_tombstone_reason())
                 );
-                join_successor_button.set_text(cx, DEFAULT_JOIN_BUTTON_TEXT);
+                join_successor_button.set_text(cx, default_join_button_text());
                 successor_room_avatar.show_text(cx, None, None, "#");
-                successor_room_name.set_text(cx, "(Unknown room name)");
+                successor_room_name.set_text(cx, tr("(Unknown room name)", "（未知房间名称）"));
                 self.successor_info = Some(BasicRoomDetails::NameAndVia {
                     room_name_id: utils::RoomNameId::empty(sr.room_id.clone()),
                     via: via.clone(),
@@ -200,13 +205,15 @@ impl TombstoneFooter {
             SuccessorRoomDetails::Full { room_preview, reason } => {
                 replacement_reason.set_text(
                     cx,
-                    reason.as_deref().unwrap_or(DEFAULT_TOMBSTONE_REASON)
+                    reason.as_deref().unwrap_or(default_tombstone_reason())
                 );
                 join_successor_button.set_text(
                     cx,
-                    matches!(room_preview.state, Some(RoomState::Joined))
-                        .then_some(DEFAULT_JOIN_BUTTON_TEXT)
-                        .unwrap_or("Join the replacement room")
+                    if matches!(room_preview.state, Some(RoomState::Joined)) {
+                        default_join_button_text()
+                    } else {
+                        tr("Join the replacement room", "加入替代房间")
+                    }
                 );
                 successor_room_avatar.set_is_invite(room_preview.state == Some(RoomState::Invited));
                 successor_room_avatar.show_room(cx, &room_preview.room_avatar, None);

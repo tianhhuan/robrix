@@ -2,7 +2,7 @@
 
 use makepad_widgets::*;
 
-use crate::{shared::text_with_names::TextWithNames, utils::unwrapped_text_width};
+use crate::{i18n::{self, tr}, shared::text_with_names::TextWithNames, utils::unwrapped_text_width};
 
 script_mod! {
     use mod.prelude.widgets.*
@@ -44,9 +44,9 @@ script_mod! {
             width: Fit
             max_lines: 1
             text_overflow: Ellipsis
-            text: "Someone"
+            text: #(tr("Someone", "有人"))
         }
-        typing_label := TypingText { text: " is typing" }
+        typing_label := TypingText { text: #(tr(" is typing", " 正在输入")) }
 
         bouncing_dots := BouncingDots {
             margin: Inset{top: 1.1, left: -1.0, right: -4.5}
@@ -132,11 +132,22 @@ impl TypingNotice {
         let num_named = if typing_users.len() <= 3 { typing_users.len() } else { 2 };
         let mut names: Vec<TextWithNames> = typing_users[..num_named].iter().map(|user| TextWithNames::name(user.as_str())).collect();
         if typing_users.len() > num_named {
-            names.push(format!("{} others", typing_users.len() - num_named).into());
+            let others = typing_users.len() - num_named;
+            names.push(if i18n::is_zh() {
+                format!("另外 {others} 人")
+            } else {
+                format!("{others} others")
+            }.into());
         }
         // The names are only set once we know how much room there is for them, right before we're drawn.
         self.names = TextWithNames::join_with_and(names);
-        self.typing_text = if typing_users.len() == 1 { " is typing" } else { " are typing" };
+        self.typing_text = if i18n::is_zh() {
+            " 正在输入"
+        } else if typing_users.len() == 1 {
+            " is typing"
+        } else {
+            " are typing"
+        };
         self.fitted_width = None;
         self.view.label(cx, ids!(typing_label)).set_text(cx, self.typing_text);
         self.view.set_visible(cx, true);

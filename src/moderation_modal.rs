@@ -4,6 +4,7 @@ use makepad_widgets::*;
 use matrix_sdk_ui::timeline::TimelineEventItemId;
 
 use crate::{
+    i18n::{self, tr},
     moderation::{MemberAction, MemberModeration, ReportTarget},
     remove_messages_modal::{RemoveMessagesModalAction, RemoveMessagesRequest},
     sliding_sync::{MatrixRequest, TimelineKind, submit_async_request},
@@ -23,7 +24,7 @@ script_mod! {
             height: Fit { max: FitBound.Rel{base: Base.Full, factor: 0.5} }
             is_multiline: true
             submit_on_enter: true
-            empty_text: "Reason (optional)"
+            empty_text: #(tr("Reason (optional)", "原因（可选）"))
             draw_text +: {
                 text_style: REGULAR_TEXT {font_size: 11},
                 color: (COLOR_MODAL_INPUT_TEXT)
@@ -52,7 +53,7 @@ script_mod! {
             flow: Down, spacing: 1
             margin: Inset{top: 12}
 
-            remove_messages_checkbox := ModalCheckBox { text: "Also remove their messages" }
+            remove_messages_checkbox := ModalCheckBox { text: #(tr("Also remove their messages", "同时删除其消息")) }
             View {
                 width: Fill, height: Fit
                 padding: Inset{left: 30}
@@ -62,7 +63,7 @@ script_mod! {
                     flow: Flow.Right{wrap: true}
                     padding: 0
                     draw_text +: { color: (COLOR_LIST_ROW_TEXT_MUTED), text_style: REGULAR_TEXT {font_size: 10} }
-                    text: "You can choose which ones on the next screen."
+                    text: #(tr("You can choose which ones on the next screen.", "你可以在下一屏选择要删除的消息。"))
                 }
             }
         }
@@ -74,7 +75,7 @@ script_mod! {
                 padding: 15,
                 draw_icon.svg: (ICON_CLOSE)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Cancel"
+                text: #(tr("Cancel", "取消"))
             }
 
             // Its icon is set to match the request that it confirms.
@@ -212,85 +213,140 @@ impl ModerationModal {
     fn set_info(&mut self, cx: &mut Cx, request: ModerationRequest) {
         let (title, body, confirm_text, negative_icon) = match &request {
             ModerationRequest::DeleteMessage { sender_name, .. } => (
-                "Delete this message?",
-                match sender_name {
-                    Some(name) => format!("Are you sure you want to delete this message from {name}? This cannot be undone."),
-                    None => String::from("Are you sure you want to delete this message? This cannot be undone."),
+                tr("Delete this message?", "删除此消息？"),
+                if i18n::is_zh() {
+                    match sender_name {
+                        Some(name) => format!("确定要删除 {name} 的这条消息吗？此操作无法撤销。"),
+                        None => String::from("确定要删除这条消息吗？此操作无法撤销。"),
+                    }
+                } else {
+                    match sender_name {
+                        Some(name) => format!("Are you sure you want to delete this message from {name}? This cannot be undone."),
+                        None => String::from("Are you sure you want to delete this message? This cannot be undone."),
+                    }
                 },
-                "Delete",
+                tr("Delete", "删除"),
                 &self.icon_delete,
             ),
             ModerationRequest::Report(ReportTarget::Message { .. }) => (
-                "Report this message?",
-                String::from(
+                tr("Report this message?", "举报此消息？"),
+                String::from(tr(
                     "Are you sure you want to report this message to your homeserver's admins?\n\n\
-                    If this room is encrypted, they won't be able to read the message."
-                ),
-                "Report",
+                    If this room is encrypted, they won't be able to read the message.",
+                    "确定要将此消息举报给主服务器管理员吗？\n\n\
+                    如果此房间已加密，管理员将无法阅读该消息内容。",
+                )),
+                tr("Report", "举报"),
                 &self.icon_report,
             ),
             ModerationRequest::Report(ReportTarget::Event { .. }) => (
-                "Report this event?",
-                String::from("Are you sure you want to report this event to your homeserver's admins?"),
-                "Report",
+                tr("Report this event?", "举报此事件？"),
+                String::from(tr(
+                    "Are you sure you want to report this event to your homeserver's admins?",
+                    "确定要将此事件举报给主服务器管理员吗？",
+                )),
+                tr("Report", "举报"),
                 &self.icon_report,
             ),
             ModerationRequest::Report(ReportTarget::Room(room_name_id)) => (
-                "Report this room?",
-                format!("Are you sure you want to report \"{room_name_id}\" to your homeserver's admins?"),
-                "Report",
+                tr("Report this room?", "举报此房间？"),
+                if i18n::is_zh() {
+                    format!("确定要将「{room_name_id}」举报给主服务器管理员吗？")
+                } else {
+                    format!("Are you sure you want to report \"{room_name_id}\" to your homeserver's admins?")
+                },
+                tr("Report", "举报"),
                 &self.icon_report,
             ),
             ModerationRequest::Report(ReportTarget::User { user_name, .. }) => (
-                "Report this user?",
-                format!("Are you sure you want to report {user_name} to your homeserver's admins?"),
-                "Report",
+                tr("Report this user?", "举报此用户？"),
+                if i18n::is_zh() {
+                    format!("确定要将 {user_name} 举报给主服务器管理员吗？")
+                } else {
+                    format!("Are you sure you want to report {user_name} to your homeserver's admins?")
+                },
+                tr("Report", "举报"),
                 &self.icon_report,
             ),
             ModerationRequest::Member { moderation: MemberModeration { room_name, user_name, action, .. }, .. } => match action {
                 MemberAction::Kick => (
-                    "Kick this user?",
-                    format!(
-                        "Are you sure you want to kick {user_name} from \"{room_name}\"?\n\n\
-                        They'll be able to rejoin if the room allows it."
-                    ),
-                    "Kick",
+                    tr("Kick this user?", "移出此成员？"),
+                    if i18n::is_zh() {
+                        format!(
+                            "确定要将 {user_name} 移出「{room_name}」吗？\n\n\
+                            如果房间允许，对方仍可重新加入。"
+                        )
+                    } else {
+                        format!(
+                            "Are you sure you want to kick {user_name} from \"{room_name}\"?\n\n\
+                            They'll be able to rejoin if the room allows it."
+                        )
+                    },
+                    tr("Kick", "移出"),
                     &self.icon_kick,
                 ),
                 MemberAction::Ban => (
-                    "Ban this user?",
-                    format!(
-                        "Are you sure you want to ban {user_name} from \"{room_name}\"?\n\n\
-                        They won't be able to rejoin unless they're unbanned."
-                    ),
-                    "Ban",
+                    tr("Ban this user?", "封禁此成员？"),
+                    if i18n::is_zh() {
+                        format!(
+                            "确定要将 {user_name} 从「{room_name}」封禁吗？\n\n\
+                            解除封禁前，对方无法重新加入。"
+                        )
+                    } else {
+                        format!(
+                            "Are you sure you want to ban {user_name} from \"{room_name}\"?\n\n\
+                            They won't be able to rejoin unless they're unbanned."
+                        )
+                    },
+                    tr("Ban", "封禁"),
                     &self.icon_ban,
                 ),
                 MemberAction::Unban => (
-                    "Unban this user?",
-                    format!(
-                        "Are you sure you want to unban {user_name} from \"{room_name}\"?\n\n\
-                        They'll be able to rejoin if the room allows it."
-                    ),
-                    "Unban",
+                    tr("Unban this user?", "解除封禁？"),
+                    if i18n::is_zh() {
+                        format!(
+                            "确定要解除对 {user_name} 在「{room_name}」的封禁吗？\n\n\
+                            如果房间允许，对方将可以重新加入。"
+                        )
+                    } else {
+                        format!(
+                            "Are you sure you want to unban {user_name} from \"{room_name}\"?\n\n\
+                            They'll be able to rejoin if the room allows it."
+                        )
+                    },
+                    tr("Unban", "解除封禁"),
                     &None,
                 ),
                 MemberAction::Mute => (
-                    "Mute this user?",
-                    format!(
-                        "Are you sure you want to mute {user_name} in \"{room_name}\"?\n\n\
-                        They won't be able to send messages until they're unmuted."
-                    ),
-                    "Mute",
+                    tr("Mute this user?", "禁言此成员？"),
+                    if i18n::is_zh() {
+                        format!(
+                            "确定要在「{room_name}」中禁言 {user_name} 吗？\n\n\
+                            解除禁言前，对方无法发送消息。"
+                        )
+                    } else {
+                        format!(
+                            "Are you sure you want to mute {user_name} in \"{room_name}\"?\n\n\
+                            They won't be able to send messages until they're unmuted."
+                        )
+                    },
+                    tr("Mute", "禁言"),
                     &self.icon_mute,
                 ),
                 MemberAction::Unmute => (
-                    "Unmute this user?",
-                    format!(
-                        "Are you sure you want to unmute {user_name} in \"{room_name}\"?\n\n\
-                        They'll be able to send messages again."
-                    ),
-                    "Unmute",
+                    tr("Unmute this user?", "解除禁言？"),
+                    if i18n::is_zh() {
+                        format!(
+                            "确定要在「{room_name}」中解除对 {user_name} 的禁言吗？\n\n\
+                            对方将可以重新发送消息。"
+                        )
+                    } else {
+                        format!(
+                            "Are you sure you want to unmute {user_name} in \"{room_name}\"?\n\n\
+                            They'll be able to send messages again."
+                        )
+                    },
+                    tr("Unmute", "解除禁言"),
                     &None,
                 ),
             },

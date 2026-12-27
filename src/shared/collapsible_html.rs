@@ -8,7 +8,7 @@ use std::borrow::Cow;
 
 use makepad_widgets::*;
 
-use crate::{shared::html_or_plaintext::RobrixHtmlLinkAction, utils};
+use crate::{i18n::tr, shared::html_or_plaintext::RobrixHtmlLinkAction, utils};
 
 script_mod! {
     use mod.prelude.widgets.*
@@ -43,13 +43,13 @@ script_mod! {
     let ShowMoreButton = mod.widgets.ShowMoreLessButton {
         margin: Inset{top: 6}
         draw_icon +: { svg: (ICON_TRIANGLE_DOWN) }
-        text: "Show more…"
+        text: #(tr("Show more…", "展开更多…"))
     }
 
     let ShowLessButton = mod.widgets.ShowMoreLessButton {
         margin: Inset{top: 6}
         draw_icon +: { svg: (ICON_TRIANGLE_UP) }
-        text: "Show less"
+        text: #(tr("Show less", "收起"))
     }
 
     mod.widgets.CollapsibleHtml = #(CollapsibleHtml::register_widget(vm)) {

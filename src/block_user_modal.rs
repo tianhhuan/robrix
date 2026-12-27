@@ -2,7 +2,7 @@
 
 use makepad_widgets::*;
 use matrix_sdk::ruma::{OwnedRoomId, OwnedUserId};
-use crate::{home::{invite_screen::is_invite_pending, rooms_list::{InviteState, set_invite_state}}, sliding_sync::{MatrixRequest, submit_async_request}};
+use crate::{home::{invite_screen::is_invite_pending, rooms_list::{InviteState, set_invite_state}}, i18n::{self, tr}, sliding_sync::{MatrixRequest, submit_async_request}};
 
 script_mod! {
     use mod.prelude.widgets.*
@@ -23,7 +23,7 @@ script_mod! {
                 padding: 15,
                 draw_icon.svg: (ICON_CLOSE)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Cancel"
+                text: #(tr("Cancel", "取消"))
             }
 
             block_button := RobrixNegativeIconButton {
@@ -33,7 +33,7 @@ script_mod! {
                 padding: 15,
                 draw_icon.svg: (ICON_FORBIDDEN)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Block"
+                text: #(tr("Block", "屏蔽"))
             }
 
             unblock_button := RobrixPositiveIconButton {
@@ -43,7 +43,7 @@ script_mod! {
                 padding: 15,
                 draw_icon.svg: (ICON_CHECKMARK)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Unblock"
+                text: #(tr("Unblock", "取消屏蔽"))
             }
         }
     }
@@ -143,30 +143,51 @@ impl BlockUserModal {
         let name = request.displayable_name();
         let (title, body, confirm_text) = if request.reject_invite_to.is_some() {
             (
-                "Reject this invite and block?",
-                format!(
-                    "Are you sure you want to reject this invite and block {name}?\n\n\
-                    You won't see any messages or invites from them in any room."
-                ),
-                "Reject & Block",
+                tr("Reject this invite and block?", "拒绝此邀请并屏蔽？"),
+                if i18n::is_zh() {
+                    format!(
+                        "确定要拒绝此邀请并屏蔽 {name} 吗？\n\n\
+                        你将不再在任何房间看到对方的消息或邀请。"
+                    )
+                } else {
+                    format!(
+                        "Are you sure you want to reject this invite and block {name}?\n\n\
+                        You won't see any messages or invites from them in any room."
+                    )
+                },
+                tr("Reject & Block", "拒绝并屏蔽"),
             )
         } else if request.block {
             (
-                "Block this user?",
-                format!(
-                    "Are you sure you want to block {name}?\n\n\
-                    You won't see any messages or invites from them in any room."
-                ),
-                "Block",
+                tr("Block this user?", "屏蔽此用户？"),
+                if i18n::is_zh() {
+                    format!(
+                        "确定要屏蔽 {name} 吗？\n\n\
+                        你将不再在任何房间看到对方的消息或邀请。"
+                    )
+                } else {
+                    format!(
+                        "Are you sure you want to block {name}?\n\n\
+                        You won't see any messages or invites from them in any room."
+                    )
+                },
+                tr("Block", "屏蔽"),
             )
         } else {
             (
-                "Unblock this user?",
-                format!(
-                    "Are you sure you want to unblock {name}?\n\n\
-                    You'll start seeing their messages and invites again."
-                ),
-                "Unblock",
+                tr("Unblock this user?", "取消屏蔽此用户？"),
+                if i18n::is_zh() {
+                    format!(
+                        "确定要取消屏蔽 {name} 吗？\n\n\
+                        你将重新看到对方的消息和邀请。"
+                    )
+                } else {
+                    format!(
+                        "Are you sure you want to unblock {name}?\n\n\
+                        You'll start seeing their messages and invites again."
+                    )
+                },
+                tr("Unblock", "取消屏蔽"),
             )
         };
 

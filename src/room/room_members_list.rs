@@ -13,6 +13,7 @@ use rustc_hash::FxHashSet;
 
 use crate::{
     home::rooms_list_header::RoomsListHeaderAction,
+    i18n::{self, tr},
     profile::{
         user_profile::{RoomMembershipInfo, UserProfile, UserProfilePaneInfo, UserProfileSlidingPaneRef, member_display_name, role_name},
         user_profile_cache,
@@ -35,7 +36,7 @@ script_mod! {
 
         member_filter_bar := mod.widgets.RoomFilterInputBar {
             margin: Inset{right: #(FRAME_PADDING)}
-            input +: { text_input +: { empty_text: "Filter members..." } }
+            input +: { text_input +: { empty_text: #(tr("Filter members...", "筛选成员…")) } }
         }
 
         member_count_label := Label {
@@ -358,17 +359,29 @@ impl RoomMembersList {
         let invited = self.entries.iter().filter(|e| e.is_invited()).count();
         let banned = self.entries.iter().filter(|e| e.is_banned()).count();
         let joined = self.entries.len() - invited - banned;
-        let mut text = match (joined, invited) {
-            (0, 0) => String::new(),
-            (1, 0) => String::from("1 member"),
-            (j, 0) => format!("{j} members"),
-            (j, i) => format!("{j} {}, {i} invited", if j == 1 { "member" } else { "members" }),
+        let mut text = if i18n::is_zh() {
+            match (joined, invited) {
+                (0, 0) => String::new(),
+                (j, 0) => format!("{j} 位成员"),
+                (j, i) => format!("{j} 位成员，{i} 人受邀"),
+            }
+        } else {
+            match (joined, invited) {
+                (0, 0) => String::new(),
+                (1, 0) => String::from("1 member"),
+                (j, 0) => format!("{j} members"),
+                (j, i) => format!("{j} {}, {i} invited", if j == 1 { "member" } else { "members" }),
+            }
         };
         if banned > 0 {
             if !text.is_empty() {
-                text.push_str(", ");
+                text.push_str(tr(", ", "，"));
             }
-            text.push_str(&format!("{banned} banned"));
+            if i18n::is_zh() {
+                text.push_str(&format!("{banned} 人被封禁"));
+            } else {
+                text.push_str(&format!("{banned} banned"));
+            }
         }
         self.view.child_by_path(ids!(member_count_label)).set_text(cx, &text);
     }

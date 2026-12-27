@@ -6,7 +6,7 @@
 use makepad_widgets::*;
 use matrix_sdk::ruma::OwnedUserId;
 
-use crate::sliding_sync::{MatrixRequest, submit_async_request};
+use crate::{i18n, sliding_sync::{MatrixRequest, submit_async_request}};
 
 script_mod! {
     use mod.prelude.widgets.*
@@ -56,14 +56,14 @@ script_mod! {
                 padding: 10,
                 draw_icon.svg: (VERIFICATION_NO)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -1, right: -1}}
-                text: "Withdraw Verification"
+                text: #(i18n::tr("Withdraw Verification", "撤销验证"))
             }
 
             dismiss_button := RobrixNeutralIconButton {
                 padding: 10,
                 draw_icon.svg: (ICON_CHECKMARK)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -1, right: -1}}
-                text: "Dismiss"
+                text: #(i18n::tr("Dismiss", "忽略"))
             }
         }
     }
@@ -115,14 +115,26 @@ impl IdentityResetBanner {
             self.redraw(cx);
             return;
         };
-        let name = match &reset.display_name {
-            Some(display_name) => format!("{display_name}'s ({})", reset.user_id),
-            None => format!("{}'s", reset.user_id),
-        };
-        let (text, border_color) = if reset.was_verified {
-            (format!("{name} verified identity was reset."), self.border_color_was_verified)
+        let (text, border_color) = if i18n::is_zh() {
+            let name = match &reset.display_name {
+                Some(display_name) => format!("{display_name}（{}）", reset.user_id),
+                None => reset.user_id.to_string(),
+            };
+            if reset.was_verified {
+                (format!("{name} 的已验证身份已重置。"), self.border_color_was_verified)
+            } else {
+                (format!("{name} 的身份已重置。"), self.border_color_was_not_verified)
+            }
         } else {
-            (format!("{name} identity was reset."), self.border_color_was_not_verified)
+            let name = match &reset.display_name {
+                Some(display_name) => format!("{display_name}'s ({})", reset.user_id),
+                None => format!("{}'s", reset.user_id),
+            };
+            if reset.was_verified {
+                (format!("{name} verified identity was reset."), self.border_color_was_verified)
+            } else {
+                (format!("{name} identity was reset."), self.border_color_was_not_verified)
+            }
         };
         self.view.label(cx, ids!(message_label)).set_text(cx, &text);
         self.view.button(cx, ids!(button_row.withdraw_verification_button)).set_visible(cx, reset.was_verified);

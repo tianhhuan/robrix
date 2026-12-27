@@ -165,7 +165,7 @@ impl Widget for UnreadPills {
         }
 
         let dismiss_button = self.view.widget(cx, ids!(dismiss_button));
-        self.tooltip.handle_event(cx, event, [(dismiss_button, "Dismiss")], TooltipPosition::Bottom);
+        self.tooltip.handle_event(cx, event, [(dismiss_button, crate::i18n::tr("Dismiss", "忽略"))], TooltipPosition::Bottom);
         self.view.handle_event(cx, event, scope);
     }
 
@@ -241,7 +241,13 @@ impl UnreadPillsRef {
         let Some(mut inner) = self.borrow_mut() else { return };
         let inner = &mut *inner;
         let texts = [
-            (num_mentions > 0).then(|| format!("{num_mentions} mention{}", if num_mentions == 1 { "" } else { "s" })),
+            (num_mentions > 0).then(|| {
+                if crate::i18n::is_zh() {
+                    format!("{num_mentions} 条提及")
+                } else {
+                    format!("{num_mentions} mention{}", if num_mentions == 1 { "" } else { "s" })
+                }
+            }),
             first_unread.map(|first_unread| first_unread.num_unread.to_string()),
         ];
         if let Some(first_unread) = first_unread
