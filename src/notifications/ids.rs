@@ -39,8 +39,27 @@ pub(crate) struct NotificationChannelConst {
 
 impl From<NotificationChannelConst> for NotificationChannel {
     fn from(constant: NotificationChannelConst) -> Self {
-        Self::new(constant.id, constant.name)
-            .set_description(constant.description)
+        let (name, description) = match constant.id {
+            "messages" => (
+                crate::i18n::tr(constant.name, "消息"),
+                crate::i18n::tr(constant.description, "房间中的新消息"),
+            ),
+            "mentions" => (
+                crate::i18n::tr(constant.name, "提及与关键词"),
+                crate::i18n::tr(constant.description, "提及你或包含你所设关键词的消息"),
+            ),
+            "invites" => (
+                crate::i18n::tr(constant.name, "邀请"),
+                crate::i18n::tr(constant.description, "加入房间和空间的邀请"),
+            ),
+            "unsent" => (
+                crate::i18n::tr(constant.name, "未发送消息"),
+                crate::i18n::tr(constant.description, "未能发送的消息、编辑和删除"),
+            ),
+            _ => (constant.name, constant.description),
+        };
+        Self::new(constant.id, name)
+            .set_description(description)
             .set_importance(constant.importance)
     }
 }

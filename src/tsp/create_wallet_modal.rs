@@ -21,7 +21,7 @@ script_mod! {
         status_color_pending: (COLOR_ACTIVE_PRIMARY_DARKER)
         status_color_success: (COLOR_FG_ACCEPT_GREEN)
 
-        title := ModalTitle { text: "Create New TSP Wallet" }
+        title := ModalTitle { text: #(crate::i18n::tr("Create New TSP Wallet", "创建新 TSP 钱包")) }
 
         RoundedView {
             width: Fill { max: 350 },
@@ -45,12 +45,12 @@ script_mod! {
                     text_style: REGULAR_TEXT {font_size: 12},
                     color: (COLOR_MODAL_INPUT_TEXT)
                 }
-                empty_text: "Wallet Name",
+                empty_text: #(crate::i18n::tr("Wallet Name", "钱包名称")),
             }
 
             password_input := mod.widgets.PasswordTextInput {
                 text_input +: {
-                    empty_text: "Wallet Password",
+                    empty_text: #(crate::i18n::tr("Wallet Password", "钱包密码")),
                     content_type: NewPassword,
                     draw_text +: {
                         text_style: REGULAR_TEXT {font_size: 12},
@@ -61,7 +61,7 @@ script_mod! {
 
             confirm_password_input := mod.widgets.PasswordTextInput {
                 text_input +: {
-                    empty_text: "Confirm Wallet Password",
+                    empty_text: #(crate::i18n::tr("Confirm Wallet Password", "确认钱包密码")),
                     content_type: NewPassword,
                     draw_text +: {
                         text_style: REGULAR_TEXT {font_size: 12},
@@ -105,7 +105,7 @@ script_mod! {
                             color: (COLOR_TSP_FIELD_CAPTION_TEXT)
                             text_style: REGULAR_TEXT {font_size: 9}
                         }
-                        text: "Wallet File Name (optional)"
+                        text: #(crate::i18n::tr("Wallet File Name (optional)", "钱包文件名（可选）"))
                     }
 
                     right_line := LineH {

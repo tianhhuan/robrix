@@ -35,7 +35,7 @@ script_mod! {
                     color: (MESSAGE_TEXT_COLOR),
                     text_style: theme.font_bold { font_size: 12 },
                 }
-                text: "[Wallet Name]"
+                text: #(crate::i18n::tr("[Wallet Name]", "[钱包名称]"))
             }
 
             wallet_path := Label {
@@ -48,7 +48,7 @@ script_mod! {
                     color: (MESSAGE_TEXT_COLOR),
                     text_style: theme.font_regular { font_size: 11 },
                 }
-                text: "[Wallet Path/URL]"
+                text: #(crate::i18n::tr("[Wallet Path/URL]", "[钱包路径/URL]"))
             }
 
             is_default_label_view := View {
@@ -65,7 +65,7 @@ script_mod! {
                         color: (COLOR_FG_ACCEPT_GREEN),
                         text_style: theme.font_bold { font_size: 11 },
                     }
-                    text: "✅ Default"
+                    text: #(crate::i18n::tr("✅ Default", "✅ 默认"))
                 }
             }
 
@@ -83,7 +83,7 @@ script_mod! {
                         color: (COLOR_FG_DANGER_RED),
                         text_style: MESSAGE_TEXT_STYLE { font_size: 11 },
                     }
-                    text: "Wallet not found!"
+                    text: #(crate::i18n::tr("Wallet not found!", "未找到钱包！"))
                 }
             }
 
@@ -93,7 +93,7 @@ script_mod! {
                 margin: Inset{left: 20}
                 draw_icon.svg: (ICON_CHECKMARK)
                 icon_walk: Walk{width: 16, height: 16}
-                text: "Set As Default"
+                text: #(crate::i18n::tr("Set As Default", "设为默认"))
             }
 
             remove_wallet_button := RobrixNegativeIconButton {
@@ -102,7 +102,7 @@ script_mod! {
                 margin: Inset{left: 20}
                 draw_icon.svg: (ICON_CLOSE)
                 icon_walk: Walk{ width: 16, height: 16 }
-                text: "Remove From List"
+                text: #(crate::i18n::tr("Remove From List", "从列表中移除"))
             }
 
             delete_wallet_button := RobrixNegativeIconButton {
@@ -111,7 +111,7 @@ script_mod! {
                 margin: Inset{left: 20}
                 draw_icon.svg: (ICON_TRASH)
                 icon_walk: Walk{ width: 16, height: 16 }
-                text: "Delete Wallet"
+                text: #(crate::i18n::tr("Delete Wallet", "删除钱包"))
             }
         }
 

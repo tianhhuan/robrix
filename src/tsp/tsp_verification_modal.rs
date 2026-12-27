@@ -15,7 +15,7 @@ script_mod! {
         ..mod.widgets.SmallModal
 
         title := ModalTitle {
-            text: "TSP Verification Request"
+            text: #(crate::i18n::tr("TSP Verification Request", "TSP 验证请求"))
         }
 
         body := ModalBody {}
@@ -26,7 +26,7 @@ script_mod! {
                 padding: 15,
                 draw_icon.svg: (ICON_FORBIDDEN)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Ignore Request"
+                text: #(crate::i18n::tr("Ignore Request", "忽略请求"))
             }
 
             accept_button := RobrixPositiveIconButton {
@@ -34,7 +34,7 @@ script_mod! {
                 padding: 15,
                 draw_icon.svg: (ICON_CHECKMARK)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Accept Request"
+                text: #(crate::i18n::tr("Accept Request", "接受请求"))
             }
 
             okay_button := RobrixIconButton {
@@ -43,7 +43,7 @@ script_mod! {
                 padding: 15,
                 draw_icon.svg: (ICON_CHECKMARK)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Okay"
+                text: #(crate::i18n::tr("Okay", "确定"))
             }
         }
     }

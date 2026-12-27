@@ -21,7 +21,7 @@ script_mod! {
         status_color_success: (COLOR_FG_ACCEPT_GREEN)
 
         title := ModalTitle {
-            text: "Create New Identity (DID)"
+            text: #(crate::i18n::tr("Create New Identity (DID)", "创建新身份（DID）"))
         }
 
         RoundedView {
@@ -46,7 +46,7 @@ script_mod! {
                     text_style: REGULAR_TEXT {font_size: 12},
                     color: (COLOR_MODAL_INPUT_TEXT)
                 }
-                empty_text: "Identity Username",
+                empty_text: #(crate::i18n::tr("Identity Username", "身份用户名")),
                 autocapitalize: None,
                 autocorrect: Disabled,
             }
@@ -59,7 +59,7 @@ script_mod! {
                     text_style: REGULAR_TEXT {font_size: 12},
                     color: (COLOR_MODAL_INPUT_TEXT)
                 }
-                empty_text: "Enter an alias (optional)",
+                empty_text: #(crate::i18n::tr("Enter an alias (optional)", "输入别名（可选）")),
             }
 
             did_type_radio_buttons := View {

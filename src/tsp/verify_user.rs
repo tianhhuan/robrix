@@ -34,7 +34,7 @@ script_mod! {
                     text_style: USERNAME_TEXT_STYLE { font_size: 11.5 },
                     color: (COLOR_TEXT_TITLE)
                 }
-                text: "TSP User Verification"
+                text: #(crate::i18n::tr("TSP User Verification", "TSP 用户验证"))
             }
 
             // Content shown when this user has been verified via TSP.
@@ -52,7 +52,7 @@ script_mod! {
                         color: (COLOR_FG_ACCEPT_GREEN),
                         text_style: MESSAGE_TEXT_STYLE { font_size: 11 },
                     }
-                    text: "✅ Verified via TSP"
+                    text: #(crate::i18n::tr("✅ Verified via TSP", "✅ 已通过 TSP 验证"))
                 }
 
                 tsp_did_read_only_input := RobrixTextInput {
@@ -63,7 +63,7 @@ script_mod! {
                     padding: Inset{top: 10, bottom: 10, left: 12, right: 15}
                     draw_icon.svg: (ICON_CLOSE)
                     icon_walk: Walk{width: 22, height: 16, margin: Inset{left: -5, right: -3, top: 1, bottom: -1} }
-                    text: "Remove TSP Association"
+                    text: #(crate::i18n::tr("Remove TSP Association", "移除 TSP 关联"))
                 }
             }
 
@@ -83,11 +83,11 @@ script_mod! {
                         color: (MESSAGE_TEXT_COLOR),
                         text_style: MESSAGE_TEXT_STYLE { font_size: 11 },
                     }
-                    text: "Interactively verify this user by associating their TSP identity (DID) with their Matrix User ID:"
+                    text: #(crate::i18n::tr("Interactively verify this user by associating their TSP identity (DID) with their Matrix User ID:", "通过将对方的 TSP 身份（DID）与 Matrix 用户 ID 关联来交互式验证此用户："))
                 }
 
                 tsp_did_input := RobrixTextInput {
-                    empty_text: "Enter their TSP DID..."
+                    empty_text: #(crate::i18n::tr("Enter their TSP DID...", "输入对方的 TSP DID…"))
                     autocapitalize: None,
                     autocorrect: Disabled,
                     content_type: Url,
@@ -97,7 +97,7 @@ script_mod! {
                     padding: Inset{top: 10, bottom: 10, left: 12, right: 15}
                     draw_icon.svg: (ICON_CHECKMARK)
                     icon_walk: Walk{width: 22, height: 16, margin: Inset{left: -5, right: -3, top: 1, bottom: -1} }
-                    text: "Verify this user via TSP"
+                    text: #(crate::i18n::tr("Verify this user via TSP", "通过 TSP 验证此用户"))
                 }
             }
         }
