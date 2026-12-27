@@ -298,7 +298,7 @@ impl Widget for RoomInputBar {
                     }
                 } else {
                     enqueue_popup_notification(
-                        "BUG: couldn't find the message you're replying to.",
+                        tr("BUG: couldn't find the message you're replying to.", "内部错误：找不到你正在回复的消息。"),
                         PopupKind::Error,
                         None,
                     );
@@ -804,7 +804,7 @@ impl RoomInputBar {
         if let Err(_e) = init_location_subscriber(cx) {
             error!("Failed to initialize location subscriber");
             enqueue_popup_notification(
-                "Couldn't start location services. Please try again.",
+                tr("Couldn't start location services. Please try again.", "无法启动位置服务，请重试。"),
                 PopupKind::Error,
                 None,
             );
@@ -1101,7 +1101,7 @@ impl RoomInputBar {
             return false;
         }
         enqueue_popup_notification(
-            "Finish or cancel your current upload before starting another one.",
+            tr("Finish or cancel your current upload before starting another one.", "请先完成或取消当前上传，再开始新的上传。"),
             PopupKind::Warning,
             Some(7.0),
         );

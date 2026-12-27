@@ -247,8 +247,12 @@ async fn login(
             };
             let (client, client_session) = build_client(cli, app_data_dir()).await?;
             Cx::post_action(LoginAction::Status {
-                title: "Authenticating".into(),
-                status: format!("Logging in as {}...", cli.user_id),
+                title: crate::i18n::tr("Authenticating", "正在认证").into(),
+                status: if crate::i18n::is_zh() {
+                    format!("正在以 {} 登录…", cli.user_id)
+                } else {
+                    format!("Logging in as {}...", cli.user_id)
+                },
             });
             // Attempt to login using the CLI-provided username & password.
             client
@@ -265,7 +269,10 @@ async fn login(
                 if let Err(e) = persistence::save_session(&client, client_session).await {
                     error!("Failed to save session state to storage: {e:?}");
                     enqueue_popup_notification(
-                        "Failed to save your login, so you may need to log in again the next time you start Robrix.",
+                        crate::i18n::tr(
+                            "Failed to save your login, so you may need to log in again the next time you start Robrix.",
+                            "无法保存登录状态，下次启动 Robrix 时可能需要重新登录。",
+                        ),
                         PopupKind::Error,
                         None,
                     );

@@ -1762,7 +1762,7 @@ impl Widget for RoomScreen {
                     // Only handle if this is for the current room.
                     if self.room_name_id.as_ref().is_some_and(|rn| rn.room_id() == room_id) {
                         enqueue_popup_notification(
-                            "Sent invite successfully.",
+                            crate::i18n::tr("Sent invite successfully.", "已发送邀请。"),
                             PopupKind::Success,
                             Some(4.0),
                         );
@@ -1772,7 +1772,11 @@ impl Widget for RoomScreen {
                     // Only handle if this is for the current room.
                     if self.room_name_id.as_ref().is_some_and(|rn| rn.room_id() == room_id) {
                         enqueue_popup_notification(
-                            format!("Failed to send invite: {}", utils::explain_matrix_error(error)),
+                            if crate::i18n::is_zh() {
+                                format!("发送邀请失败：{}", utils::explain_matrix_error(error))
+                            } else {
+                                format!("Failed to send invite: {}", utils::explain_matrix_error(error))
+                            },
                             PopupKind::Error,
                             None,
                         );
@@ -2436,7 +2440,10 @@ impl RoomScreen {
                     cx.action(PollEditorModalAction::Create(tl.kind.clone()));
                 } else {
                     enqueue_popup_notification(
-                        "You don't have permission to create polls in this room.",
+                        crate::i18n::tr(
+                            "You don't have permission to create polls in this room.",
+                            "你没有权限在此房间创建投票。",
+                        ),
                         PopupKind::Warning,
                         Some(4.0),
                     );
@@ -2936,7 +2943,15 @@ impl RoomScreen {
                         jump_to_read_receipt = Some((event_id, format!("the latest event seen by {name}")));
                     } else {
                         enqueue_popup_notification(
-                            format!("Couldn't find the last-seen event of {name} in this {}.", tl.kind.desc()),
+                            if crate::i18n::is_zh() {
+                                let desc_zh = match tl.kind {
+                                    TimelineKind::Thread { .. } => "话题",
+                                    _ => "房间",
+                                };
+                                format!("在此{desc_zh}中找不到 {name} 上次浏览的消息。")
+                            } else {
+                                format!("Couldn't find the last-seen event of {name} in this {}.", tl.kind.desc())
+                            },
                             PopupKind::Error,
                             Some(6.0),
                         );
@@ -2982,7 +2997,10 @@ impl RoomScreen {
                         });
                     if real_reply.is_some() && replied_to_item.is_none() {
                         enqueue_popup_notification(
-                            "Your unsent reply was restored, but the message you were replying to is no longer loaded. Please reply to it again.",
+                            crate::i18n::tr(
+                                "Your unsent reply was restored, but the message you were replying to is no longer loaded. Please reply to it again.",
+                                "已恢复未发送的回复，但原消息当前未加载，请重新选择回复。",
+                            ),
                             PopupKind::Warning,
                             Some(10.0),
                         );
@@ -3276,7 +3294,7 @@ impl RoomScreen {
                 }
                 None if self.timeline_kind.as_ref() == Some(timeline_kind) => {
                     enqueue_popup_notification(
-                        "You are already viewing that room.",
+                        crate::i18n::tr("You are already viewing that room.", "你正在查看该房间。"),
                         PopupKind::Info,
                         Some(4.0),
                     );
@@ -3435,7 +3453,10 @@ impl RoomScreen {
                     }
                     else {
                         enqueue_popup_notification(
-                            "Could not find message in timeline to reply to. Please try again.",
+                            crate::i18n::tr(
+                                "Could not find message in timeline to reply to. Please try again.",
+                                "在时间线中找不到要回复的消息，请重试。",
+                            ),
                             PopupKind::Error,
                             Some(5.0),
                         );
@@ -3457,7 +3478,10 @@ impl RoomScreen {
                         .or_else(|| details.event_id().cloned())
                     else {
                         enqueue_popup_notification(
-                            "Cannot reply in thread to an unsent message.",
+                            crate::i18n::tr(
+                                "Cannot reply in thread to an unsent message.",
+                                "无法在话题中回复尚未发送的消息。",
+                            ),
                             PopupKind::Error,
                             Some(5.0),
                         );
@@ -3490,7 +3514,10 @@ impl RoomScreen {
                     }
                     else {
                         enqueue_popup_notification(
-                            "Could not find message in timeline to edit. Please try again.",
+                            crate::i18n::tr(
+                                "Could not find message in timeline to edit. Please try again.",
+                                "在时间线中找不到要编辑的消息，请重试。",
+                            ),
                             PopupKind::Error,
                             Some(5.0),
                         );
@@ -3516,7 +3543,10 @@ impl RoomScreen {
                     }
                     else {
                         enqueue_popup_notification(
-                            "No recent message available to edit. Please manually select a message to edit.",
+                            crate::i18n::tr(
+                                "No recent message available to edit. Please manually select a message to edit.",
+                                "没有最近的可编辑消息，请手动选择一条消息进行编辑。",
+                            ),
                             PopupKind::Warning,
                             Some(5.0),
                         );
@@ -3567,7 +3597,7 @@ impl RoomScreen {
                         });
                     } else {
                         enqueue_popup_notification(
-                            "This event cannot be pinned.",
+                            crate::i18n::tr("This event cannot be pinned.", "此事件无法置顶。"),
                             PopupKind::Error,
                             Some(5.0),
                         );
@@ -3579,7 +3609,7 @@ impl RoomScreen {
                         confirm_unpin_message(cx, tl.kind.room_id().clone(), event_id.clone(), false);
                     } else {
                         enqueue_popup_notification(
-                            "This event cannot be unpinned.",
+                            crate::i18n::tr("This event cannot be unpinned.", "此事件无法取消置顶。"),
                             PopupKind::Error,
                             Some(5.0),
                         );
@@ -3592,7 +3622,10 @@ impl RoomScreen {
                     }
                     else {
                         enqueue_popup_notification(
-                            "Could not find message in timeline to copy text from. Please try again.",
+                            crate::i18n::tr(
+                                "Could not find message in timeline to copy text from. Please try again.",
+                                "在时间线中找不到要复制文本的消息，请重试。",
+                            ),
                             PopupKind::Error,
                             Some(5.0),
                         );
@@ -3629,7 +3662,10 @@ impl RoomScreen {
                     }
                     if !success {
                         enqueue_popup_notification(
-                            "Could not find message in timeline to copy HTML from. Please try again.",
+                            crate::i18n::tr(
+                                "Could not find message in timeline to copy HTML from. Please try again.",
+                                "在时间线中找不到要复制 HTML 的消息，请重试。",
+                            ),
                             PopupKind::Error,
                             Some(5.0),
                         );
@@ -3652,7 +3688,10 @@ impl RoomScreen {
                         });
                     } else {
                         enqueue_popup_notification(
-                            "Couldn't create permalink to message. Please try again.",
+                            crate::i18n::tr(
+                                "Couldn't create permalink to message. Please try again.",
+                                "无法生成消息永久链接，请重试。",
+                            ),
                             PopupKind::Error,
                             Some(5.0),
                         );
@@ -3667,7 +3706,10 @@ impl RoomScreen {
                     let Some(tl) = self.tl_state.as_ref() else { continue };
                     let Some(event_tl_item) = Self::find_event_in_timeline(&tl.items, details) else {
                         enqueue_popup_notification(
-                            "Could not find message in timeline to view source.",
+                            crate::i18n::tr(
+                                "Could not find message in timeline to view source.",
+                                "在时间线中找不到要查看源码的消息。",
+                            ),
                             PopupKind::Error,
                             Some(5.0),
                         );
@@ -3691,7 +3733,10 @@ impl RoomScreen {
                     let Some(related_event_id) = details.related_event_id.as_ref() else {
                         error!("BUG: MessageAction::JumpToRelated had no related event ID.\n{details:#?}");
                         enqueue_popup_notification(
-                            "Could not find related message or event in timeline.",
+                            crate::i18n::tr(
+                                "Could not find related message or event in timeline.",
+                                "在时间线中找不到相关消息或事件。",
+                            ),
                             PopupKind::Error,
                             Some(5.0),
                         );
@@ -4172,7 +4217,10 @@ impl RoomScreen {
             let latest_timeline = TimelineInfo { items: tl.latest_items(), ..tl.timeline_info() };
             if let Some(closest_event_id) = target.sent_at.and_then(|sent_at| event_closest_to(latest_timeline, sent_at)) {
                 enqueue_popup_notification(
-                    "Couldn't find the message that mentions you. It may have been deleted, so here's the closest one.",
+                    crate::i18n::tr(
+                        "Couldn't find the message that mentions you. It may have been deleted, so here's the closest one.",
+                        "找不到提及你的那条消息（可能已被删除），已定位到最接近的位置。",
+                    ),
                     PopupKind::Info,
                     Some(8.0),
                 );
