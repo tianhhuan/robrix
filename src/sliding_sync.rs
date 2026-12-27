@@ -9166,8 +9166,14 @@ async fn run_ios_web_auth_session(url: &str) -> Result<Option<Url>, Error> {
     }
 
     Cx::post_action(LoginAction::Status {
-        title: "Opening in-app authentication...".into(),
-        status: "Please login using the authentication window that will appear.".into(),
+        title: crate::i18n::tr(
+            "Opening in-app authentication...",
+            "正在打开应用内认证…",
+        ).into(),
+        status: crate::i18n::tr(
+            "Please login using the authentication window that will appear.",
+            "请在即将出现的认证窗口中完成登录。",
+        ).into(),
     });
     let (tx, rx) = oneshot::channel::<robius_web_auth_session::Result<String>>();
     let tx = std::sync::Mutex::new(Some(tx));

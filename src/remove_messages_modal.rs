@@ -555,18 +555,18 @@ impl RemoveMessagesModal {
 
         self.stop_fetching = None;
         self.state = RemoveMessagesModalState::Removing;
-        self.view.label(cx, ids!(title)).set_text(cx, "Removing messages…");
+        self.view.label(cx, ids!(title)).set_text(cx, tr("Removing messages…", "正在删除消息…"));
         self.view.label(cx, ids!(error_label)).set_visible(cx, false);
         self.view.widget(cx, ids!(progress_bar)).set_visible(cx, true);
         self.view.button(cx, ids!(back_button)).set_visible(cx, false);
         self.view.button(cx, ids!(confirm_button)).set_visible(cx, false);
         // Removal keeps going without this modal, so "Cancel" would be a lie.
         let cancel_button = self.view.button(cx, ids!(cancel_button));
-        cancel_button.set_text(cx, "Hide");
+        cancel_button.set_text(cx, tr("Hide", "隐藏"));
         cancel_button.set_visible(cx, true);
         cancel_button.reset_hover(cx);
         let stop_button = self.view.button(cx, ids!(stop_button));
-        stop_button.set_text(cx, "Stop");
+        stop_button.set_text(cx, tr("Stop", "停止"));
         stop_button.set_visible(cx, true);
         stop_button.reset_hover(cx);
         self.set_negative_button_enabled(cx, ids!(stop_button), true);

@@ -118,7 +118,7 @@ script_mod! {
                             color: (COLOR_TSP_FIELD_CAPTION_TEXT)
                             text_style: REGULAR_TEXT {font_size: 9}
                         }
-                        text: "Intermediary server domain"
+                        text: #(crate::i18n::tr("Intermediary server domain", "中转服务器域名"))
                     }
 
                     right_line := LineH {
@@ -163,7 +163,7 @@ script_mod! {
                             color: (COLOR_TSP_FIELD_CAPTION_TEXT)
                             text_style: REGULAR_TEXT {font_size: 9}
                         }
-                        text: "DID server domain"
+                        text: #(crate::i18n::tr("DID server domain", "DID 服务器域名"))
                     }
 
                     right_line := LineH {
@@ -180,7 +180,7 @@ script_mod! {
                 padding: 15,
                 draw_icon.svg: (ICON_FORBIDDEN)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Cancel"
+                text: #(crate::i18n::tr("Cancel", "取消"))
             }
 
             accept_button := RobrixPositiveIconButton {
@@ -189,7 +189,7 @@ script_mod! {
                 padding: 15,
                 draw_icon.svg: (ICON_CHECKMARK)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Create DID"
+                text: #(crate::i18n::tr("Create DID", "创建 DID"))
             }
 
             okay_button := RobrixIconButton {
@@ -199,7 +199,7 @@ script_mod! {
                 padding: 15,
                 draw_icon.svg: (ICON_CHECKMARK)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Okay"
+                text: #(crate::i18n::tr("Okay", "确定"))
             }
         }
 

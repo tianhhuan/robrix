@@ -939,7 +939,10 @@ impl MatchEvent for App {
                                     allow_create: true,
                                 });
                                 enqueue_popup_notification(
-                                    "Sending request to create DM room...\n\nThe room will be shown once it has been created by the homeserver.".to_string(),
+                                    i18n::tr(
+                                        "Sending request to create DM room...\n\nThe room will be shown once it has been created by the homeserver.",
+                                        "正在发送创建私信房间的请求...\n\n主服务器创建完成后将自动显示该房间。",
+                                    ).to_string(),
                                     PopupKind::Info,
                                     Some(10.0),
                                 );
@@ -951,7 +954,11 @@ impl MatchEvent for App {
                 }
                 Some(DirectMessageRoomAction::FailedToCreate { user_profile, error }) => {
                     enqueue_popup_notification(
-                        format!("Failed to create a new DM room with {}: {}", user_profile.displayable_name(), explain_matrix_error(error)),
+                        if i18n::is_zh() {
+                            format!("与 {} 创建新私信房间失败：{}", user_profile.displayable_name(), explain_matrix_error(error))
+                        } else {
+                            format!("Failed to create a new DM room with {}: {}", user_profile.displayable_name(), explain_matrix_error(error))
+                        },
                         PopupKind::Error,
                         None,
                     );

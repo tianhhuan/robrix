@@ -122,7 +122,7 @@ script_mod! {
                 padding: 15,
                 draw_icon.svg: (ICON_FORBIDDEN)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Cancel"
+                text: #(crate::i18n::tr("Cancel", "取消"))
             }
 
             accept_button := RobrixPositiveIconButton {
@@ -131,7 +131,7 @@ script_mod! {
                 padding: 15,
                 draw_icon.svg: (ICON_CHECKMARK)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Create Wallet"
+                text: #(crate::i18n::tr("Create Wallet", "创建钱包"))
             }
 
             okay_button := RobrixIconButton {
@@ -141,7 +141,7 @@ script_mod! {
                 padding: 15,
                 draw_icon.svg: (ICON_CHECKMARK)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Okay"
+                text: #(crate::i18n::tr("Okay", "确定"))
             }
         }
 

@@ -9,6 +9,7 @@ use matrix_sdk::{RoomState, ruma::OwnedRoomId};
 
 use crate::{
     home::{add_room::KnockResultAction, invite_screen::JoinRoomResultAction},
+    i18n::{self, ResolvedLanguage, tr, tr_for},
     room::membership::{JoinMethod, RoomMembership},
     sliding_sync::{MatrixRequest, submit_async_request},
 };
@@ -59,37 +60,80 @@ enum JoinButtonFunction {
 /// Returns the status text to show for the given membership,
 /// and the text and function of the button, if the user can do anything about it.
 fn footer_content(membership: &RoomMembership) -> (String, Option<(&'static str, JoinButtonFunction)>) {
-    let by = membership.removed_by.as_ref().map(|by| format!(" by {by}")).unwrap_or_default();
+    footer_content_for(membership, i18n::active())
+}
+
+fn footer_content_for(
+    membership: &RoomMembership,
+    lang: ResolvedLanguage,
+) -> (String, Option<(&'static str, JoinButtonFunction)>) {
+    let by = membership.removed_by.as_ref()
+        .map(|by| match lang {
+            ResolvedLanguage::English => format!(" by {by}"),
+            ResolvedLanguage::SimplifiedChinese => format!("（操作者：{by}）"),
+        })
+        .unwrap_or_default();
     let reason = membership.reason.as_ref()
-        .map(|reason| format!("\nReason: {reason}"))
+        .map(|reason| match lang {
+            ResolvedLanguage::English => format!("\nReason: {reason}"),
+            ResolvedLanguage::SimplifiedChinese => format!("\n原因：{reason}"),
+        })
         .unwrap_or_default();
 
     let (status, how_to_rejoin, button) = match membership.state {
-        RoomState::Joined => return (String::from("You're in this room."), None),
-        RoomState::Banned => return (format!("You were banned from this room{by}.{reason}"), None),
+        RoomState::Joined => return (
+            tr_for(lang, "You're in this room.", "你已在此房间中。").to_string(),
+            None,
+        ),
+        RoomState::Banned => return (
+            match lang {
+                ResolvedLanguage::English => format!("You were banned from this room{by}.{reason}"),
+                ResolvedLanguage::SimplifiedChinese => format!("你已被此房间封禁{by}。{reason}"),
+            },
+            None,
+        ),
         RoomState::Knocked => return (
-            String::from("You asked to join this room. Someone in it has to let you in."),
+            tr_for(
+                lang,
+                "You asked to join this room. Someone in it has to let you in.",
+                "你已申请加入此房间，需要房间内成员批准。",
+            ).to_string(),
             None,
         ),
         RoomState::Invited => return (
-            String::from("You were invited back into this room."),
-            Some(("Accept invite", JoinButtonFunction::Join)),
+            tr_for(
+                lang,
+                "You were invited back into this room.",
+                "你已被邀请重新加入此房间。",
+            ).to_string(),
+            Some((tr_for(lang, "Accept invite", "接受邀请"), JoinButtonFunction::Join)),
         ),
         RoomState::Left => {
             let status = if membership.removed_by.is_some() {
-                format!("You were removed from this room{by}.{reason}")
+                match lang {
+                    ResolvedLanguage::English => format!("You were removed from this room{by}.{reason}"),
+                    ResolvedLanguage::SimplifiedChinese => format!("你已被移出此房间{by}。{reason}"),
+                }
             } else {
-                String::from("You left this room.")
+                tr_for(lang, "You left this room.", "你已离开此房间。").to_string()
             };
             match membership.join_method {
-                JoinMethod::Join => (status, "", Some(("Re-join room", JoinButtonFunction::Join))),
-                JoinMethod::Knock => (status, "", Some(("Knock to re-join", JoinButtonFunction::Knock))),
+                JoinMethod::Join => (status, "", Some((tr_for(lang, "Re-join room", "重新加入房间"), JoinButtonFunction::Join))),
+                JoinMethod::Knock => (status, "", Some((tr_for(lang, "Knock to re-join", "申请重新加入"), JoinButtonFunction::Knock))),
                 JoinMethod::InviteOrOtherRoom => (
                     status,
-                    "\nTo re-join, you need an invite or to be in another room that this room allows.",
+                    tr_for(
+                        lang,
+                        "\nTo re-join, you need an invite or to be in another room that this room allows.",
+                        "\n要重新加入，你需要收到邀请或加入此房间允许的其他房间。",
+                    ),
                     None,
                 ),
-                JoinMethod::Invite => (status, "\nTo re-join, you need an invite.", None),
+                JoinMethod::Invite => (
+                    status,
+                    tr_for(lang, "\nTo re-join, you need an invite.", "\n要重新加入，你需要收到邀请。"),
+                    None,
+                ),
             }
         }
     };
@@ -161,8 +205,8 @@ impl RoomMembershipFooter {
         if let Some((text, function)) = button {
             join_button.set_text(cx, match (self.is_request_pending, function) {
                 (false, _) => text,
-                (true, JoinButtonFunction::Join) => "Joining…",
-                (true, JoinButtonFunction::Knock) => "Knocking…",
+                (true, JoinButtonFunction::Join) => tr("Joining…", "正在加入…"),
+                (true, JoinButtonFunction::Knock) => tr("Knocking…", "正在申请加入…"),
             });
             join_button.set_enabled(cx, !self.is_request_pending);
             join_button.reset_hover(cx);
@@ -226,15 +270,15 @@ mod tests {
 
     #[test]
     fn leaving_on_our_own_offers_whatever_the_join_rule_allows() {
-        let (status, button) = footer_content(&membership(RoomState::Left, JoinMethod::Join));
+        let (status, button) = footer_content_for(&membership(RoomState::Left, JoinMethod::Join), ResolvedLanguage::English);
         assert_eq!(status, "You left this room.");
         assert_eq!(button, Some(("Re-join room", JoinButtonFunction::Join)));
 
-        let (_, button) = footer_content(&membership(RoomState::Left, JoinMethod::Knock));
+        let (_, button) = footer_content_for(&membership(RoomState::Left, JoinMethod::Knock), ResolvedLanguage::English);
         assert_eq!(button, Some(("Knock to re-join", JoinButtonFunction::Knock)));
 
         for join_method in [JoinMethod::Invite, JoinMethod::InviteOrOtherRoom] {
-            let (status, button) = footer_content(&membership(RoomState::Left, join_method));
+            let (status, button) = footer_content_for(&membership(RoomState::Left, join_method), ResolvedLanguage::English);
             assert!(status.starts_with("You left this room.\nTo re-join, you need an invite"));
             assert_eq!(button, None);
         }
@@ -248,13 +292,13 @@ mod tests {
             display_name: Some("Mod".into()),
         });
         kicked.reason = Some("spam".into());
-        let (status, button) = footer_content(&kicked);
+        let (status, button) = footer_content_for(&kicked, ResolvedLanguage::English);
         assert_eq!(status, "You were removed from this room by Mod (@mod:example.org).\nReason: spam");
         assert_eq!(button, Some(("Re-join room", JoinButtonFunction::Join)));
 
         let mut banned = RoomMembership { state: RoomState::Banned, reason: None, ..kicked };
         banned.removed_by.as_mut().unwrap().display_name = None;
-        let (status, button) = footer_content(&banned);
+        let (status, button) = footer_content_for(&banned, ResolvedLanguage::English);
         assert_eq!(status, "You were banned from this room by @mod:example.org.");
         // A banned user can't re-join, even if the room is public.
         assert_eq!(button, None);
@@ -263,10 +307,21 @@ mod tests {
     #[test]
     fn other_states_only_offer_to_accept_an_invite() {
         assert_eq!(
-            footer_content(&membership(RoomState::Invited, JoinMethod::Invite)).1,
+            footer_content_for(&membership(RoomState::Invited, JoinMethod::Invite), ResolvedLanguage::English).1,
             Some(("Accept invite", JoinButtonFunction::Join)),
         );
-        assert_eq!(footer_content(&membership(RoomState::Knocked, JoinMethod::Knock)).1, None);
-        assert_eq!(footer_content(&membership(RoomState::Joined, JoinMethod::Join)).1, None);
+        assert_eq!(footer_content_for(&membership(RoomState::Knocked, JoinMethod::Knock), ResolvedLanguage::English).1, None);
+        assert_eq!(footer_content_for(&membership(RoomState::Joined, JoinMethod::Join), ResolvedLanguage::English).1, None);
+    }
+
+    #[test]
+    fn chinese_footer_content_is_localized() {
+        let (status, button) = footer_content_for(&membership(RoomState::Left, JoinMethod::Join), ResolvedLanguage::SimplifiedChinese);
+        assert_eq!(status, "你已离开此房间。");
+        assert_eq!(button, Some(("重新加入房间", JoinButtonFunction::Join)));
+
+        let (status, button) = footer_content_for(&membership(RoomState::Invited, JoinMethod::Invite), ResolvedLanguage::SimplifiedChinese);
+        assert_eq!(status, "你已被邀请重新加入此房间。");
+        assert_eq!(button, Some(("接受邀请", JoinButtonFunction::Join)));
     }
 }

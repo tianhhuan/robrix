@@ -42,7 +42,11 @@ pub fn open_url(url: &str) {
 
 fn enqueue_open_url_failed_notification(url: &str) {
     enqueue_popup_notification(
-        format!("Could not open URL: {url}"),
+        if crate::i18n::is_zh() {
+            format!("无法打开链接：{url}")
+        } else {
+            format!("Could not open URL: {url}")
+        },
         PopupKind::Error,
         Some(6.0),
     );

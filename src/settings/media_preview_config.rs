@@ -99,11 +99,13 @@ pub fn handle_media_preview_config_action(cx: &mut Cx, app_state: &mut AppState,
             }
         }
         MediaPreviewConfigAction::NotSaved { error, .. } => {
+            let error = utils::stringify_matrix_error(error);
             enqueue_popup_notification(
-                format!(
-                    "Couldn't save this setting to your account, so it only applies to Robrix on this device.\n\nError: {}",
-                    utils::stringify_matrix_error(error),
-                ),
+                if crate::i18n::is_zh() {
+                    format!("无法将此设置保存到你的账号，因此它仅对当前设备上的 Robrix 生效。\n\n错误：{error}")
+                } else {
+                    format!("Couldn't save this setting to your account, so it only applies to Robrix on this device.\n\nError: {error}")
+                },
                 PopupKind::Error,
                 None,
             );
