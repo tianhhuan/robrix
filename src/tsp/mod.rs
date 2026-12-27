@@ -44,8 +44,11 @@ static TSP_REQUEST_SENDER: OnceLock<UnboundedSender<TspRequest>> = OnceLock::new
 pub fn submit_tsp_request(req: TspRequest) {
     let Some(sender) = TSP_REQUEST_SENDER.get() else {
         enqueue_popup_notification(
-            "Failed to submit TSP request: TSP request sender was not initialized.\n\n\
-                Please restart Robrix to continue using TSP features.",
+            crate::i18n::tr(
+                "Failed to submit TSP request: TSP request sender was not initialized.\n\n\
+                    Please restart Robrix to continue using TSP features.",
+                "提交 TSP 请求失败：请求发送器尚未初始化。\n\n请重启 Robrix 以继续使用 TSP 功能。",
+            ),
             PopupKind::Error,
             None,
         );
@@ -53,8 +56,11 @@ pub fn submit_tsp_request(req: TspRequest) {
     };
     if sender.send(req).is_err() {
         enqueue_popup_notification(
-            "Failed to submit TSP request: the background TSP worker task has died.\n\n\
-                Please restart Robrix to continue using TSP features.",
+            crate::i18n::tr(
+                "Failed to submit TSP request: the background TSP worker task has died.\n\n\
+                    Please restart Robrix to continue using TSP features.",
+                "提交 TSP 请求失败：后台 TSP 工作任务已停止。\n\n请重启 Robrix 以继续使用 TSP 功能。",
+            ),
             PopupKind::Error,
             None,
         );
@@ -145,9 +151,18 @@ impl TspState {
                 } else {
                     warning!("Previously-saved local VID {saved_local_vid} was not found in default wallet.");
                     enqueue_popup_notification(
-                        format!("Previously-saved local VID \"{saved_local_vid}\" \
-                            was not found in default wallet.\n\n\
-                            Please select a default wallet and then a new default VID."),
+                        if crate::i18n::is_zh() {
+                            format!(
+                                "在默认钱包中未找到先前保存的本地 VID「{saved_local_vid}」。\n\n\
+                                请选择一个默认钱包，然后重新选择默认 VID。"
+                            )
+                        } else {
+                            format!(
+                                "Previously-saved local VID \"{saved_local_vid}\" \
+                                was not found in default wallet.\n\n\
+                                Please select a default wallet and then a new default VID."
+                            )
+                        },
                          PopupKind::Warning,
                          None,
                     );
@@ -155,9 +170,18 @@ impl TspState {
             } else {
                 warning!("Found a previously-saved local VID {saved_local_vid}, but not the default wallet that contained it.");
                 enqueue_popup_notification(
-                    format!("Found a previously-saved local VID \"{saved_local_vid}\", \
-                        but not the default wallet that contained it.\n\n\
-                        Please select or create a default wallet and a new default VID."),
+                    if crate::i18n::is_zh() {
+                        format!(
+                            "找到先前保存的本地 VID「{saved_local_vid}」，但未找到包含它的默认钱包。\n\n\
+                            请选择或创建一个默认钱包以及新的默认 VID。"
+                        )
+                    } else {
+                        format!(
+                            "Found a previously-saved local VID \"{saved_local_vid}\", \
+                            but not the default wallet that contained it.\n\n\
+                            Please select or create a default wallet and a new default VID."
+                        )
+                    },
                     PopupKind::Warning,
                     None,
                 );
@@ -421,7 +445,11 @@ pub fn tsp_init(rt_handle: tokio::runtime::Handle) -> anyhow::Result<()> {
                         Ok(Err(e)) => {
                             error!("Error: async TSP worker task ended:\n\t{e:?}");
                             enqueue_popup_notification(
-                                format!("TSP background worker error: {e}"),
+                                if crate::i18n::is_zh() {
+                                    format!("TSP 后台任务错误：{e}")
+                                } else {
+                                    format!("TSP background worker error: {e}")
+                                },
                                 PopupKind::Error,
                                 None,
                             );
@@ -447,10 +475,14 @@ async fn restore_tsp_state() {
         Err(e) => {
             error!("Failed to initialize TSP state: {e:?}");
             enqueue_popup_notification(
-                format!(
-                    "Failed to initialize TSP state. \
-                    Your TSP wallets may not be fully available. Error: {e}",
-                ),
+                if crate::i18n::is_zh() {
+                    format!("初始化 TSP 状态失败，你的 TSP 钱包可能无法完全使用。错误：{e}")
+                } else {
+                    format!(
+                        "Failed to initialize TSP state. \
+                        Your TSP wallets may not be fully available. Error: {e}",
+                    )
+                },
                 PopupKind::Error,
                 None,
             );
@@ -464,8 +496,11 @@ async fn inner_tsp_init() -> anyhow::Result<()> {
     let mut new_tsp_state = TspState::deserialize_from(saved_tsp_state).await?;
     if new_tsp_state.has_content() && new_tsp_state.current_wallet.is_none() {
         enqueue_popup_notification(
-            "TSP wallet(s) were loaded successfully, but no default wallet was set.\n\n\
-                TSP features will not work properly until you set a default wallet.",
+            crate::i18n::tr(
+                "TSP wallet(s) were loaded successfully, but no default wallet was set.\n\n\
+                    TSP features will not work properly until you set a default wallet.",
+                "已成功加载 TSP 钱包，但尚未设置默认钱包。\n\n在设置默认钱包之前，TSP 功能可能无法正常工作。",
+            ),
             PopupKind::Warning,
             None,
         );

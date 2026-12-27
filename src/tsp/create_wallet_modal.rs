@@ -255,15 +255,15 @@ impl WidgetMatchEvent for CreateWalletModal {
                     // Check to ensure that the user has entered all required fields.
                     if password.is_empty() || confirm_password.is_empty() {
                         self.is_showing_error = true;
-                        status_label.set_text(cx, "Please enter a wallet password.");
+                        status_label.set_text(cx, crate::i18n::tr("Please enter a wallet password.", "请输入钱包密码。"));
                         self.update_status_color(cx);
                     } else if password != confirm_password {
                         self.is_showing_error = true;
-                        status_label.set_text(cx, "Passwords do not match.");
+                        status_label.set_text(cx, crate::i18n::tr("Passwords do not match.", "两次输入的密码不一致。"));
                         self.update_status_color(cx);
                     } else if wallet_name.is_empty() {
                         self.is_showing_error = true;
-                        status_label.set_text(cx, "Please enter a wallet name.");
+                        status_label.set_text(cx, crate::i18n::tr("Please enter a wallet name.", "请输入钱包名称。"));
                         self.update_status_color(cx);
                     } else {
                         let url = tsp::TspWalletSqliteUrl::from_wallet_file_name(
@@ -282,7 +282,7 @@ impl WidgetMatchEvent for CreateWalletModal {
                         tsp::submit_tsp_request(tsp::TspRequest::CreateWallet { metadata });
                         self.state = CreateWalletModalState::WaitingForWalletCreation;
                         self.is_showing_error = false;
-                        status_label.set_text(cx, "Waiting for wallet to be created...");
+                        status_label.set_text(cx, crate::i18n::tr("Waiting for wallet to be created...", "正在等待钱包创建…"));
                         self.update_status_color(cx);
                         accept_button.set_enabled(cx, false);
                         cancel_button.set_enabled(cx, false); // TODO: support canceling the wallet creation request?
@@ -379,7 +379,7 @@ impl CreateWalletModal {
         let accept_button = self.view.button(cx, ids!(accept_button));
         let cancel_button = self.view.button(cx, ids!(cancel_button));
         let okay_button = self.view.button(cx, ids!(okay_button));
-        cancel_button.set_text(cx, "Cancel");
+        cancel_button.set_text(cx, crate::i18n::tr("Cancel", "取消"));
         accept_button.reset_hover(cx);
         cancel_button.reset_hover(cx);
         okay_button.reset_hover(cx);

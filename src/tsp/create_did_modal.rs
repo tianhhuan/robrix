@@ -314,7 +314,7 @@ impl WidgetMatchEvent for CreateDidModal {
                     // Check to ensure that the user has entered all required fields.
                     if username.is_empty() {
                         self.is_showing_error = true;
-                        status_label.set_text(cx, "Please enter a DID username.");
+                        status_label.set_text(cx, crate::i18n::tr("Please enter a DID username.", "请输入 DID 用户名。"));
                         self.update_status_color(cx);
                     } else {
                         let alias = match alias_input.text().trim() {
@@ -340,7 +340,7 @@ impl WidgetMatchEvent for CreateDidModal {
 
                         self.state = CreateDidModalState::WaitingForIdentityCreation;
                         self.is_showing_error = false;
-                        status_label.set_text(cx, "Waiting for identity to be created and published...");
+                        status_label.set_text(cx, crate::i18n::tr("Waiting for identity to be created and published...", "正在等待身份创建并发布…"));
                         self.update_status_color(cx);
                         accept_button.set_enabled(cx, false);
                         cancel_button.set_enabled(cx, false); // TODO: support canceling the identity creation request?
@@ -430,7 +430,7 @@ impl CreateDidModal {
         let accept_button = self.view.button(cx, ids!(accept_button));
         let cancel_button = self.view.button(cx, ids!(cancel_button));
         let okay_button = self.view.button(cx, ids!(okay_button));
-        cancel_button.set_text(cx, "Cancel");
+        cancel_button.set_text(cx, crate::i18n::tr("Cancel", "取消"));
         accept_button.reset_hover(cx);
         cancel_button.reset_hover(cx);
         okay_button.reset_hover(cx);

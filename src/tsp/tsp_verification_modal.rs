@@ -184,13 +184,23 @@ impl WidgetMatchEvent for TspVerificationModal {
                         new_state = TspVerificationModalState::RequestDeclined;
                     }
                     else {
-                        let prompt = format!("You have accepted the TSP verification request.\n\n\
-                            Please confirm that the following code matches for both users:\n\n\
-                            Code: \"{}\"\n",
-                            details.random_str,
-                        );
+                        let prompt = if crate::i18n::is_zh() {
+                            format!(
+                                "你已接受 TSP 验证请求。\n\n\
+                                请确认双方显示的验证码是否一致：\n\n\
+                                验证码：「{}」\n",
+                                details.random_str,
+                            )
+                        } else {
+                            format!(
+                                "You have accepted the TSP verification request.\n\n\
+                                Please confirm that the following code matches for both users:\n\n\
+                                Code: \"{}\"\n",
+                                details.random_str,
+                            )
+                        };
                         prompt_label.set_text(cx, &prompt);
-                        accept_button.set_text(cx, "Yes, they match!");
+                        accept_button.set_text(cx, crate::i18n::tr("Yes, they match!", "一致！"));
                         new_state = TspVerificationModalState::RequestAccepted { details, wallet_db };
                     }
                 }
@@ -201,7 +211,10 @@ impl WidgetMatchEvent for TspVerificationModal {
                         wallet_db,
                         accepted: true,
                     });
-                    let prompt_text = "You have confirmed the TSP verification request.\n\nSending a response now...";
+                    let prompt_text = crate::i18n::tr(
+                        "You have confirmed the TSP verification request.\n\nSending a response now...",
+                        "你已确认 TSP 验证请求。\n\n正在发送响应…",
+                    );
                     prompt_label.set_text(cx, prompt_text);
                     accept_button.set_enabled(cx, false);
                     cancel_button.set_visible(cx, false);
@@ -229,11 +242,22 @@ impl WidgetMatchEvent for TspVerificationModal {
                 {
                     match result {
                         Ok(()) => {
-                            self.label(cx, ids!(body)).set_text(cx, "The TSP verification process has completed successfully.\n\nYou may now close this.");
+                            self.label(cx, ids!(body)).set_text(
+                                cx,
+                                crate::i18n::tr(
+                                    "The TSP verification process has completed successfully.\n\nYou may now close this.",
+                                    "TSP 验证已成功完成。\n\n现在可以关闭此窗口。",
+                                ),
+                            );
                             self.state = TspVerificationModalState::RequestVerified;
                         }
                         Err(e) => {
-                            self.label(cx, ids!(body)).set_text(cx, &format!("Error: failed to complete the TSP verification process:\n\n{e}"));
+                            let msg = if crate::i18n::is_zh() {
+                                format!("错误：无法完成 TSP 验证：\n\n{e}")
+                            } else {
+                                format!("Error: failed to complete the TSP verification process:\n\n{e}")
+                            };
+                            self.label(cx, ids!(body)).set_text(cx, &msg);
                             self.state = TspVerificationModalState::RequestDeclined;
                         }
                     }
@@ -256,25 +280,39 @@ impl TspVerificationModal {
         wallet_db: AsyncSecureStore,
     ) {
         log!("Initializing TSP verification modal with: {:?}", details);
-        let prompt_text = format!("Matrix User \"{}\" is requesting to verify your identity via TSP.\n\
-            Their TSP identity is: \"{}\".\n\n\
-            They want to verify your TSP identity \"{}\" associated with Matrix User ID \"{}\".\n\n\
-            If you recognize these details, would you like to accept this request?",
-            details.initiating_user_id,
-            details.initiating_vid,
-            details.responding_vid,
-            details.responding_user_id,
-        );
+        let prompt_text = if crate::i18n::is_zh() {
+            format!(
+                "Matrix 用户「{}」请求通过 TSP 验证你的身份。\n\
+                对方的 TSP 身份为：「{}」。\n\n\
+                对方想验证你与 Matrix 用户 ID「{}」关联的 TSP 身份「{}」。\n\n\
+                如果你确认这些信息无误，是否接受此请求？",
+                details.initiating_user_id,
+                details.initiating_vid,
+                details.responding_user_id,
+                details.responding_vid,
+            )
+        } else {
+            format!(
+                "Matrix User \"{}\" is requesting to verify your identity via TSP.\n\
+                Their TSP identity is: \"{}\".\n\n\
+                They want to verify your TSP identity \"{}\" associated with Matrix User ID \"{}\".\n\n\
+                If you recognize these details, would you like to accept this request?",
+                details.initiating_user_id,
+                details.initiating_vid,
+                details.responding_vid,
+                details.responding_user_id,
+            )
+        };
         self.label(cx, ids!(body)).set_text(cx, &prompt_text);
 
         let accept_button = self.button(cx, ids!(accept_button));
         let cancel_button = self.button(cx, ids!(cancel_button));
         let okay_button = self.button(cx, ids!(okay_button));
-        accept_button.set_text(cx, "Accept Request");
+        accept_button.set_text(cx, crate::i18n::tr("Accept Request", "接受请求"));
         accept_button.set_enabled(cx, true);
         accept_button.set_visible(cx, true);
         accept_button.reset_hover(cx);
-        cancel_button.set_text(cx, "Ignore (Decline)");
+        cancel_button.set_text(cx, crate::i18n::tr("Ignore (Decline)", "忽略（拒绝）"));
         cancel_button.set_enabled(cx, true);
         cancel_button.set_visible(cx, true);
         cancel_button.reset_hover(cx);

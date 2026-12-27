@@ -137,7 +137,10 @@ impl MatchEvent for TspVerifyUser {
     fn handle_actions(&mut self, cx: &mut Cx, actions: &Actions) {
         if self.view.button(cx, ids!(remove_tsp_association_button)).clicked(actions) {
             enqueue_popup_notification(
-                "Removing a TSP association is not yet implemented",
+                crate::i18n::tr(
+                    "Removing a TSP association is not yet implemented",
+                    "暂不支持移除 TSP 关联。",
+                ),
                 PopupKind::Warning,
                 Some(5.0),
             );
@@ -150,14 +153,17 @@ impl MatchEvent for TspVerifyUser {
             log!("verify_user_button was clicked. DID: {}", did);
             if did.is_empty() {
                 enqueue_popup_notification(
-                    "Please enter a valid TSP DID to verify this user.",
+                    crate::i18n::tr(
+                        "Please enter a valid TSP DID to verify this user.",
+                        "请输入有效的 TSP DID 以验证此用户。",
+                    ),
                     PopupKind::Error,
                     Some(5.0),
                 );
             } else if let Some(user_id) = self.user_id.clone() {
                 submit_tsp_request(TspRequest::AssociateDidWithUserId { did, user_id });
                 verify_user_button.set_enabled(cx, false);
-                verify_user_button.set_text(cx, "Sending request...");
+                verify_user_button.set_text(cx, crate::i18n::tr("Sending request...", "正在发送请求…"));
             }
         }
 
@@ -166,9 +172,13 @@ impl MatchEvent for TspVerifyUser {
                 Some(TspIdentityAction::SentDidAssociationRequest { user_id, .. })
                     if Some(user_id) == self.user_id.as_ref() =>
                 {
-                    verify_user_button.set_text(cx, "Sent request!");
+                    verify_user_button.set_text(cx, crate::i18n::tr("Sent request!", "已发送请求！"));
                     enqueue_popup_notification(
-                        format!("Sent TSP verification request.\n\nWaiting for \"{user_id}\" to respond..."),
+                        if crate::i18n::is_zh() {
+                            format!("已发送 TSP 验证请求。\n\n正在等待「{user_id}」响应…")
+                        } else {
+                            format!("Sent TSP verification request.\n\nWaiting for \"{user_id}\" to respond...")
+                        },
                         PopupKind::Info,
                         Some(5.0),
                     );
@@ -177,9 +187,13 @@ impl MatchEvent for TspVerifyUser {
                     if Some(user_id) == self.user_id.as_ref() =>
                 {
                     verify_user_button.set_enabled(cx, true);
-                    verify_user_button.set_text(cx, "Verify this user via TSP");
+                    verify_user_button.set_text(cx, crate::i18n::tr("Verify this user via TSP", "通过 TSP 验证此用户"));
                     enqueue_popup_notification(
-                        format!("Error sending TSP verification request to \"{user_id}\": {error}"),
+                        if crate::i18n::is_zh() {
+                            format!("向「{user_id}」发送 TSP 验证请求失败：{error}")
+                        } else {
+                            format!("Error sending TSP verification request to \"{user_id}\": {error}")
+                        },
                         PopupKind::Error,
                         None,
                     );
@@ -189,14 +203,22 @@ impl MatchEvent for TspVerifyUser {
                 {
                     if *accepted {
                         enqueue_popup_notification(
-                            format!("User \"{user_id}\" accepted your TSP verification request."),
+                            if crate::i18n::is_zh() {
+                                format!("用户「{user_id}」已接受你的 TSP 验证请求。")
+                            } else {
+                                format!("User \"{user_id}\" accepted your TSP verification request.")
+                            },
                             PopupKind::Success,
                             None,
                         );
                         self.verified_info = TspVerifiedInfo::Verified { did: did.clone() };
                     } else {
                         enqueue_popup_notification(
-                            format!("User \"{user_id}\" rejected your TSP verification request."),
+                            if crate::i18n::is_zh() {
+                                format!("用户「{user_id}」已拒绝你的 TSP 验证请求。")
+                            } else {
+                                format!("User \"{user_id}\" rejected your TSP verification request.")
+                            },
                             PopupKind::Warning,
                             None,
                         );
@@ -228,7 +250,7 @@ impl TspVerifyUser {
                 unverified_tsp_view.text_input(cx, ids!(tsp_did_input)).set_text(cx, "");
                 let verify_user_button = unverified_tsp_view.button(cx, ids!(verify_user_button));
                 verify_user_button.set_enabled(cx, true);
-                verify_user_button.set_text(cx, "Verify this user via TSP");
+                verify_user_button.set_text(cx, crate::i18n::tr("Verify this user via TSP", "通过 TSP 验证此用户"));
             }
         }
     }

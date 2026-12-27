@@ -160,7 +160,7 @@ impl Widget for WalletEntry {
             if self.view.button(cx, ids!(delete_wallet_button)).clicked(actions) {
                 // TODO: Implement the delete wallet feature.
                 enqueue_popup_notification(
-                    "Delete wallet feature is not yet implemented.",
+                    crate::i18n::tr("Delete wallet feature is not yet implemented.", "暂不支持删除钱包功能。"),
                     PopupKind::Warning,
                     None,
                 );
