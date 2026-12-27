@@ -8,7 +8,7 @@
 //! We combine similar verbs/actions together, e.g., "Alice, Bob, Carol, and 37 others joined."
 
 use rustc_hash::FxHashMap;
-use crate::utils::{distinct_user_labels, join_with_and};
+use crate::{i18n::tr, utils::{distinct_user_labels, join_with_and}};
 
 /// How many people get named in one sentence before "and N others".
 const MAX_NAMES_PER_SENTENCE: usize = 3;
@@ -453,8 +453,8 @@ impl Person<'_> {
         let mut phrases = Vec::with_capacity(self.changes.activities.len() + 1);
         if let Some(setup) = self.room_setup {
             phrases.push(String::from(match setup {
-                RoomSetup::Created => "created the room",
-                RoomSetup::CreatedAndConfigured => "created and configured the room",
+                RoomSetup::Created => tr("created the room", "创建了房间"),
+                RoomSetup::CreatedAndConfigured => tr("created and configured the room", "创建并配置了房间"),
             }));
         }
         phrases.extend(self.changes.phrases(plural));

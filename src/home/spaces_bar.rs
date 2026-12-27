@@ -16,6 +16,7 @@ use ruma::{OwnedRoomAliasId, OwnedRoomId, room::JoinRuleSummary};
 use rustc_hash::FxBuildHasher;
 
 use crate::{
+    i18n,
     app::AppStateAction, home::{navigation_tab_bar::{NavigationBarAction, SelectedTab}, rooms_list::get_invited_rooms}, logout::logout_confirm_modal::LogoutAction, room::{RoomAvatar, room_display_filter::{FilterableRoom, RoomDisplayFilter, RoomDisplayFilterBuilder, RoomFilterCriteria, SortFn}}, settings::app_preferences::{AppPreferencesAction, ViewModeOverride}, shared::{avatar::AvatarWidgetExt, navigation_bar_button::NavigationBarButton, room_filter_input_bar::MainFilterAction, unread_badge::UnreadBadgeWidgetExt as _}, utils::RoomNameId
 };
 
@@ -585,7 +586,16 @@ impl Widget for SpacesBar {
                         let num_joined = self.displayed_joined_spaces.len();
                         let text: Cow<'static, str> = if self.is_filtered {
                             let total = self.all_joined_spaces.len();
-                            format!("{num_joined} of {total} spaces match.").into()
+                            if i18n::is_zh() {
+                                format!("匹配 {num_joined} / {total} 个空间。").into()
+                            } else {
+                                format!("{num_joined} of {total} spaces match.").into()
+                            }
+                        } else if i18n::is_zh() {
+                            match num_joined {
+                                0   => "未加入任何空间。".into(),
+                                _   => format!("已加入 {num_joined} 个空间。").into(),
+                            }
                         } else {
                             match num_joined {
                                 0   => "Found no joined spaces.".into(),

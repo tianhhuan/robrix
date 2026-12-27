@@ -9,6 +9,7 @@ use matrix_sdk::{HttpError, RefreshTokenError, authentication::oauth::error::{OA
 use matrix_sdk_ui::{spaces::SpaceRoom, timeline::{EventTimelineItem, PaginationError, TimelineDetails}};
 
 use crate::{
+    i18n::tr,
     settings::{settings_catalog::parse_settings_link, settings_screen::open_settings},
     shared::popup_list::{enqueue_popup_notification, PopupKind},
     sliding_sync::{submit_async_request, MatrixRequest, TimelineKind},
@@ -1785,7 +1786,11 @@ impl RoomNameId {
             RoomDisplayName::Named(n)
             | RoomDisplayName::Aliased(n)
             | RoomDisplayName::Calculated(n) => Cow::Borrowed(n),
-            RoomDisplayName::Empty => Cow::Borrowed(if self.is_space { "Unnamed Space" } else { "Unnamed Room" }),
+            RoomDisplayName::Empty => Cow::Borrowed(if self.is_space {
+                tr("Unnamed Space", "未命名空间")
+            } else {
+                tr("Unnamed Room", "未命名房间")
+            }),
             RoomDisplayName::EmptyWas(name) => Cow::Owned(format!("Empty Room (was \"{name}\")")),
         }
     }

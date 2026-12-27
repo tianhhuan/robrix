@@ -432,27 +432,54 @@ impl RoomInfoSource<'_> {
             .collect();
         Some(match (self.num_members(), others.as_slice(), servers.len()) {
             (_, [], _) => return None,
-            (2, [_], 1) => format!("You're both on {}", own_user_id.server_name()).into(),
-            (2, [other], _) => TextWithNames::from(format!("You're on {}, and ", own_user_id.server_name()))
-                + names(&[other])
-                + format!(" is on {}", other.user_id().server_name()),
+            (2, [_], 1) => if i18n::is_zh() {
+                format!("你们都在 {}", own_user_id.server_name()).into()
+            } else {
+                format!("You're both on {}", own_user_id.server_name()).into()
+            },
+            (2, [other], _) => if i18n::is_zh() {
+                TextWithNames::from(format!("你在 {}，", own_user_id.server_name()))
+                    + names(&[other])
+                    + format!(" 在 {}", other.user_id().server_name())
+            } else {
+                TextWithNames::from(format!("You're on {}, and ", own_user_id.server_name()))
+                    + names(&[other])
+                    + format!(" is on {}", other.user_id().server_name())
+            },
             // We don't know yet which homeserver someone who just joined is on.
             (count, others, 1) if count > others.len() + 1 => return None,
-            (count, _, 1) => format!("{count} people, all on {}", own_user_id.server_name()).into(),
-            (count, _, servers) => format!("{count} people across {servers} homeservers").into(),
+            (count, _, 1) => if i18n::is_zh() {
+                format!("{count} 位成员，均在 {}", own_user_id.server_name()).into()
+            } else {
+                format!("{count} people, all on {}", own_user_id.server_name()).into()
+            },
+            (count, _, servers) => if i18n::is_zh() {
+                format!("{count} 位成员，分布在 {servers} 个主服务器").into()
+            } else {
+                format!("{count} people across {servers} homeservers").into()
+            },
         })
     }
 
     fn topic(&self) -> Option<TextWithNames> {
         let topic = get_client()?.get_room(self.room_id)?.topic()?;
-        Some(format!("Topic: {}", first_line(&topic)?).into())
+        let line = first_line(&topic)?;
+        if i18n::is_zh() {
+            Some(format!("主题：{line}").into())
+        } else {
+            Some(format!("Topic: {line}").into())
+        }
     }
 
     fn pinned_messages(&self) -> Option<TextWithNames> {
         match self.num_pinned_messages {
             0 => None,
-            1 => Some("1 pinned message".into()),
-            n => Some(format!("{n} pinned messages").into()),
+            1 => Some(i18n::tr("1 pinned message", "1 条置顶消息").into()),
+            n => Some(if i18n::is_zh() {
+                format!("{n} 条置顶消息").into()
+            } else {
+                format!("{n} pinned messages").into()
+            }),
         }
     }
 

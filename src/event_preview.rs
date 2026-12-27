@@ -11,7 +11,7 @@ use matrix_sdk::{ruma::{Int, OwnedRoomAliasId, OwnedUserId, RoomAliasId, events:
 use matrix_sdk_base::crypto::types::events::UtdCause;
 use matrix_sdk_ui::timeline::{self, AnyOtherStateEventContentChange, EncryptedMessage, EventTimelineItem, MemberProfileChange, MembershipChange, MsgLikeKind, OtherMessageLike, RoomMembershipChange, TimelineItemContent};
 
-use crate::{home::{poll::PollData, state_event_summary::{Membership, MembershipTransition, membership_transition}}, utils};
+use crate::{home::{poll::PollData, state_event_summary::{Membership, MembershipTransition, membership_transition}}, i18n, utils};
 use matrix_sdk::ruma::events::room::third_party_invite::RoomThirdPartyInviteEventContent;
 
 /// What should be displayed before the text preview of an event.
@@ -1181,46 +1181,83 @@ pub fn text_preview_of_membership_transition(
     };
     let (membership, reason) = membership_and_reason(change);
     let end = match reason.map(|r| r.trim().trim_end_matches('.')).filter(|r| !r.is_empty()) {
-        Some(r) if format_as_html => format!(": {}.", htmlize::escape_text(r)),
-        Some(r) => format!(": {r}."),
-        None => String::from("."),
+        Some(r) if format_as_html => if i18n::is_zh() { format!("：{}。", htmlize::escape_text(r)) } else { format!(": {}.", htmlize::escape_text(r)) },
+        Some(r) => if i18n::is_zh() { format!("：{r}。") } else { format!(": {r}.") },
+        None => if i18n::is_zh() { String::from("。") } else { String::from(".") },
     };
     let whose = if sender == change.user_id() {
-        Cow::Borrowed("their")
+        Cow::Borrowed(i18n::tr("their", "其"))
+    } else if i18n::is_zh() {
+        Cow::Owned(format!("{target} 的"))
     } else {
         Cow::Owned(format!("{target}'s"))
     };
-    let text = match transition {
-        MT::Joined => String::from("joined this room."),
-        MT::Left => format!("left this room{end}"),
-        MT::Banned => format!("banned {target} from this room{end}"),
-        MT::Unbanned => format!("unbanned {target} from this room{end}"),
-        MT::Kicked => format!("kicked {target} from this room{end}"),
-        MT::Invited => format!("invited {target} to this room{end}"),
-        MT::KickedAndBanned => format!("kicked and banned {target} from this room{end}"),
-        MT::InvitationAccepted => String::from("accepted an invitation to this room."),
-        MT::InvitationRejected => format!("rejected an invitation to this room{end}"),
-        MT::InvitationRevoked => format!("revoked {target}'s invitation to this room{end}"),
-        MT::Knocked => format!("requested to join this room{end}"),
-        // Accepting a request to join is an invite, and retracting it is a leave, so both can have a reason too.
-        MT::KnockAccepted => format!("accepted {target}'s request to join this room{end}"),
-        MT::KnockRetracted => format!("retracted their request to join this room{end}"),
-        MT::KnockDenied => format!("denied {target}'s request to join this room{end}"),
-        MT::Unchanged(Membership::Ban) => format!("updated {target}'s ban{end}"),
-        MT::Unchanged(Membership::Invite) => format!("invited {target} to this room again{end}"),
-        MT::Unchanged(Membership::Knock) => format!("requested to join this room again{end}"),
-        MT::Unchanged(Membership::Join) => String::from("made no changes to their membership."),
-        MT::Unchanged(_) => format!("updated {whose} membership{end}"),
-        MT::Removed => format!("removed {target}{end}"),
-        MT::ProfileChanged => String::from("changed their profile."),
-        MT::JoinedOrChangedProfile => String::from("joined this room or changed their profile."),
-        MT::Custom => {
-            let custom = if format_as_html {
-                htmlize::escape_text(membership.as_str())
-            } else {
-                membership.as_str().into()
-            };
-            format!("set {whose} membership to \"{custom}\".")
+    let text = if i18n::is_zh() {
+        match transition {
+            MT::Joined => String::from("加入了此房间。"),
+            MT::Left => format!("离开了此房间{end}"),
+            MT::Banned => format!("将 {target} 封禁出此房间{end}"),
+            MT::Unbanned => format!("解除了对 {target} 的封禁{end}"),
+            MT::Kicked => format!("将 {target} 踢出此房间{end}"),
+            MT::Invited => format!("邀请 {target} 加入此房间{end}"),
+            MT::KickedAndBanned => format!("将 {target} 踢出并封禁出此房间{end}"),
+            MT::InvitationAccepted => String::from("接受了加入此房间的邀请。"),
+            MT::InvitationRejected => format!("拒绝了加入此房间的邀请{end}"),
+            MT::InvitationRevoked => format!("撤回了对 {target} 的邀请{end}"),
+            MT::Knocked => format!("申请加入此房间{end}"),
+            MT::KnockAccepted => format!("同意了 {target} 加入此房间的申请{end}"),
+            MT::KnockRetracted => format!("撤回了加入此房间的申请{end}"),
+            MT::KnockDenied => format!("拒绝了 {target} 加入此房间的申请{end}"),
+            MT::Unchanged(Membership::Ban) => format!("更新了对 {target} 的封禁{end}"),
+            MT::Unchanged(Membership::Invite) => format!("再次邀请 {target} 加入此房间{end}"),
+            MT::Unchanged(Membership::Knock) => format!("再次申请加入此房间{end}"),
+            MT::Unchanged(Membership::Join) => String::from("未更改其成员身份。"),
+            MT::Unchanged(_) => format!("更新了{whose}成员身份{end}"),
+            MT::Removed => format!("移除了 {target}{end}"),
+            MT::ProfileChanged => String::from("更新了个人资料。"),
+            MT::JoinedOrChangedProfile => String::from("加入了此房间或更新了个人资料。"),
+            MT::Custom => {
+                let custom = if format_as_html {
+                    htmlize::escape_text(membership.as_str())
+                } else {
+                    membership.as_str().into()
+                };
+                format!("将{whose}成员身份设为“{custom}”。")
+            }
+        }
+    } else {
+        match transition {
+            MT::Joined => String::from("joined this room."),
+            MT::Left => format!("left this room{end}"),
+            MT::Banned => format!("banned {target} from this room{end}"),
+            MT::Unbanned => format!("unbanned {target} from this room{end}"),
+            MT::Kicked => format!("kicked {target} from this room{end}"),
+            MT::Invited => format!("invited {target} to this room{end}"),
+            MT::KickedAndBanned => format!("kicked and banned {target} from this room{end}"),
+            MT::InvitationAccepted => String::from("accepted an invitation to this room."),
+            MT::InvitationRejected => format!("rejected an invitation to this room{end}"),
+            MT::InvitationRevoked => format!("revoked {target}'s invitation to this room{end}"),
+            MT::Knocked => format!("requested to join this room{end}"),
+            // Accepting a request to join is an invite, and retracting it is a leave, so both can have a reason too.
+            MT::KnockAccepted => format!("accepted {target}'s request to join this room{end}"),
+            MT::KnockRetracted => format!("retracted their request to join this room{end}"),
+            MT::KnockDenied => format!("denied {target}'s request to join this room{end}"),
+            MT::Unchanged(Membership::Ban) => format!("updated {target}'s ban{end}"),
+            MT::Unchanged(Membership::Invite) => format!("invited {target} to this room again{end}"),
+            MT::Unchanged(Membership::Knock) => format!("requested to join this room again{end}"),
+            MT::Unchanged(Membership::Join) => String::from("made no changes to their membership."),
+            MT::Unchanged(_) => format!("updated {whose} membership{end}"),
+            MT::Removed => format!("removed {target}{end}"),
+            MT::ProfileChanged => String::from("changed their profile."),
+            MT::JoinedOrChangedProfile => String::from("joined this room or changed their profile."),
+            MT::Custom => {
+                let custom = if format_as_html {
+                    htmlize::escape_text(membership.as_str())
+                } else {
+                    membership.as_str().into()
+                };
+                format!("set {whose} membership to \"{custom}\".")
+            }
         }
     };
     TextPreview::from((text, BeforeText::UsernameWithoutColon))

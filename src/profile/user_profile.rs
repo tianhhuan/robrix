@@ -503,7 +503,13 @@ pub struct RoomMembershipInfo {
 impl RoomMembershipInfo {
     fn membership_title(&self) -> String {
         if self.room_name.is_empty() {
-            format!("Membership in Room {}", self.room_id.as_str())
+            if crate::i18n::is_zh() {
+                format!("在房间 {} 中的成员身份", self.room_id.as_str())
+            } else {
+                format!("Membership in Room {}", self.room_id.as_str())
+            }
+        } else if crate::i18n::is_zh() {
+            format!("在 {} 中的成员身份", self.room_name)
         } else {
             format!("Membership in {}", self.room_name)
         }
@@ -511,22 +517,29 @@ impl RoomMembershipInfo {
 
     fn membership_status(&self) -> &str {
         self.room_member.as_ref().map_or(
-            "Not a Member",
+            tr("Not a Member", "非成员"),
             |member| match member.membership() {
-                MembershipState::Join => "Status: Joined",
-                MembershipState::Leave => "Status: Left",
-                MembershipState::Ban => "Status: Banned",
-                MembershipState::Invite => "Status: Invited",
-                MembershipState::Knock => "Status: Knocking",
-                _ => "Status: Unknown",
+                MembershipState::Join => tr("Status: Joined", "状态：已加入"),
+                MembershipState::Leave => tr("Status: Left", "状态：已离开"),
+                MembershipState::Ban => tr("Status: Banned", "状态：已封禁"),
+                MembershipState::Invite => tr("Status: Invited", "状态：已邀请"),
+                MembershipState::Knock => tr("Status: Knocking", "状态：申请加入中"),
+                _ => tr("Status: Unknown", "状态：未知"),
             }
         )
     }
 
     fn role_in_room(&self) -> Cow<'_, str> {
         self.room_member.as_ref().map_or(
-            "Role: Unknown".into(),
-            |member| format!("Role: {}", role_name(member.suggested_role_for_power_level())).into(),
+            tr("Role: Unknown", "角色：未知").into(),
+            |member| {
+                let role = role_name(member.suggested_role_for_power_level());
+                if crate::i18n::is_zh() {
+                    format!("角色：{role}").into()
+                } else {
+                    format!("Role: {role}").into()
+                }
+            },
         )
     }
 }
@@ -544,10 +557,10 @@ impl From<&RoomMember> for UserProfile {
 /// Returns the displayable name of the given role of a room member.
 pub fn role_name(role: RoomMemberRole) -> &'static str {
     match role {
-        RoomMemberRole::Creator => "Creator",
-        RoomMemberRole::Administrator => "Admin",
-        RoomMemberRole::Moderator => "Moderator",
-        RoomMemberRole::User => "Regular Member",
+        RoomMemberRole::Creator => tr("Creator", "创建者"),
+        RoomMemberRole::Administrator => tr("Admin", "管理员"),
+        RoomMemberRole::Moderator => tr("Moderator", "版主"),
+        RoomMemberRole::User => tr("Regular Member", "普通成员"),
     }
 }
 
