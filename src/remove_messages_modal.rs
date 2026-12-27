@@ -342,7 +342,7 @@ impl WidgetMatchEvent for RemoveMessagesModal {
         let stop_button = self.view.button(cx, ids!(stop_button));
         if stop_button.clicked(actions) {
             self.stop_removing = None;
-            stop_button.set_text(cx, "Stopping…");
+            stop_button.set_text(cx, tr("Stopping…", "正在停止…"));
             self.set_negative_button_enabled(cx, ids!(stop_button), false);
             self.redraw(cx);
         }
@@ -447,11 +447,21 @@ impl RemoveMessagesModal {
 
     /// Shows the instructions for choosing which messages to remove.
     fn show_selection_text(&mut self, cx: &mut Cx, request: &RemoveMessagesRequest) {
-        self.view.label(cx, ids!(title)).set_text(cx, &format!("Remove messages from {}?", request.user_name));
-        self.view.label(cx, ids!(body)).set_text(cx, &format!(
-            "Select which of their messages to remove from \"{}\". This can't be undone.",
-            request.room_name,
-        ));
+        let title = if i18n::is_zh() {
+            format!("删除 {} 的消息？", request.user_name)
+        } else {
+            format!("Remove messages from {}?", request.user_name)
+        };
+        let body = if i18n::is_zh() {
+            format!("请选择要从「{}」中删除的该用户消息。此操作无法撤销。", request.room_name)
+        } else {
+            format!(
+                "Select which of their messages to remove from \"{}\". This can't be undone.",
+                request.room_name,
+            )
+        };
+        self.view.label(cx, ids!(title)).set_text(cx, &title);
+        self.view.label(cx, ids!(body)).set_text(cx, &body);
     }
 
     /// Goes back to choosing messages, with the selection and reason just as the user left them.
@@ -470,15 +480,24 @@ impl RemoveMessagesModal {
             .filter(|(index, _)| self.selected_messages.contains(index))
             .map(|(_, message)| message.clone())
             .collect();
-        let body = format!(
-            "You're about to remove {} from {} in \"{}\" for everyone. This can't be undone.",
-            format_message_count(messages.len()),
-            request.user_name,
-            request.room_name,
-        );
+        let body = if i18n::is_zh() {
+            format!(
+                "即将为「{}」中的所有成员删除 {} 的 {}。此操作无法撤销。",
+                request.room_name,
+                request.user_name,
+                format_message_count(messages.len()),
+            )
+        } else {
+            format!(
+                "You're about to remove {} from {} in \"{}\" for everyone. This can't be undone.",
+                format_message_count(messages.len()),
+                request.user_name,
+                request.room_name,
+            )
+        };
         self.messages_to_confirm = Some(messages);
         self.hide_keyboard(cx);
-        self.view.label(cx, ids!(title)).set_text(cx, "Are you sure?");
+        self.view.label(cx, ids!(title)).set_text(cx, tr("Are you sure?", "确定要删除吗？"));
         self.view.label(cx, ids!(body)).set_text(cx, &body);
         self.set_confirmation_visible(cx, true);
         self.redraw(cx);
@@ -493,16 +512,32 @@ impl RemoveMessagesModal {
             let error_label = self.view.label(cx, ids!(error_label));
             error_label.set_visible(cx, error.is_some());
             if let Some(error) = error {
-                error_label.set_text(cx, &format!("Couldn't load all of their messages: {error}"));
+                let msg = if i18n::is_zh() {
+                    format!("无法加载该用户的全部消息：{error}")
+                } else {
+                    format!("Couldn't load all of their messages: {error}")
+                };
+                error_label.set_text(cx, &msg);
             }
             return;
         }
         let Some(request) = self.request.as_ref() else { return };
-        let description = match error {
-            Some(error) => format!("Couldn't load {}'s messages: {error}", request.user_name),
-            None => format!("{} has no messages in \"{}\" that you can see.", request.user_name, request.room_name),
+        let description = if i18n::is_zh() {
+            match error {
+                Some(error) => format!("无法加载 {} 的消息：{error}", request.user_name),
+                None => format!("在「{}」中未找到 {} 可见的消息。", request.room_name, request.user_name),
+            }
+        } else {
+            match error {
+                Some(error) => format!("Couldn't load {}'s messages: {error}", request.user_name),
+                None => format!("{} has no messages in \"{}\" that you can see.", request.user_name, request.room_name),
+            }
         };
-        let title = if error.is_some() { "Error loading messages!" } else { "No messages to remove" };
+        let title = if error.is_some() {
+            tr("Error loading messages!", "加载消息出错！")
+        } else {
+            tr("No messages to remove", "没有可删除的消息")
+        };
         self.show_final_state(cx, title, &description);
     }
 

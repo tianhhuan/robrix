@@ -4866,7 +4866,7 @@ impl RoomScreen {
         };
         self.deferred_jump = Some(DeferredJump::new(DeferredJumpKind::OnceSynced {
             timeline_event_id,
-            description: "the message from the notification".into(),
+            description: crate::i18n::tr("the message from the notification", "通知中的消息").into(),
             search_timer: cx.start_timeout(TAPPED_EVENT_SYNC_TIMEOUT),
             user_scroll_travel: portal_list.user_scroll_travel(),
         }));

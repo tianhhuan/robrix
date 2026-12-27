@@ -5389,8 +5389,8 @@ async fn start_matrix_client_login_and_sync(rt: Handle, requests: UnboundedRecei
                     }
 
                     Cx::post_action(LoginAction::Status {
-                        title: "Connecting".into(),
-                        status: "Setting up sync service...".into(),
+                        title: crate::i18n::tr("Connecting", "正在连接").into(),
+                        status: crate::i18n::tr("Setting up sync service...", "正在初始化同步服务…").into(),
                     });
                     let new_sync_service = match build_sync_service(&client).await {
                         Ok(ss) => ss,
@@ -8877,8 +8877,8 @@ async fn browser_login_task(
 ) {
     Cx::post_action(LoginAction::BrowserLoginStarted);
     Cx::post_action(LoginAction::Status {
-        title: "Preparing to log in...".into(),
-        status: "Connecting to the homeserver...".into(),
+        title: crate::i18n::tr("Preparing to log in...", "正在准备登录…").into(),
+        status: crate::i18n::tr("Connecting to the homeserver...", "正在连接主服务器…").into(),
     });
     let login = async {
         let (client, client_session) = get_or_build_login_client(&homeserver).await?;
@@ -9138,8 +9138,11 @@ async fn wait_for_login_redirect(
 #[cfg(not(target_os = "ios"))]
 fn open_login_url(url: &str) -> Result<(), Error> {
     Cx::post_action(LoginAction::Status {
-        title: "Opening your browser...".into(),
-        status: "Please finish logging in using your browser, and then come back to Robrix.".into(),
+        title: crate::i18n::tr("Opening your browser...", "正在打开浏览器…").into(),
+        status: crate::i18n::tr(
+            "Please finish logging in using your browser, and then come back to Robrix.",
+            "请在浏览器中完成登录，然后返回 Robrix。",
+        ).into(),
     });
     Uri::new(url).open().map_err(|e|
         browser_login_error("the login page couldn't be opened in your browser.", format!("{e:?}"))
