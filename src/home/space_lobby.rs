@@ -23,6 +23,7 @@ use crate::shared::hover_highlight::handle_hover_hit_with_test;
 const TREE_INDENT_WIDTH: f64 = 44.0;
 
 use crate::{
+    i18n::{self, tr},
     app::AppStateAction,
     home::{
         invite_modal::InviteModalAction,
@@ -142,7 +143,7 @@ script_mod! {
                 color: (COLOR_ACTIVE_PRIMARY_DARKER)
                 text_style: REGULAR_TEXT {font_size: 11},
             }
-            text: "Explore this Space"
+            text: #(tr("Explore this Space", "浏览此空间"))
         }
 
         chevron := View {
@@ -270,7 +271,7 @@ script_mod! {
                         padding: 0
                         margin: 0
                         width: Fit, height: Fit,
-                        text: "Suggested"
+                        text: #(tr("Suggested", "推荐"))
                         draw_text +: { text_style: REGULAR_TEXT {font_size: 8.5}, color: (COLOR_FG_INFO_BLUE) }
                     }
                 }
@@ -310,7 +311,7 @@ script_mod! {
                 spacing: 0
                 icon_walk: Walk{width: 0, height: 0}
                 draw_text.text_style: REGULAR_TEXT {font_size: 9.5}
-                text: "Join"
+                text: #(tr("Join", "加入"))
             }
 
             view_button := RobrixIconButton {
@@ -319,7 +320,7 @@ script_mod! {
                 spacing: 0
                 icon_walk: Walk{width: 0, height: 0}
                 draw_text.text_style: REGULAR_TEXT {font_size: 9.5}
-                text: "View"
+                text: #(tr("View", "查看"))
             }
 
             leave_button := RobrixNegativeIconButton {
@@ -328,7 +329,7 @@ script_mod! {
                 spacing: 0
                 icon_walk: Walk{width: 0, height: 0}
                 draw_text.text_style: REGULAR_TEXT {font_size: 9.5}
-                text: "Leave"
+                text: #(tr("Leave", "离开"))
             }
         }
 
@@ -383,7 +384,7 @@ script_mod! {
                 color: (COLOR_TEXT_SUBTLE),
                 text_style: REGULAR_TEXT {font_size: 10}
             }
-            text: "Loading rooms and spaces..."
+            text: #(tr("Loading rooms and spaces...", "正在加载房间和空间…"))
         }
     }
 
@@ -421,7 +422,7 @@ script_mod! {
                     text_style: REGULAR_TEXT {font_size: 9},
                     color: (COLOR_TEXT_FAINT),
                 }
-                text: "Loading..."
+                text: #(tr("Loading...", "正在加载…"))
             }
         }
 
@@ -535,7 +536,7 @@ script_mod! {
                             color_hover: (ROOM_NAME_TEXT_COLOR)
                             color_down: (ROOM_NAME_TEXT_COLOR)
                         }
-                        text: "Members"
+                        text: #(tr("Members", "成员"))
                     }
 
                     invite_button := RobrixPositiveIconButton {
@@ -545,7 +546,7 @@ script_mod! {
                         padding: Inset{left: 12, right: 12}
                         draw_icon.svg: (ICON_ADD_USER)
                         icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                        text: "Invite"
+                        text: #(tr("Invite", "邀请"))
                     }
 
                     leave_button := RobrixNegativeIconButton {
@@ -555,7 +556,7 @@ script_mod! {
                         padding: Inset{left: 12, right: 12}
                         draw_icon.svg: (ICON_LOGOUT)
                         icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                        text: "Leave"
+                        text: #(tr("Leave", "离开"))
                     }
                 }
             }
@@ -577,7 +578,7 @@ script_mod! {
             // Filter input bar for searching rooms/spaces in this space
             filter_bar := mod.widgets.RoomFilterInputBar {
                 input +: {
-                    text_input +: { empty_text: "Filter this space..." }
+                    text_input +: { empty_text: #(tr("Filter this space...", "筛选此空间…")) }
                 }
             }
         }
@@ -1202,7 +1203,7 @@ impl Widget for SpaceLobbyScreen {
                 // Draw loading indicator
                 let item = if self.is_loading && item_id == 0 {
                     let item = list.item(cx, item_id, id!(status_label));
-                    item.child_by_path(ids!(label)).as_label().set_text(cx, "Loading rooms and spaces...");
+                    item.child_by_path(ids!(label)).as_label().set_text(cx, tr("Loading rooms and spaces...", "正在加载房间和空间…"));
                     item.child_by_path(ids!(loading_spinner)).set_visible(cx, true);
                     item
                 }
@@ -1210,9 +1211,9 @@ impl Widget for SpaceLobbyScreen {
                 else if entry_count == 0 && item_id == 0 {
                     let item = list.item(cx, item_id, id!(status_label));
                     let msg = if self.filter_keywords.is_empty() {
-                        "No rooms or spaces found."
+                        tr("No rooms or spaces found.", "未找到房间或空间。")
                     } else {
-                        "No matching rooms or spaces."
+                        tr("No matching rooms or spaces.", "没有匹配的房间或空间。")
                     };
                     item.child_by_path(ids!(label)).as_label().set_text(cx, msg);
                     item.child_by_path(ids!(loading_spinner)).set_visible(cx, false);
@@ -1305,26 +1306,34 @@ impl Widget for SpaceLobbyScreen {
                             // Add join status for rooms we haven't joined
                             if let Some(state) = &info.state {
                                 info_text.push_str(match state {
-                                    RoomState::Joined => "✅ Joined",
-                                    RoomState::Left => "Left",
-                                    RoomState::Invited => "Invited",
-                                    RoomState::Knocked => "Knocked",
-                                    RoomState::Banned => "Banned",
+                                    RoomState::Joined => tr("✅ Joined", "✅ 已加入"),
+                                    RoomState::Left => tr("Left", "已离开"),
+                                    RoomState::Invited => tr("Invited", "已受邀"),
+                                    RoomState::Knocked => tr("Knocked", "已申请"),
+                                    RoomState::Banned => tr("Banned", "已封禁"),
                                 });
                                 info_text.push_str("  |  ");
                             }
 
                             // Add member count
-                            let _ = write!(
-                                info_text,
-                                "{} {}",
-                                info.num_joined_members,
-                                if info.num_joined_members == 1 { "member" } else { "members" },
-                            );
+                            if i18n::is_zh() {
+                                let _ = write!(info_text, "{} 位成员", info.num_joined_members);
+                            } else {
+                                let _ = write!(
+                                    info_text,
+                                    "{} {}",
+                                    info.num_joined_members,
+                                    if info.num_joined_members == 1 { "member" } else { "members" },
+                                );
+                            }
 
                             // Add children count for spaces
                             if let Some(c) = info.children_count.filter(|c| *c > 0) {
-                                let _ = write!(info_text, "  |  ~{} {}", c, if c == 1 { "room" } else { "rooms" });
+                                if i18n::is_zh() {
+                                    let _ = write!(info_text, "  |  约 {c} 个房间");
+                                } else {
+                                    let _ = write!(info_text, "  |  ~{} {}", c, if c == 1 { "room" } else { "rooms" });
+                                }
                             }
 
                             // Add topic if available (the label truncates it at 2 lines)
@@ -1527,12 +1536,13 @@ impl SpaceLobbyScreen {
         self.view.label(cx, ids!(header.parent_space_row.parent_space_title.parent_space_info.space_info_label)).set_text(cx, &format!(
             "{}{}",
             match sr.join_rule {
-                Some(JoinRuleSummary::Public) => "🌐  Public space",
-                _ => "🔒  Private space",
+                Some(JoinRuleSummary::Public) => tr("🌐  Public space", "🌐  公开空间"),
+                _ => tr("🔒  Private space", "🔒  私密空间"),
             },
             match sr.num_joined_members {
                 // Right after joining a space, we might not know its members yet.
                 0 => String::new(),
+                n if i18n::is_zh() => format!("  ·  {n} 位成员"),
                 1 => String::from("  ·  1 member"),
                 n => format!("  ·  {n} members"),
             },

@@ -8,7 +8,7 @@ use std::fmt::Write;
 use unicode_segmentation::UnicodeSegmentation;
 use ruma::{events::{Mentions, room::message::{MessageType, RoomMessageEventContent}}, matrix_uri::MatrixId, OwnedUserId, UserId};
 
-use crate::{moderation::MemberAction, sliding_sync::UserPowerLevels, utils};
+use crate::{i18n::tr, moderation::MemberAction, sliding_sync::UserPowerLevels, utils};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SlashCommand {
@@ -20,6 +20,34 @@ pub struct SlashCommand {
     pub usage: &'static str,
 }
 impl SlashCommand {
+    /// Returns the localized description of this command for the active UI language.
+    pub fn localized_description(&self) -> &'static str {
+        match self.name {
+            "me" => tr(self.description, "发送描述动作的表情消息"),
+            "notice" => tr(self.description, "以通知形式发送消息"),
+            "spoiler" => tr(self.description, "以隐藏剧透内容发送消息"),
+            "shrug" => tr(self.description, r"在消息前添加 ¯\_(ツ)_/¯"),
+            "tableflip" => tr(self.description, "在消息前添加 (╯°□°）╯︵ ┻━┻"),
+            "unflip" => tr(self.description, "在消息前添加 ┬──┬ ノ( ゜-゜ノ)"),
+            "lenny" => tr(self.description, "在消息前添加 ( ͡° ͜ʖ ͡°)"),
+            "rainbow" => tr(self.description, "以彩虹颜色发送消息"),
+            "rainbowme" => tr(self.description, "以彩虹颜色发送动作消息"),
+            "plain" => tr(self.description, "以纯文本发送，不使用 Markdown 或 HTML 格式"),
+            "html" => tr(self.description, "以原始 HTML 发送消息"),
+            "dm" => tr(self.description, "与指定用户开启私聊"),
+            "invite" => tr(self.description, "邀请用户加入此房间"),
+            "whois" => tr(self.description, "查看用户资料"),
+            "block" => tr(self.description, "屏蔽该用户的所有消息和邀请"),
+            "unblock" => tr(self.description, "取消屏蔽该用户的消息和邀请"),
+            "kick" => tr(self.description, "将用户移出此房间"),
+            "ban" => tr(self.description, "将用户从此房间封禁"),
+            "unban" => tr(self.description, "解除用户在此房间的封禁"),
+            "nick" => tr(self.description, "更改你在所有房间中的显示名称"),
+            "leave" => tr(self.description, "离开此房间"),
+            _ => self.description,
+        }
+    }
+
     /// Returns whether a user with the given power levels can run this command.
     pub fn is_allowed(&self, user_power_levels: UserPowerLevels) -> bool {
         match self.name {

@@ -15,6 +15,7 @@ use rand::{Rng, distributions::Alphanumeric, thread_rng};
 
 use crate::{
     LivePtr, widget_ref_from_live_ptr,
+    i18n::{self, tr},
     sliding_sync::{MatrixRequest, TimelineKind, submit_async_request},
     utils::has_only_soft_keyboard,
 };
@@ -81,7 +82,7 @@ script_mod! {
             align: Align{y: 0.0}
 
             answer_input := FormTextInput {
-                empty_text: "Answer"
+                empty_text: #(tr("Answer", "选项"))
             }
             remove_answer_button := RobrixNeutralIconButton {
                 // A button's default margin would push it below the top of the answer.
@@ -102,7 +103,7 @@ script_mod! {
         submit_icon_color_disabled: (COLOR_FG_DISABLED)
 
         title := ModalTitle {
-            text: "Create a Poll"
+            text: #(tr("Create a Poll", "创建投票"))
         }
 
         // The form, which makes way for `confirm_label` while the user confirms what saving would do to the votes.
@@ -118,13 +119,13 @@ script_mod! {
 
             FieldLabel {
                 margin: Inset{top: 0, bottom: 8}
-                text: "Question"
+                text: #(tr("Question", "问题"))
             }
             question_input := FormTextInput {
-                empty_text: "What would you like to ask?"
+                empty_text: #(tr("What would you like to ask?", "你想问什么？"))
             }
 
-            FieldLabel { text: "Answers" }
+            FieldLabel { text: #(tr("Answers", "选项")) }
             answer_inputs := mod.widgets.PollAnswerInputs {}
 
             add_answer_button := RobrixIconButton {
@@ -145,13 +146,13 @@ script_mod! {
                     color_down: (COLOR_ACTIVE_PRIMARY_DARKER)
                     text_style: REGULAR_TEXT {font_size: 10.5}
                 }
-                text: "Add an answer"
+                text: #(tr("Add an answer", "添加选项"))
             }
 
-            multiple_choice_toggle := FormToggle { text: "Let people choose more than one answer" }
+            multiple_choice_toggle := FormToggle { text: #(tr("Let people choose more than one answer", "允许多人选择多个选项")) }
 
-            disclosed_toggle := FormToggle { text: "Show the results before the poll ends" }
-            FieldDescription { text: "People can see the results once they vote. Otherwise, nobody sees them until the poll ends." }
+            disclosed_toggle := FormToggle { text: #(tr("Show the results before the poll ends", "投票结束前显示结果")) }
+            FieldDescription { text: #(tr("People can see the results once they vote. Otherwise, nobody sees them until the poll ends.", "成员投票后即可查看结果；否则需等到投票结束才会公开。")) }
         }
 
         // What saving the user's changes would do to other people's votes, which the user must confirm.
@@ -177,7 +178,7 @@ script_mod! {
                 padding: 15,
                 draw_icon.svg: (ICON_FORBIDDEN)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Cancel"
+                text: #(tr("Cancel", "取消"))
             }
 
             // Takes the cancel button's place while the user confirms what saving would do to the votes.
@@ -188,7 +189,7 @@ script_mod! {
                 padding: 15,
                 draw_icon.svg: (ICON_ARROW_LEFT)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Go Back"
+                text: #(tr("Go Back", "返回"))
             }
 
             submit_button := RobrixIconButton {
@@ -197,7 +198,7 @@ script_mod! {
                 padding: 15,
                 draw_icon.svg: (ICON_POLL)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Create Poll"
+                text: #(tr("Create Poll", "创建投票"))
             }
 
             // Takes the submit button's place while the user confirms what saving would do to the votes.
@@ -208,7 +209,7 @@ script_mod! {
                 padding: 15,
                 draw_icon.svg: (ICON_POLL)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Save Anyway"
+                text: #(tr("Save Anyway", "仍然保存"))
             }
         }
     }
@@ -396,24 +397,41 @@ impl EditEffects {
 
 /// Returns who has voted, e.g., "3 people have voted in this poll."
 fn voters_text(voters: PollVoters) -> String {
-    match (voters.includes_user, voters.others) {
-        (false, 1) => "1 person has voted in this poll.".into(),
-        (false, others) => format!("{others} people have voted in this poll."),
-        (true, 0) => "You've voted in this poll.".into(),
-        (true, 1) => "You and 1 other person have voted in this poll.".into(),
-        (true, others) => format!("You and {others} others have voted in this poll."),
+    if i18n::is_zh() {
+        match (voters.includes_user, voters.others) {
+            (false, others) => format!("已有 {others} 人参与投票。"),
+            (true, 0) => "你已参与此投票。".into(),
+            (true, others) => format!("你和另外 {others} 人已参与此投票。"),
+        }
+    } else {
+        match (voters.includes_user, voters.others) {
+            (false, 1) => "1 person has voted in this poll.".into(),
+            (false, others) => format!("{others} people have voted in this poll."),
+            (true, 0) => "You've voted in this poll.".into(),
+            (true, 1) => "You and 1 other person have voted in this poll.".into(),
+            (true, others) => format!("You and {others} others have voted in this poll."),
+        }
     }
 }
 
 /// Returns the notice above an edited poll's form, which says what changing the poll does to its votes,
 /// or `None` if nobody has voted in it.
 fn votes_notice_text(voters: PollVoters) -> Option<String> {
-    let consequences = match voters {
-        PollVoters { others: 0, includes_user: false } => return None,
-        PollVoters { others: 0, includes_user: true } =>
-            "Rewording or removing an answer you chose clears your vote, but changing the question keeps it.",
-        _ => "Rewording or removing an answer clears the vote of everyone who chose it, \
-            but changing the question keeps everyone's votes.",
+    let consequences = if i18n::is_zh() {
+        match voters {
+            PollVoters { others: 0, includes_user: false } => return None,
+            PollVoters { others: 0, includes_user: true } =>
+                "修改或删除你选择的选项会清除你的投票，但修改问题会保留你的投票。",
+            _ => "修改或删除某个选项会清除所有选择了该选项的成员的投票，但修改问题会保留所有人的投票。",
+        }
+    } else {
+        match voters {
+            PollVoters { others: 0, includes_user: false } => return None,
+            PollVoters { others: 0, includes_user: true } =>
+                "Rewording or removing an answer you chose clears your vote, but changing the question keeps it.",
+            _ => "Rewording or removing an answer clears the vote of everyone who chose it, \
+                but changing the question keeps everyone's votes.",
+        }
     };
     Some(format!("{} {consequences}", voters_text(voters)))
 }
@@ -428,32 +446,53 @@ fn confirmation_text(voters: PollVoters, effects: &EditEffects) -> Option<String
     let mut text = voters_text(voters);
     let changed_answers = effects.reworded_answers + effects.removed_answers;
     if changed_answers > 0 {
-        let changes = match (effects.reworded_answers, effects.removed_answers) {
-            (reworded, 0) => format!("reworded {}", answers_text(reworded)),
-            (0, removed) => format!("removed {}", answers_text(removed)),
-            (1, 1) => "reworded one answer and removed another".into(),
-            (reworded, 1) => format!("reworded {} and removed one", answers_text(reworded)),
-            (reworded, removed) => format!("reworded {} and removed {removed}", answers_text(reworded)),
-        };
-        let chosen = match changed_answers {
-            1 => "it",
-            2 => "either of them",
-            _ => "any of them",
-        };
-        text.push_str(&format!("\n\nYou {changes}, so everyone who chose {chosen} will have their vote cleared and need to vote again."));
+        if i18n::is_zh() {
+            let changes = match (effects.reworded_answers, effects.removed_answers) {
+                (reworded, 0) => format!("修改了 {reworded} 个选项"),
+                (0, removed) => format!("删除了 {removed} 个选项"),
+                (reworded, removed) => format!("修改了 {reworded} 个选项并删除了 {removed} 个选项"),
+            };
+            text.push_str(&format!("\n\n你{changes}，选择了这些选项的成员的投票将被清除，他们需要重新投票。"));
+        } else {
+            let changes = match (effects.reworded_answers, effects.removed_answers) {
+                (reworded, 0) => format!("reworded {}", answers_text(reworded)),
+                (0, removed) => format!("removed {}", answers_text(removed)),
+                (1, 1) => "reworded one answer and removed another".into(),
+                (reworded, 1) => format!("reworded {} and removed one", answers_text(reworded)),
+                (reworded, removed) => format!("reworded {} and removed {removed}", answers_text(reworded)),
+            };
+            let chosen = match changed_answers {
+                1 => "it",
+                2 => "either of them",
+                _ => "any of them",
+            };
+            text.push_str(&format!("\n\nYou {changes}, so everyone who chose {chosen} will have their vote cleared and need to vote again."));
+        }
     }
     if effects.changed_question {
-        text.push_str("\n\nYou changed the question, but everyone's votes will stay as they are, so make sure they still fit the new question.");
+        text.push_str(tr(
+            "\n\nYou changed the question, but everyone's votes will stay as they are, so make sure they still fit the new question.",
+            "\n\n你修改了问题，但所有人的投票会保持不变，请确保现有投票仍与新问题相符。",
+        ));
     }
     if effects.became_single_choice {
-        text.push_str("\n\nNow that people can choose only one answer, anyone who chose more than one will have only one of them counted.");
+        text.push_str(tr(
+            "\n\nNow that people can choose only one answer, anyone who chose more than one will have only one of them counted.",
+            "\n\n由于投票已改为单选，选择了多个选项的成员将只保留其中一项。",
+        ));
     }
     Some(text)
 }
 
 /// Returns "an answer" or "N answers".
 fn answers_text(count: usize) -> String {
-    if count == 1 { "an answer".into() } else { format!("{count} answers") }
+    if i18n::is_zh() {
+        format!("{count} 个选项")
+    } else if count == 1 {
+        "an answer".into()
+    } else {
+        format!("{count} answers")
+    }
 }
 
 
@@ -791,7 +830,11 @@ impl PollEditorModal {
         self.show_page(cx, false);
         self.view.set_scroll_pos(cx, Vec2d::default());
         let submit_button = self.view.button(cx, ids!(submit_button));
-        submit_button.set_text(cx, if is_editing { "Save Changes" } else { "Create Poll" });
+        submit_button.set_text(cx, if is_editing {
+            tr("Save Changes", "保存更改")
+        } else {
+            tr("Create Poll", "创建投票")
+        });
         // An earlier edit that couldn't be saved may have disabled this button.
         self.set_submit_button_enabled(cx, true);
         let question_input = self.view.text_input(cx, ids!(question_input));
@@ -919,7 +962,7 @@ impl PollEditorModal {
         // without losing their changes.
         editing.is_saving = true;
         self.hide_confirmation(cx);
-        self.view.button(cx, ids!(submit_button)).set_text(cx, "Saving…");
+        self.view.button(cx, ids!(submit_button)).set_text(cx, tr("Saving…", "正在保存…"));
         self.set_submit_button_enabled(cx, false);
         self.hide_error(cx);
         self.redraw(cx);
@@ -929,7 +972,7 @@ impl PollEditorModal {
     fn handle_edit_result(&mut self, cx: &mut Cx, result: Result<(), PollEditError>) {
         let Some(editing) = self.editing.as_mut() else { return };
         editing.is_saving = false;
-        self.view.button(cx, ids!(submit_button)).set_text(cx, "Save Changes");
+        self.view.button(cx, ids!(submit_button)).set_text(cx, tr("Save Changes", "保存更改"));
         match result {
             Ok(()) => cx.action(PollEditorModalAction::Close),
             Err(error @ PollEditError::GotVotes(voters)) => {
@@ -938,7 +981,12 @@ impl PollEditorModal {
                 editing.voters = voters;
                 self.update_votes_notice(cx);
                 self.set_submit_button_enabled(cx, true);
-                self.show_error(cx, &format!("{error} Check what your changes would do to their votes, then save again."));
+                let msg = if i18n::is_zh() {
+                    format!("{error} 请确认你的更改对已有投票的影响，然后再次保存。")
+                } else {
+                    format!("{error} Check what your changes would do to their votes, then save again.")
+                };
+                self.show_error(cx, &msg);
             }
             Err(error) => {
                 // Saving again can't work once the poll has ended.
@@ -989,9 +1037,9 @@ impl PollEditorModal {
             cx.set_key_focus(Area::Empty);
         }
         let title = match (is_confirmation, self.editing.is_some()) {
-            (true, _) => "Save Changes?",
-            (false, true) => "Edit Poll",
-            (false, false) => "Create a Poll",
+            (true, _) => tr("Save Changes?", "确认保存更改？"),
+            (false, true) => tr("Edit Poll", "编辑投票"),
+            (false, false) => tr("Create a Poll", "创建投票"),
         };
         self.view.label(cx, ids!(title)).set_text(cx, title);
         self.view.view(cx, ids!(form_view)).set_visible(cx, !is_confirmation);

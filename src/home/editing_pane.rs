@@ -11,6 +11,7 @@ use matrix_sdk_ui::timeline::{EventTimelineItem, MsgLikeKind, TimelineEventItemI
 use crate::shared::mentionable_text_input::{contains_room_mention, MentionableTextInputWidgetExt, MentionableTextInputWidgetRefExt, MentionableTextInputState};
 use crate::{
     home::send_status_indicator::stringify_timeline_send_error,
+    i18n::{self, tr},
     notifications::RejectedEdit,
     shared::popup_list::{enqueue_popup_notification, PopupKind},
     sliding_sync::{submit_async_request, MatrixRequest, TimelineKind},
@@ -56,7 +57,7 @@ script_mod! {
                     text_style: USERNAME_TEXT_STYLE {},
                     color: (COLOR_INPUT_BAR_HEADER_TEXT),
                 }
-                text: "Editing:"
+                text: #(tr("Editing:", "正在编辑："))
             }
 
             cancel_button := RobrixNegativeIconButton {
@@ -237,7 +238,7 @@ impl Widget for EditingPane {
             {
                 if self.is_submit_blocked {
                     enqueue_popup_notification(
-                        "You can't send this edit because you can't post in this room right now.",
+                        tr("You can't send this edit because you can't post in this room right now.", "你当前无法在此房间发言，因此无法发送编辑。"),
                         PopupKind::Warning,
                         Some(5.0),
                     );
@@ -262,7 +263,7 @@ impl Widget for EditingPane {
                                 }
                                 let Some(edit) = MessageEdit::new(message.msgtype(), edited_text, mentions) else {
                                     enqueue_popup_notification(
-                                        "That message type cannot be edited.",
+                                        tr("That message type cannot be edited.", "此消息类型无法编辑。"),
                                         PopupKind::Error,
                                         None,
                                     );
@@ -274,7 +275,7 @@ impl Widget for EditingPane {
                             // This pane can still have the text of a rejected edit.
                             MsgLikeKind::Redacted => {
                                 enqueue_popup_notification(
-                                    "That message was deleted, so it cannot be edited.",
+                                    tr("That message was deleted, so it cannot be edited.", "此消息已被删除，无法编辑。"),
                                     PopupKind::Error,
                                     None,
                                 );
@@ -283,7 +284,7 @@ impl Widget for EditingPane {
                             // Polls are edited in the poll editor modal, not here.
                             _ => {
                                 enqueue_popup_notification(
-                                    "That event type cannot be edited.",
+                                    tr("That event type cannot be edited.", "此事件类型无法编辑。"),
                                     PopupKind::Error,
                                     None,
                                 );
@@ -293,7 +294,7 @@ impl Widget for EditingPane {
                     }
                     _ => {
                         enqueue_popup_notification(
-                            "That event type cannot be edited.",
+                            tr("That event type cannot be edited.", "此事件类型无法编辑。"),
                             PopupKind::Error,
                             None,
                         );
@@ -463,7 +464,11 @@ impl EditingPane {
             },
             Err(e) => {
                 enqueue_popup_notification(
-                    format!("Couldn't send your edit: {}", stringify_timeline_send_error(&e)),
+                    if i18n::is_zh() {
+                        format!("无法发送编辑：{}", stringify_timeline_send_error(&e))
+                    } else {
+                        format!("Couldn't send your edit: {}", stringify_timeline_send_error(&e))
+                    },
                     PopupKind::Error,
                     None,
                 );
@@ -480,7 +485,7 @@ impl EditingPane {
     ) {
         if !event_tl_item.is_editable() {
             enqueue_popup_notification(
-                "That message cannot be edited.",
+                tr("That message cannot be edited.", "此消息无法编辑。"),
                 PopupKind::Error,
                 None,
             );
@@ -489,7 +494,7 @@ impl EditingPane {
 
         let Some(message) = event_tl_item.content().as_message() else {
             enqueue_popup_notification(
-                "That message cannot be edited.",
+                tr("That message cannot be edited.", "此消息无法编辑。"),
                 PopupKind::Error,
                 Some(4.0),
             );

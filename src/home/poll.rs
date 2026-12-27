@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     LivePtr, widget_ref_from_live_ptr,
+    i18n::{self, tr},
     shared::popup_list::{PopupKind, enqueue_popup_notification},
     sliding_sync::is_offline,
 };
@@ -251,7 +252,7 @@ script_mod! {
                     text_style: theme.font_bold {font_size: 9}
                     color: (COLOR_POLL_LABEL)
                 }
-                text: "Poll"
+                text: #(tr("Poll", "投票"))
             }
             ended_label := Label {
                 visible: false
@@ -260,7 +261,7 @@ script_mod! {
                     text_style: theme.font_bold {font_size: 9}
                     color: (COLOR_TEXT_SUBTLE)
                 }
-                text: "· Ended"
+                text: #(tr("· Ended", "· 已结束"))
             }
         }
 
@@ -342,7 +343,7 @@ script_mod! {
                     color_down: (COLOR_TEXT_BODY)
                     text_style: REGULAR_TEXT {font_size: 9.5}
                 }
-                text: "End poll"
+                text: #(tr("End poll", "结束投票"))
             }
         }
     }
@@ -520,11 +521,13 @@ impl PollData {
         if self.has_ended {
             None
         } else if self.lacks_vote_permission {
-            Some("You don't have permission to vote in this room.".into())
+            Some(tr("You don't have permission to vote in this room.", "你没有权限在此房间投票。").into())
         } else if !self.is_multiple_choice() {
-            Some("Choose one answer".into())
+            Some(tr("Choose one answer", "请选择一项").into())
         } else if self.max_selections >= self.answers.len() {
-            Some("Choose as many answers as you like".into())
+            Some(tr("Choose as many answers as you like", "可选择任意多项").into())
+        } else if i18n::is_zh() {
+            Some(format!("最多可选择 {} 项", self.max_selections))
         } else {
             Some(format!("Choose up to {} answers", self.max_selections))
         }
@@ -559,12 +562,12 @@ impl PollData {
     fn status_text(&self) -> String {
         // A vote for no answers takes back the user's earlier vote.
         let vote_text = match (self.vote_status, self.has_voted()) {
-            (Some(PollVoteStatus::Sending), true) => Some("Sending your vote…"),
-            (Some(PollVoteStatus::Sending), false) => Some("Taking back your vote…"),
-            (Some(PollVoteStatus::Waiting), true) => Some("Will send your vote when online."),
-            (Some(PollVoteStatus::Waiting), false) => Some("Will take back your vote when online."),
-            (Some(PollVoteStatus::Retrying), true) => Some("Couldn't send your vote, retrying…"),
-            (Some(PollVoteStatus::Retrying), false) => Some("Couldn't take back your vote, retrying…"),
+            (Some(PollVoteStatus::Sending), true) => Some(tr("Sending your vote…", "正在提交投票…")),
+            (Some(PollVoteStatus::Sending), false) => Some(tr("Taking back your vote…", "正在撤回投票…")),
+            (Some(PollVoteStatus::Waiting), true) => Some(tr("Will send your vote when online.", "联网后将提交你的投票。")),
+            (Some(PollVoteStatus::Waiting), false) => Some(tr("Will take back your vote when online.", "联网后将撤回你的投票。")),
+            (Some(PollVoteStatus::Retrying), true) => Some(tr("Couldn't send your vote, retrying…", "提交投票失败，正在重试…")),
+            (Some(PollVoteStatus::Retrying), false) => Some(tr("Couldn't take back your vote, retrying…", "撤回投票失败，正在重试…")),
             (Some(PollVoteStatus::Sent | PollVoteStatus::Dropped) | None, _) => None,
         };
         if let Some(vote_text) = vote_text {
@@ -572,19 +575,32 @@ impl PollData {
         }
         let total = self.total_voters();
         if self.has_ended {
-            return match total {
-                0 => "The poll ended with no votes".into(),
-                _ => format!("Final results based on {}", votes_text(total)),
+            return if i18n::is_zh() {
+                match total {
+                    0 => "投票已结束，无人投票".into(),
+                    _ => format!("最终结果（基于{}）", votes_text(total)),
+                }
+            } else {
+                match total {
+                    0 => "The poll ended with no votes".into(),
+                    _ => format!("Final results based on {}", votes_text(total)),
+                }
             };
         }
         let votes = match total {
-            0 => "No votes yet".to_string(),
+            0 => tr("No votes yet", "暂无投票").to_string(),
             _ => votes_text(total),
         };
         if !self.is_disclosed {
-            format!("{votes} · Results will be shown when the poll ends")
+            if i18n::is_zh() {
+                format!("{votes} · 投票结束后显示结果")
+            } else {
+                format!("{votes} · Results will be shown when the poll ends")
+            }
         } else if self.shows_results() {
             votes
+        } else if i18n::is_zh() {
+            format!("{votes} · 投票后查看结果")
         } else {
             format!("{votes} · Vote to see the results")
         }
@@ -616,7 +632,13 @@ pub fn is_editable(event_tl_item: &EventTimelineItem) -> bool {
 
 /// Returns "1 vote" or "N votes".
 pub fn votes_text(count: usize) -> String {
-    if count == 1 { "1 vote".into() } else { format!("{count} votes") }
+    if i18n::is_zh() {
+        format!("{count} 票")
+    } else if count == 1 {
+        "1 vote".into()
+    } else {
+        format!("{count} votes")
+    }
 }
 
 /// Returns the fallback text of a poll end event, which names the answers that got the most votes.
@@ -887,7 +909,11 @@ impl PollView {
                 cx.widget_action(self.widget_uid(), PollViewAction::Vote(answer_ids));
             }
             VoteChange::TooManyAnswers => enqueue_popup_notification(
-                format!("You can choose up to {} answers in this poll.", poll.max_selections),
+                if i18n::is_zh() {
+                    format!("此投票最多可选择 {} 个选项。", poll.max_selections)
+                } else {
+                    format!("You can choose up to {} answers in this poll.", poll.max_selections)
+                },
                 PopupKind::Info,
                 Some(4.0),
             ),

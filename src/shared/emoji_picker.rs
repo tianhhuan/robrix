@@ -152,7 +152,7 @@ script_mod! {
             search_bar := RoomFilterInputBar {
                 input +: {
                     has_mic: false
-                    text_input +: { empty_text: "Search emoji..." }
+                    text_input +: { empty_text: #(crate::i18n::tr("Search emoji...", "搜索表情…")) }
                 }
             }
             skin_tone_button := mod.widgets.EmojiButton {}
@@ -265,7 +265,7 @@ script_mod! {
                         color: (COLOR_TEXT_MUTED)
                         text_style: REGULAR_TEXT {font_size: 10.5}
                     }
-                    text: "No matching emoji"
+                    text: #(crate::i18n::tr("No matching emoji", "没有匹配的表情"))
                 }
             }
         }
@@ -572,7 +572,11 @@ impl Widget for EmojiPicker {
                     GridRow::TextReaction => {
                         let item = list.item(cx, index, id!(text_reaction));
                         let is_own_reaction = matches!(&self.mode, EmojiPickerMode::React { own_reactions } if own_reactions.contains(self.get_text_reaction()));
-                        let action = if is_own_reaction { "Remove" } else { "React with" };
+                        let action = if is_own_reaction {
+                            crate::i18n::tr("Remove", "移除")
+                        } else {
+                            crate::i18n::tr("React with", "回应")
+                        };
                         item.label(cx, ids!(label)).set_text(cx, &format!("{action} \u{201c}{}\u{201d}", self.query));
                         let color = match (self.focused_cell.is_none(), is_own_reaction, self.is_text_reaction_hovered) {
                             (true, ..) => self.color_text_reaction_focus,
