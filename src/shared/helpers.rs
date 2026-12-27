@@ -274,7 +274,7 @@ script_mod! {
             text_style: theme.font_regular { font_size: 9.5 },
             color: (COLOR_FG_ACCEPT_GREEN),
         }
-        text: "Sent"
+        text: #(crate::i18n::tr("Sent", "已发送"))
     }
 
     // The margin around every modal, which also keeps it out of the device's unsafe areas.

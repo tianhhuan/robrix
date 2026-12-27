@@ -108,7 +108,7 @@ script_mod! {
 
             phrase_label := ModalBody {}
             phrase_input := RobrixTextInput {
-                empty_text: "Type it here..."
+                empty_text: #(crate::i18n::tr("Type it here...", "在此输入…"))
                 // Pressing Return after typing something else does nothing, so the user can fix it right away.
                 keep_focus_on_submit: true,
                 autocapitalize: None,
@@ -304,7 +304,12 @@ impl LeaveWarning {
         self.confirmation_start = Some(Instant::now());
         let Some(phrase) = self.phrase.as_ref() else { return };
         self.view.view(cx, ids!(phrase_view)).set_visible(cx, true);
-        self.view.label(cx, ids!(phrase_label)).set_text(cx, &format!("To confirm, type \"{phrase}\" below:"));
+        let confirm_text = if crate::i18n::is_zh() {
+            format!("请输入「{phrase}」以确认：")
+        } else {
+            format!("To confirm, type \"{phrase}\" below:")
+        };
+        self.view.label(cx, ids!(phrase_label)).set_text(cx, &confirm_text);
         self.view.text_input(cx, ids!(phrase_input)).set_text(cx, "");
         self.is_phrase_focus_pending = !has_only_soft_keyboard(cx);
         self.redraw(cx);

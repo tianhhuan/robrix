@@ -4,7 +4,7 @@ use makepad_widgets::*;
 use matrix_sdk::{encryption::verification::Verification, ruma::{events::key::verification::cancel::CancelCode, UserId}};
 use tokio::sync::mpsc::UnboundedSender;
 
-use crate::{app::PositiveConfirmationModalAction, profile::user_profile_cache, shared::confirmation_modal::ConfirmationModalContent, utils::explain_matrix_error, verification::{VerificationAction, VerificationRequestActionState, VerificationUserResponse}};
+use crate::{app::PositiveConfirmationModalAction, i18n::{self, tr}, profile::user_profile_cache, shared::confirmation_modal::ConfirmationModalContent, utils::explain_matrix_error, verification::{VerificationAction, VerificationRequestActionState, VerificationUserResponse}};
 
 script_mod! {
     use mod.prelude.widgets.*
@@ -41,7 +41,7 @@ script_mod! {
         ..mod.widgets.SmallModal
 
         title := ModalTitle {
-            text: "Verification Request"
+            text: #(tr("Verification Request", "验证请求"))
         }
 
         body := ModalBody {}
@@ -70,7 +70,7 @@ script_mod! {
                 padding: 15,
                 draw_icon.svg: (ICON_FORBIDDEN)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Cancel"
+                text: #(tr("Cancel", "取消"))
             }
 
             accept_button := RobrixPositiveIconButton {
@@ -78,7 +78,7 @@ script_mod! {
                 padding: 15,
                 draw_icon.svg: (ICON_CHECKMARK)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Yes"
+                text: #(tr("Yes", "是"))
             }
         }
     }
@@ -169,30 +169,46 @@ impl WidgetMatchEvent for VerificationModal {
                 match verification_action {
                     VerificationAction::RequestCancelled(cancel_info) => {
                         let text: Cow<'static, str> = match cancel_info.cancel_code() {
-                            CancelCode::Timeout => Cow::from(
+                            CancelCode::Timeout => Cow::from(tr(
                                 "The verification process timed out.\n\n\
-                                Each step must be completed fairly quickly. Try again."
-                            ),
-                            CancelCode::Accepted => Cow::from(
-                                "You handled this request on a different device."
-                            ),
-                            CancelCode::MismatchedSas => Cow::from(
+                                Each step must be completed fairly quickly. Try again.",
+                                "验证过程已超时。\n\n\
+                                每个步骤都需要在较短时间内完成，请重试。",
+                            )),
+                            CancelCode::Accepted => Cow::from(tr(
+                                "You handled this request on a different device.",
+                                "你已在其他设备上处理此请求。",
+                            )),
+                            CancelCode::MismatchedSas => Cow::from(tr(
                                 "The emoji did not match, so nothing was verified.\n\n\
-                                If you're sure you compared them correctly, your connection may be compromised."
-                            ),
-                            CancelCode::User if cancel_info.cancelled_by_us() => Cow::from(
+                                If you're sure you compared them correctly, your connection may be compromised.",
+                                "表情符号不匹配，因此未能完成验证。\n\n\
+                                如果你确认比对无误，你的连接可能存在风险。",
+                            )),
+                            CancelCode::User if cancel_info.cancelled_by_us() => Cow::from(tr(
                                 "Verification was cancelled on this device.\n\n\
                                 You might have started another verification request jointly, \
-                                or there was a different Matrix error. Please try again."
-                            ),
-                            CancelCode::User => Cow::from(
-                                "Verification was cancelled on the other device."
-                            ),
-                            _ => Cow::from(format!(
-                                "Verification was cancelled by {}: {}",
-                                if cancel_info.cancelled_by_us() { "this device" } else { "another device" },
-                                cancel_info.reason(),
+                                or there was a different Matrix error. Please try again.",
+                                "此设备已取消验证。\n\n\
+                                可能同时发起了另一个验证请求，或发生了其他 Matrix 错误，请重试。",
                             )),
+                            CancelCode::User => Cow::from(tr(
+                                "Verification was cancelled on the other device.",
+                                "对方设备已取消验证。",
+                            )),
+                            _ => if i18n::is_zh() {
+                                Cow::from(format!(
+                                    "验证已被{}取消：{}",
+                                    if cancel_info.cancelled_by_us() { "此设备" } else { "其他设备" },
+                                    cancel_info.reason(),
+                                ))
+                            } else {
+                                Cow::from(format!(
+                                    "Verification was cancelled by {}: {}",
+                                    if cancel_info.cancelled_by_us() { "this device" } else { "another device" },
+                                    cancel_info.reason(),
+                                ))
+                            },
                         };
                         self.label(cx, ids!(body)).set_text(cx, &text);
                         self.transition_to_final_state(cx, &accept_button, &cancel_button);
@@ -201,51 +217,69 @@ impl WidgetMatchEvent for VerificationModal {
                     VerificationAction::RequestAccepted => {
                         self.label(cx, ids!(body)).set_text(
                             cx,
-                            "You successfully accepted the verification request.\n\n\
-                            Waiting for the other device to agree on verification methods…"
+                            tr(
+                                "You successfully accepted the verification request.\n\n\
+                                Waiting for the other device to agree on verification methods…",
+                                "你已接受验证请求。\n\n\
+                                正在等待对方设备确认验证方式…",
+                            ),
                         );
                         self.transition_to_waiting_state(cx, &accept_button, &cancel_button);
                     }
 
                     VerificationAction::RequestAcceptError(error) => {
-                        self.label(cx, ids!(body)).set_text(cx,
-                            &format!(
+                        let msg = if i18n::is_zh() {
+                            format!(
+                                "接受验证请求失败：{}\n\n请重新尝试验证。",
+                                explain_matrix_error(error),
+                            )
+                        } else {
+                            format!(
                                 "Error accepting verification request: {}\n\n\
                                 Please try the verification process again.",
                                 explain_matrix_error(error),
-                            ),
-                        );
+                            )
+                        };
+                        self.label(cx, ids!(body)).set_text(cx, &msg);
                         self.transition_to_final_state(cx, &accept_button, &cancel_button);
                     }
 
                     VerificationAction::RequestCancelError(error) => {
-                        self.label(cx, ids!(body)).set_text(
-                            cx,
-                            &format!("Error cancelling verification request: {}", explain_matrix_error(error))
-                        );
+                        let msg = if i18n::is_zh() {
+                            format!("取消验证请求失败：{}", explain_matrix_error(error))
+                        } else {
+                            format!("Error cancelling verification request: {}", explain_matrix_error(error))
+                        };
+                        self.label(cx, ids!(body)).set_text(cx, &msg);
                         self.transition_to_final_state(cx, &accept_button, &cancel_button);
                     }
 
                     VerificationAction::RequestTransitionedToUnsupportedMethod(method) => {
-                        self.label(cx, ids!(body)).set_text(
-                            cx,
-                            &format!(
-                                "Verification request transitioned to unsupported method: {}\n\nPlease try the verification process again.",
-                                match method {
-                                    Verification::SasV1(_) => "Short Authentication String",
-                                    // Verification::QrV1(_) => "QR Code",
-                                    _other => "Unknown",
-                                },
+                        let method_name = match method {
+                            Verification::SasV1(_) => tr("Short Authentication String", "短认证字符串（SAS）"),
+                            // Verification::QrV1(_) => "QR Code",
+                            _other => tr("Unknown", "未知"),
+                        };
+                        let msg = if i18n::is_zh() {
+                            format!("验证请求切换到了不支持的方式：{method_name}\n\n请重新尝试验证。")
+                        } else {
+                            format!(
+                                "Verification request transitioned to unsupported method: {method_name}\n\nPlease try the verification process again."
                             )
-                        );
+                        };
+                        self.label(cx, ids!(body)).set_text(cx, &msg);
                         self.transition_to_final_state(cx, &accept_button, &cancel_button);
                     }
 
                     VerificationAction::SasAccepted(_accepted_protocols) => {
                         self.label(cx, ids!(body)).set_text(
                             cx,
-                            "Both sides have accepted the same verification method(s).\n\n\
-                            Waiting for both devices to exchange keys…"
+                            tr(
+                                "Both sides have accepted the same verification method(s).\n\n\
+                                Waiting for both devices to exchange keys…",
+                                "双方已同意使用相同的验证方式。\n\n\
+                                正在等待双方设备交换密钥…",
+                            ),
                         );
                         self.transition_to_waiting_state(cx, &accept_button, &cancel_button);
                     }
@@ -254,8 +288,12 @@ impl WidgetMatchEvent for VerificationModal {
                         if let Some(emoji_list) = emojis {
                             self.label(cx, ids!(body)).set_text(
                                 cx,
-                                "Keys have been exchanged. Please verify the following emoji:\n\n\
-                                Do the emoji names match?",
+                                tr(
+                                    "Keys have been exchanged. Please verify the following emoji:\n\n\
+                                    Do the emoji names match?",
+                                    "密钥交换已完成，请核对以下表情符号：\n\n\
+                                    双方显示的表情符号是否一致？",
+                                ),
                             );
                             let emoji_cell_paths: &[&[LiveId]] = ids_array!(
                                 emoji0,
@@ -274,20 +312,29 @@ impl WidgetMatchEvent for VerificationModal {
                             }
                             self.view.view(cx, ids!(emojis_view)).set_visible(cx, true);
                         } else {
-                            let text = format!(
-                                "Keys have been exchanged. Please verify the following numbers:\n\
-                                \n   {}\n   {}\n   {}\n\n\
-                                Do these number keys match?",
-                                decimals.0, decimals.1, decimals.2,
-                            );
+                            let text = if i18n::is_zh() {
+                                format!(
+                                    "密钥交换已完成，请核对以下数字：\n\
+                                    \n   {}\n   {}\n   {}\n\n\
+                                    这些数字是否一致？",
+                                    decimals.0, decimals.1, decimals.2,
+                                )
+                            } else {
+                                format!(
+                                    "Keys have been exchanged. Please verify the following numbers:\n\
+                                    \n   {}\n   {}\n   {}\n\n\
+                                    Do these number keys match?",
+                                    decimals.0, decimals.1, decimals.2,
+                                )
+                            };
                             self.label(cx, ids!(body)).set_text(cx, &text);
                         }
                         self.is_final = false;
                         self.is_comparing_keys = true;
                         accept_button.set_visible(cx, true);
                         accept_button.set_enabled(cx, true);
-                        accept_button.set_text(cx, "Yes");
-                        cancel_button.set_text(cx, "No");
+                        accept_button.set_text(cx, tr("Yes", "是"));
+                        cancel_button.set_text(cx, tr("No", "否"));
                         cancel_button.set_enabled(cx, true);
                         cancel_button.set_visible(cx, true);
                     }
@@ -295,31 +342,43 @@ impl WidgetMatchEvent for VerificationModal {
                     VerificationAction::SasConfirmed => {
                         self.label(cx, ids!(body)).set_text(
                             cx,
-                            "You successfully confirmed the Short Auth String keys.\n\n\
-                            Waiting for the other device to confirm…"
+                            tr(
+                                "You successfully confirmed the Short Auth String keys.\n\n\
+                                Waiting for the other device to confirm…",
+                                "你已确认短认证字符串密钥。\n\n\
+                                正在等待对方设备确认…",
+                            ),
                         );
                         self.transition_to_waiting_state(cx, &accept_button, &cancel_button);
                     }
 
                     VerificationAction::SasConfirmationError(error) => {
-                        self.label(cx, ids!(body)).set_text(
-                            cx,
-                            &format!("Error confirming keys: {}\n\nPlease retry the verification process.", explain_matrix_error(error))
-                        );
+                        let msg = if i18n::is_zh() {
+                            format!("确认密钥失败：{}\n\n请重新尝试验证。", explain_matrix_error(error))
+                        } else {
+                            format!("Error confirming keys: {}\n\nPlease retry the verification process.", explain_matrix_error(error))
+                        };
+                        self.label(cx, ids!(body)).set_text(cx, &msg);
                         self.transition_to_final_state(cx, &accept_button, &cancel_button);
                     }
 
                     VerificationAction::RequestCompleted => {
                         let text = match self.state.as_ref().map(|state| &state.request) {
-                            Some(request) if !request.is_self_verification() => Cow::from(format!(
-                                "Verification completed successfully!\n\n{} is now verified.",
-                                get_user_name_and_id(cx, request.other_user_id()),
-                            )),
-                            _ => Cow::from(
+                            Some(request) if !request.is_self_verification() => {
+                                let name = get_user_name_and_id(cx, request.other_user_id());
+                                if i18n::is_zh() {
+                                    Cow::from(format!("验证成功！\n\n{name} 现已通过验证。"))
+                                } else {
+                                    Cow::from(format!("Verification completed successfully!\n\n{name} is now verified."))
+                                }
+                            }
+                            _ => Cow::from(tr(
                                 "Verification completed successfully!\n\n\
                                 Now you can send and receive encrypted messages, \
                                 and everyone you chat with can trust this device is yours.",
-                            ),
+                                "验证成功！\n\n\
+                                现在你可以收发加密消息，其他联系人也可以确认此设备属于你。",
+                            )),
                         };
                         self.label(cx, ids!(body)).set_text(cx, &text);
                         self.transition_to_final_state(cx, &accept_button, &cancel_button);
@@ -352,8 +411,8 @@ impl VerificationModal {
         self.is_final = false;
         self.is_comparing_keys = false;
         accept_button.set_enabled(cx, false);
-        accept_button.set_text(cx, "Waiting…");
-        cancel_button.set_text(cx, "Cancel");
+        accept_button.set_text(cx, tr("Waiting…", "等待中…"));
+        cancel_button.set_text(cx, tr("Cancel", "取消"));
         cancel_button.set_enabled(cx, true);
         cancel_button.set_visible(cx, true);
     }
@@ -362,7 +421,7 @@ impl VerificationModal {
     fn transition_to_final_state(&mut self, cx: &mut Cx, accept_button: &ButtonRef, cancel_button: &ButtonRef) {
         accept_button.set_visible(cx, true);
         accept_button.set_enabled(cx, true);
-        accept_button.set_text(cx, "Okay");
+        accept_button.set_text(cx, tr("Okay", "确定"));
         cancel_button.set_visible(cx, false);
         self.is_final = true;
         self.is_comparing_keys = false;
@@ -379,29 +438,39 @@ impl VerificationModal {
         // to accept it, but rather just wait for another device to accept & respond.
         let we_started = request.we_started();
         let prompt_text = if we_started && request.is_self_verification() {
-            Cow::from("We just sent a verification request to your other logged-in devices.\n\n\
-                Accept the request on another device to continue…")
+            Cow::from(tr(
+                "We just sent a verification request to your other logged-in devices.\n\n\
+                Accept the request on another device to continue…",
+                "已向你其他已登录的设备发送验证请求。\n\n\
+                请在另一台设备上接受请求以继续…",
+            ))
         } else if we_started {
-            format!("We just sent a verification request to {}.\n\n\
-                Waiting for them to accept it…",
-                get_user_name_and_id(cx, request.other_user_id()),
-            ).into()
+            let name = get_user_name_and_id(cx, request.other_user_id());
+            if i18n::is_zh() {
+                format!("已向 {name} 发送验证请求。\n\n正在等待对方接受…").into()
+            } else {
+                format!("We just sent a verification request to {name}.\n\n\
+                    Waiting for them to accept it…").into()
+            }
         } else if request.is_self_verification() {
-            Cow::from("Do you wish to verify your own device?")
+            Cow::from(tr("Do you wish to verify your own device?", "是否要验证你自己的设备？"))
         } else {
-            format!("Do you wish to verify {}?",
-                get_user_name_and_id(cx, request.other_user_id())
-            ).into()
+            let name = get_user_name_and_id(cx, request.other_user_id());
+            if i18n::is_zh() {
+                format!("是否要验证 {name}？").into()
+            } else {
+                format!("Do you wish to verify {name}?").into()
+            }
         };
         self.label(cx, ids!(body)).set_text(cx, &prompt_text);
         self.view.view(cx, ids!(emojis_view)).set_visible(cx, false);
 
         let accept_button = self.button(cx, ids!(accept_button));
         let cancel_button = self.button(cx, ids!(cancel_button));
-        accept_button.set_text(cx, "Yes");
+        accept_button.set_text(cx, tr("Yes", "是"));
         accept_button.set_enabled(cx, !we_started);
         accept_button.set_visible(cx, !we_started);
-        cancel_button.set_text(cx, "Cancel");
+        cancel_button.set_text(cx, tr("Cancel", "取消"));
         cancel_button.set_enabled(cx, true);
         cancel_button.set_visible(cx, true);
 
@@ -432,15 +501,22 @@ pub fn show_dm_room_creation_confirmation(
 ) {
     let accept_sender = response_sender.clone();
     let cancel_sender = response_sender.clone();
-    let body_text = format!(
-        "Verifying {} requires a direct message room with them, but you don't have one yet.\n\n\
-        Would you like to create one now?",
-        get_user_name_and_id(cx, user_id),
-    );
+    let name = get_user_name_and_id(cx, user_id);
+    let body_text = if i18n::is_zh() {
+        format!(
+            "验证 {name} 需要与对方建立私聊房间，但你目前还没有。\n\n\
+            是否现在创建私聊房间？"
+        )
+    } else {
+        format!(
+            "Verifying {name} requires a direct message room with them, but you don't have one yet.\n\n\
+            Would you like to create one now?"
+        )
+    };
     cx.action(PositiveConfirmationModalAction::Show(RefCell::new(Some(ConfirmationModalContent {
-        title_text: "Create New Direct Message".into(),
+        title_text: tr("Create New Direct Message", "创建新私聊").into(),
         body_text: body_text.into(),
-        accept_button_text: Some("Create DM".into()),
+        accept_button_text: Some(tr("Create DM", "创建私聊").into()),
         on_accept_clicked: Some(Box::new(move |_cx| { let _ = accept_sender.send(VerificationUserResponse::Accept); })),
         on_cancel_clicked: Some(Box::new(move |_cx| { let _ = cancel_sender.send(VerificationUserResponse::Cancel); })),
         ..Default::default()

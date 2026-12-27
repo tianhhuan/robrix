@@ -57,7 +57,7 @@ script_mod! {
                     text_style: SMALL_STATE_TEXT_STYLE {},
                     color: (SMALL_STATE_TEXT_COLOR)
                 }
-                text: "Expand"
+                text: #(crate::i18n::tr("Expand", "展开"))
             }
         }
     }
@@ -227,7 +227,7 @@ script_mod! {
                 draw_icon.svg: (ICON_ADD_USER)
                 draw_text.text_style: SMALL_STATE_TEXT_STYLE {}
                 icon_walk: Walk{width: 15, height: Fit, margin: Inset{right: -4}}
-                text: "Invite to Room"
+                text: #(crate::i18n::tr("Invite to Room", "邀请加入房间"))
             }
 
             content := Label {
@@ -1233,7 +1233,11 @@ impl Widget for StateEventGroupHeader {
 impl StateEventGroupHeader {
     fn set_expanded(&mut self, cx: &mut Cx, expanded: bool, animate: Animate) {
         self.expanded = expanded;
-        self.view.label(cx, ids!(toggle_label)).set_text(cx, if expanded { "Collapse" } else { "Expand" });
+        self.view.label(cx, ids!(toggle_label)).set_text(cx, if expanded {
+            crate::i18n::tr("Collapse", "收起")
+        } else {
+            crate::i18n::tr("Expand", "展开")
+        });
         if let Some(mut arrow) = self.view.widget(cx, ids!(toggle_arrow)).borrow_mut::<ExpandArrow>() {
             match animate {
                 Animate::Yes => arrow.set_is_open(cx, expanded, Animate::Yes),
@@ -1324,7 +1328,7 @@ impl Widget for GroupToggleLine {
 
     fn draw_walk(&mut self, cx: &mut Cx2d, scope: &mut Scope, walk: Walk) -> DrawStep {
         // This line sits under the group it collapses, so its arrow always points up at the group.
-        self.view.label(cx, ids!(toggle_label)).set_text(cx, "Collapse");
+        self.view.label(cx, ids!(toggle_label)).set_text(cx, crate::i18n::tr("Collapse", "收起"));
         if let Some(mut arrow) = self.view.widget(cx, ids!(toggle_arrow)).borrow_mut::<ExpandArrow>() {
             arrow.set_pointing_up_no_animate();
         }

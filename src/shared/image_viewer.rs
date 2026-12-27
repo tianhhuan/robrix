@@ -305,7 +305,7 @@ script_mod! {
                 image_viewer_status_label := Label {
                     width: Fit{max: FitBound.Rel{base: Base.Line, factor: 1.0}}, height: Fit,
                     text_overflow: Ellipsis,
-                    text: "Loading image...",
+                    text: #(crate::i18n::tr("Loading image...", "正在加载图片…")),
                     draw_text +: {
                         text_style: REGULAR_TEXT {font_size: 14},
                         color: (COLOR_IMAGE_VIEWER_FG)
@@ -1232,7 +1232,7 @@ impl ImageViewer {
         status_view.view(cx, ids!(image_viewer_loading_spinner_view))
             .set_visible(cx, true);
         status_view.label(cx, ids!(image_viewer_status_label))
-            .set_text(cx, "Loading...");
+            .set_text(cx, crate::i18n::tr("Loading...", "正在加载…"));
         status_view.view(cx, ids!(image_viewer_forbidden_view))
             .set_visible(cx, false);
         status_view.set_visible(cx, true);

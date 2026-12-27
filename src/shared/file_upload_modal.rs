@@ -8,6 +8,7 @@ use makepad_widgets::image_cache::{ImageBuffer, decode_image_from_data};
 use ruma::OwnedEventId;
 use std::{io::Read, sync::{Arc, Mutex, atomic::{AtomicU64, Ordering}}};
 use crate::{
+    i18n::{self, tr},
     settings::account_settings::AccountSettingsAction,
     shared::popup_list::{PopupKind, enqueue_popup_notification},
     sliding_sync::{MatrixRequest, TimelineKind, submit_async_request},
@@ -41,7 +42,7 @@ script_mod! {
             text_style: REGULAR_TEXT { font_size: 10 },
             color: (SMALL_STATE_TEXT_COLOR)
         }
-        text: "Preview truncated to 128 KB."
+        text: #(tr("Preview truncated to 128 KB.", "预览已截断至 128 KB。"))
     }
 
     mod.widgets.FileUploadModal = set_type_default() do #(FileUploadModal::register_widget(vm)) {
@@ -63,7 +64,7 @@ script_mod! {
                     text_style: TITLE_TEXT { font_size: 16 },
                     color: (COLOR_TEXT_TITLE)
                 }
-                text: "Upload File"
+                text: #(tr("Upload File", "上传文件"))
             }
 
             close_button := RobrixIconButton {
@@ -92,7 +93,7 @@ script_mod! {
                 height: Fit { max: FitBound.Rel{base: Base.Full, factor: 0.5} },
                 is_multiline: true,
                 submit_on_enter: true,
-                empty_text: "Enter caption..."
+                empty_text: #(tr("Enter caption...", "输入说明文字…"))
                 padding: 10,
                 draw_text +: {
                     text_style: REGULAR_TEXT { font_size: 11 },
@@ -123,7 +124,7 @@ script_mod! {
                 text_style: REGULAR_TEXT { font_size: 11 },
                 color: (COLOR_TEXT_WARNING_NOT_FOUND)
             }
-            text: "This file is large (over 10 MB). Are you sure you want to upload it to the homeserver?"
+            text: #(tr("This file is large (over 10 MB). Are you sure you want to upload it to the homeserver?", "此文件较大（超过 10 MB），确定要上传到主服务器吗？"))
         }
 
         empty_attachment_warning_label := Label {
@@ -136,7 +137,7 @@ script_mod! {
                 text_style: REGULAR_TEXT { font_size: 11 },
                 color: (COLOR_TEXT_WARNING_NOT_FOUND)
             }
-            text: "This file is empty (0 bytes). Are you sure you want to upload it?"
+            text: #(tr("This file is empty (0 bytes). Are you sure you want to upload it?", "此文件为空（0 字节），确定要上传吗？"))
         }
 
         // The view showing the preview of the file being uploaded, switching between
@@ -169,7 +170,7 @@ script_mod! {
                             text_style: REGULAR_TEXT { font_size: 13 },
                             color: (SMALL_STATE_TEXT_COLOR)
                         }
-                        text: "Loading file preview..."
+                        text: #(tr("Loading file preview...", "正在加载文件预览…"))
                     }
                 }
 
@@ -275,7 +276,7 @@ script_mod! {
                             text_style: TITLE_TEXT { font_size: 15 },
                             color: (SMALL_STATE_TEXT_COLOR)
                         }
-                        text: "No preview available"
+                        text: #(tr("No preview available", "暂无可用预览"))
                     }
                 }
             }
@@ -300,14 +301,14 @@ script_mod! {
 
             cancel_button := RobrixNeutralIconButton {
                 padding: 13
-                text: "Cancel"
+                text: #(tr("Cancel", "取消"))
             }
 
             upload_button := RobrixPositiveIconButton {
                 padding: 13
                 draw_icon +: { svg: (ICON_UPLOAD) }
                 icon_walk: Walk{width: 16, height: Fit, margin: Inset{right: 4}}
-                text: "Upload"
+                text: #(tr("Upload", "上传"))
             }
         }
     }
@@ -513,7 +514,10 @@ pub fn submit_attachment_upload(upload: AttachmentUpload) {
     #[cfg(feature = "tsp")]
     if upload.sign_with_tsp {
         enqueue_popup_notification(
-            "TSP-signed attachment uploads are not supported yet. Disable TSP signing to upload files.",
+            tr(
+                "TSP-signed attachment uploads are not supported yet. Disable TSP signing to upload files.",
+                "暂不支持上传 TSP 签名附件，请关闭 TSP 签名后再上传文件。",
+            ),
             PopupKind::Error,
             None,
         );
@@ -532,7 +536,7 @@ fn submit_avatar_upload(cx: &mut Cx, file_data: FileUploadMetadata) {
     submit_async_request(MatrixRequest::UploadAvatar { file_data });
     cx.action(AccountSettingsAction::AvatarUploadStarted);
     enqueue_popup_notification(
-        "Uploading your new avatar...",
+        tr("Uploading your new avatar...", "正在上传新头像…"),
         PopupKind::Info,
         Some(5.0),
     );
@@ -722,7 +726,11 @@ pub fn load_picked_file<T>(
         Err(err) => {
             error!("Failed to pick a file: {err:?}");
             enqueue_popup_notification(
-                format!("Error selecting a file: {}", stringify_file_picker_error(&err)),
+                if i18n::is_zh() {
+                    format!("选择文件失败：{}", stringify_file_picker_error(&err))
+                } else {
+                    format!("Error selecting a file: {}", stringify_file_picker_error(&err))
+                },
                 PopupKind::Error,
                 None,
             );
@@ -733,7 +741,11 @@ pub fn load_picked_file<T>(
         .into_local_file()
         .map_err(|e| {
             error!("Failed to read the selected file: {e:?}");
-            format!("Failed to read selected file: {}", stringify_file_picker_error(&e))
+            if i18n::is_zh() {
+                format!("读取所选文件失败：{}", stringify_file_picker_error(&e))
+            } else {
+                format!("Failed to read selected file: {}", stringify_file_picker_error(&e))
+            }
         })
         .and_then(load_file_metadata)
         .and_then(|(file_data, preview_source)| {
@@ -752,13 +764,21 @@ pub fn load_picked_file<T>(
 pub fn validate_avatar_image(file_data: FileUploadMetadata) -> Result<FileUploadMetadata, String> {
     let name = file_data.file_name();
     if !crate::utils::is_supported_avatar_mimetype(&file_data.mime_type) {
-        return Err(format!(
-            "\"{name}\" isn't an image type that Matrix avatars support. \
-             Please choose a PNG, JPEG, GIF, WebP, or AVIF image."
-        ));
+        return Err(if i18n::is_zh() {
+            format!("「{name}」不是 Matrix 头像支持的图片类型，请选择 PNG、JPEG、GIF、WebP 或 AVIF 图片。")
+        } else {
+            format!(
+                "\"{name}\" isn't an image type that Matrix avatars support. \
+                 Please choose a PNG, JPEG, GIF, WebP, or AVIF image."
+            )
+        });
     }
     if file_data.size == 0 {
-        return Err(format!("\"{name}\" is empty (0 bytes). Please choose a different image."));
+        return Err(if i18n::is_zh() {
+            format!("「{name}」为空文件（0 字节），请选择其他图片。")
+        } else {
+            format!("\"{name}\" is empty (0 bytes). Please choose a different image.")
+        });
     }
     Ok(file_data)
 }
@@ -768,7 +788,7 @@ pub fn handle_picker_launch_errors(result: robius_file_picker::Result<()>) {
         Ok(()) => {}
         Err(robius_file_picker::Error::AlreadyOpen) => {
             enqueue_popup_notification(
-                "A file picker is already open.",
+                tr("A file picker is already open.", "文件选择器已打开。"),
                 PopupKind::Error,
                 Some(4.0),
             );
@@ -776,7 +796,11 @@ pub fn handle_picker_launch_errors(result: robius_file_picker::Result<()>) {
         Err(err) => {
             error!("Failed to launch file picker: {err:?}");
             enqueue_popup_notification(
-                format!("Failed to open file picker: {}", stringify_file_picker_error(&err)),
+                if i18n::is_zh() {
+                    format!("打开文件选择器失败：{}", stringify_file_picker_error(&err))
+                } else {
+                    format!("Failed to open file picker: {}", stringify_file_picker_error(&err))
+                },
                 PopupKind::Error,
                 None,
             );

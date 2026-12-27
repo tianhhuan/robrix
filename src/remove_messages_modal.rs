@@ -10,6 +10,7 @@ use rustc_hash::FxHashSet;
 use tokio::sync::oneshot;
 
 use crate::{
+    i18n::{self, tr},
     moderation::{RemoveMessagesUpdate, UserMessage},
     moderation_modal::get_entered_reason,
     shared::{
@@ -54,8 +55,8 @@ script_mod! {
             wrap_spacing: 8
             margin: Inset{top: 15, left: 6}
 
-            select_all_button := mod.widgets.SelectRowsButton { text: "Select All" }
-            select_none_button := mod.widgets.SelectRowsButton { text: "Select None" }
+            select_all_button := mod.widgets.SelectRowsButton { text: #(tr("Select All", "全选")) }
+            select_none_button := mod.widgets.SelectRowsButton { text: #(tr("Select None", "取消全选")) }
 
             // This sits outside of the list so that it's always in view.
             loading_view := View {
@@ -72,7 +73,7 @@ script_mod! {
                     width: Fit, height: Fit
                     padding: 0
                     draw_text +: { color: (COLOR_LIST_ROW_TEXT_MUTED), text_style: theme.font_regular {font_size: 10} }
-                    text: "Loading messages…"
+                    text: #(tr("Loading messages…", "正在加载消息…"))
                 }
             }
         }
@@ -156,7 +157,7 @@ script_mod! {
                 padding: 15,
                 draw_icon.svg: (ICON_CLOSE)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Cancel"
+                text: #(tr("Cancel", "取消"))
             }
 
             back_button := RobrixNeutralIconButton {
@@ -166,7 +167,7 @@ script_mod! {
                 padding: 15,
                 draw_icon.svg: (ICON_ARROW_LEFT)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Go Back"
+                text: #(tr("Go Back", "返回"))
             }
 
             remove_button := RobrixNegativeIconButton {
@@ -175,7 +176,7 @@ script_mod! {
                 padding: 15,
                 draw_icon.svg: (ICON_TRASH)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Remove Messages"
+                text: #(tr("Remove Messages", "删除消息"))
             }
 
             confirm_button := RobrixNegativeIconButton {
@@ -185,7 +186,7 @@ script_mod! {
                 padding: 15,
                 draw_icon.svg: (ICON_TRASH)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Yes, Remove"
+                text: #(tr("Yes, Remove", "确定删除"))
             }
 
             stop_button := RobrixNegativeIconButton {
@@ -195,7 +196,7 @@ script_mod! {
                 padding: 15,
                 draw_icon.svg: (ICON_FORBIDDEN)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Stop"
+                text: #(tr("Stop", "停止"))
             }
 
             okay_button := RobrixIconButton {
@@ -205,7 +206,7 @@ script_mod! {
                 padding: 15,
                 draw_icon.svg: (ICON_CHECKMARK)
                 icon_walk: Walk{width: 16, height: 16, margin: Inset{left: -2, right: -1} }
-                text: "Okay"
+                text: #(tr("Okay", "确定"))
             }
         }
     }
@@ -321,7 +322,7 @@ impl WidgetMatchEvent for RemoveMessagesModal {
             if self.state == RemoveMessagesModalState::Removing {
                 self.is_hidden = true;
                 enqueue_popup_notification(
-                    "Still removing messages in the background.",
+                    tr("Still removing messages in the background.", "仍在后台删除消息。"),
                     PopupKind::Info,
                     Some(4.0),
                 );
@@ -586,11 +587,19 @@ impl RemoveMessagesModal {
                 && (current_request.user_id != request.user_id || current_request.room_id != request.room_id)
             {
                 enqueue_popup_notification(
-                    format!(
-                        "Still removing messages from {}, so {}'s messages can't be removed yet.",
-                        current_request.user_name,
-                        request.user_name,
-                    ),
+                    if i18n::is_zh() {
+                        format!(
+                            "仍在删除 {} 的消息，暂时无法删除 {} 的消息。",
+                            current_request.user_name,
+                            request.user_name,
+                        )
+                    } else {
+                        format!(
+                            "Still removing messages from {}, so {}'s messages can't be removed yet.",
+                            current_request.user_name,
+                            request.user_name,
+                        )
+                    },
                     PopupKind::Warning,
                     Some(RESULT_POPUP_DURATION),
                 );
@@ -614,7 +623,7 @@ impl RemoveMessagesModal {
         let messages_list = self.view.portal_list(cx, ids!(messages_list));
         messages_list.stop_scrolling();
         messages_list.set_first_id_and_scroll(0, 0.0);
-        self.view.button(cx, ids!(cancel_button)).set_text(cx, "Cancel");
+        self.view.button(cx, ids!(cancel_button)).set_text(cx, tr("Cancel", "取消"));
         self.view.button(cx, ids!(stop_button)).set_visible(cx, false);
         self.view.button(cx, ids!(okay_button)).set_visible(cx, false);
         self.view.button(cx, ids!(select_all_button)).reset_hover(cx);
@@ -662,21 +671,40 @@ impl RemoveMessagesModal {
                 let total = format_message_count(self.num_messages_to_remove);
                 let (title, description, popup_kind) = if *was_stopped {
                     (
-                        "Stopped removing messages",
-                        format!("Removed {num_removed} of {total} from {user_name} before stopping."),
+                        tr("Stopped removing messages", "已停止删除消息"),
+                        if i18n::is_zh() {
+                            format!("在停止前已删除 {user_name} 的 {num_removed} / {total} 条消息。")
+                        } else {
+                            format!("Removed {num_removed} of {total} from {user_name} before stopping.")
+                        },
                         PopupKind::Warning,
                     )
                 } else if *num_failed > 0 {
                     (
-                        "Some messages weren't removed",
-                        format!(
-                            "Removed {num_removed} of {total} from {user_name}.\n\nError: {}",
-                            first_error.as_deref().unwrap_or("unknown"),
-                        ),
+                        tr("Some messages weren't removed", "部分消息未能删除"),
+                        if i18n::is_zh() {
+                            format!(
+                                "已删除 {user_name} 的 {num_removed} / {total} 条消息。\n\n错误：{}",
+                                first_error.as_deref().unwrap_or("未知错误"),
+                            )
+                        } else {
+                            format!(
+                                "Removed {num_removed} of {total} from {user_name}.\n\nError: {}",
+                                first_error.as_deref().unwrap_or("unknown"),
+                            )
+                        },
                         PopupKind::Error,
                     )
                 } else {
-                    ("Messages removed", format!("Removed {total} from {user_name}."), PopupKind::Success)
+                    (
+                        tr("Messages removed", "消息已删除"),
+                        if i18n::is_zh() {
+                            format!("已删除 {user_name} 的 {total}。")
+                        } else {
+                            format!("Removed {total} from {user_name}.")
+                        },
+                        PopupKind::Success,
+                    )
                 };
                 if self.is_hidden {
                     enqueue_popup_notification(description, popup_kind, Some(RESULT_POPUP_DURATION));
