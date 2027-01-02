@@ -16,6 +16,13 @@ use crate::{
     utils::{UNKNOWN_ERROR_TEXT, open_uri},
 };
 
+/// Whether the current platform supports revealing a downloaded file in a file manager.
+pub const SUPPORTS_SHOW_IN_FOLDER: bool = cfg!(any(
+    target_os = "linux",
+    target_os = "macos",
+    target_os = "windows",
+));
+
 /// Where each downloaded attachment was saved, keyed by the mxc URI of its media.
 ///
 /// This is part of the `AppState`.
@@ -65,6 +72,26 @@ impl DownloadedFiles {
         }
     }
 
+    /// Reveals the file that the given attachment was downloaded to in the system file manager.
+    ///
+    /// Returns false if the attachment wasn't downloaded, or if that file was moved or deleted,
+    /// in which case this forgets about it.
+    pub fn show_in_folder(&mut self, info: &DownloadableAttachment) -> bool {
+        let mxc = media_source_mxc(&info.media_source);
+        let Some(file) = self.0.get(mxc) else { return false };
+        match reveal_file_in_folder(file, &info.filename) {
+            Ok(()) => true,
+            Err(RevealFileError::NotFound) => {
+                self.0.remove(mxc);
+                false
+            }
+            Err(RevealFileError::Other(err)) => {
+                enqueue_show_in_folder_error(&info.filename, &err);
+                true
+            }
+        }
+    }
+
     /// Presents the native share sheet for the file that the given attachment was downloaded to.
     ///
     /// Returns false if the attachment must be downloaded (again) to share it: if it wasn't
@@ -101,6 +128,111 @@ fn open_file(file: &DownloadedFile, filename: &str) -> robius_open::Result<()> {
         move || enqueue_open_failed_notification(&uri, &filename)
     };
     open_uri(&uri, on_late_failure)
+}
+
+/// Error returned when revealing a downloaded file in the system file manager fails.
+enum RevealFileError {
+    NotFound,
+    #[cfg_attr(target_os = "linux", allow(dead_code))]
+    Other(String),
+}
+
+/// Reveals the given downloaded file in the system file manager (desktop platforms only).
+fn reveal_file_in_folder(file: &DownloadedFile, filename: &str) -> Result<(), RevealFileError> {
+    let Some(AttachmentFile::Path(path)) = file.location() else {
+        return Err(RevealFileError::NotFound);
+    };
+    if !path.exists() {
+        return Err(RevealFileError::NotFound);
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        let _ = filename;
+        std::process::Command::new("open")
+            .arg("-R")
+            .arg(&path)
+            .spawn()
+            .map_err(|e| RevealFileError::Other(e.to_string()))?;
+        return Ok(());
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        let _ = filename;
+        std::process::Command::new("explorer")
+            .raw_arg(format!("/select,\"{}\"", path.display()))
+            .spawn()
+            .map_err(|e| RevealFileError::Other(e.to_string()))?;
+        return Ok(());
+    }
+
+    #[cfg(target_os = "linux")]
+    {
+        let filename = filename.to_owned();
+        let canonical = path.canonicalize().unwrap_or(path);
+        std::thread::spawn(move || {
+            // Prefer freedesktop FileManager1 D-Bus interface so the file itself is highlighted.
+            if let Ok(file_uri) = url::Url::from_file_path(&canonical) {
+                let dbus_ok = std::process::Command::new("dbus-send")
+                    .args([
+                        "--session",
+                        "--print-reply",
+                        "--dest=org.freedesktop.FileManager1",
+                        "/org/freedesktop/FileManager1",
+                        "org.freedesktop.FileManager1.ShowItems",
+                        &format!("array:string:{}", file_uri.as_str()),
+                        "string:",
+                    ])
+                    .output()
+                    .is_ok_and(|out| out.status.success());
+                if dbus_ok {
+                    return;
+                }
+            }
+
+            // Fall back to opening the parent directory with the default file manager.
+            let Some(parent) = canonical.parent() else {
+                enqueue_show_in_folder_error(&filename, "missing parent directory");
+                return;
+            };
+            let Ok(parent_uri) = url::Url::from_file_path(parent) else {
+                enqueue_show_in_folder_error(&filename, "invalid folder path");
+                return;
+            };
+            let uri_str = parent_uri.to_string();
+            let on_late_failure = {
+                let filename = filename.clone();
+                let uri_str = uri_str.clone();
+                move || enqueue_show_in_folder_error(&filename, &format!("failed to open {uri_str}"))
+            };
+            if let Err(e) = open_uri(&uri_str, on_late_failure) {
+                enqueue_show_in_folder_error(&filename, &format!("{e:?}"));
+            }
+        });
+        return Ok(());
+    }
+
+    #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
+    {
+        let _ = (path, filename);
+        Err(RevealFileError::Other("unsupported platform".to_owned()))
+    }
+}
+
+/// Shows an error when a downloaded file's containing folder couldn't be opened.
+fn enqueue_show_in_folder_error(filename: &str, details: &str) {
+    error!("Failed to show {filename:?} in file manager: {details}");
+    enqueue_popup_notification(
+        if crate::i18n::is_zh() {
+            format!("无法在文件管理器中打开「{filename}」所在的文件夹。")
+        } else {
+            format!("Couldn't show \"{filename}\" in your file manager.")
+        },
+        PopupKind::Error,
+        None,
+    );
 }
 
 /// Shows an error for a file that couldn't be opened.

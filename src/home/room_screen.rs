@@ -35,7 +35,7 @@ use crate::{
     },
     room::{input_bar_glow::{INPUT_BAR_GLOW_HEIGHT, update_input_bar_glow}, reply_preview::{CollapsiblePreviewRef, CollapsiblePreviewWidgetRefExt}, room_info_strip::{RoomInfoStripAction, RoomInfoStripRef, RoomInfoStripWidgetExt, RoomInfoSource}, room_input_bar::{RoomInputBarRef, RoomInputBarState, RoomInputBarWidgetRefExt}, typing_notice::{TypingNoticeRef, TypingNoticeWidgetExt}},
     shared::{
-        attachment_download::{enqueue_already_downloading_notification, download_display_state, DownloadDisplayState, DownloadKind, DownloadStatus, DownloadableAttachment, PendingDownload, PendingDownloadState, TimelineUpdateSenderOption, TransferKind, media_source_mxc, start_attachment_download, start_attachment_download_and_open, start_attachment_share}, avatar::{AvatarState, AvatarWidgetRefExt}, confirmation_modal::ConfirmationModalContent, downloaded_files::DownloadedFiles, emoji_picker_popup::get_emoji_picker_popup, file_upload_modal::FileUploadAttemptId, hover_highlight::handle_hover_hit, html_or_plaintext::{HtmlOrPlaintextRef, HtmlOrPlaintextWidgetRefExt, RobrixHtmlLinkAction}, image_viewer::{ImageViewerAction, ImageViewerError, ImageViewerMetaData, LoadState}, inline_image::hide_inline_images, jump_to_bottom_button::{JumpToBottomButtonRef, JumpToBottomButtonWidgetExt, UnreadMessageCount, JUMP_TO_BOTTOM_BUTTON_HEIGHT, JUMP_TO_BOTTOM_BUTTON_WIDTH, SCROLL_TO_BOTTOM_SPEED}, lazy_view::{LazyViewRef, LazyViewWidgetExt, LazyViewWidgetRefExt}, popup_list::{PopupKind, enqueue_popup_notification}, restore_status_view::RestoreStatusViewWidgetExt, room_input_popup_menu::{RoomInputPopupMenuAction, RoomInputPopupMenuRef, RoomInputPopupMenuWidgetExt}, styles::set_view_bg_color, text_or_image::{TextOrImageAction, TextOrImageRef, TextOrImageWidgetRefExt}, timestamp::TimestampWidgetRefExt, username_label::{UsernameLabelRef, UsernameLabelWidgetExt, UsernameLabelWidgetRefExt}, verification_badge::UserVerificationBadgeWidgetRefExt
+        attachment_download::{enqueue_already_downloading_notification, download_display_state, DownloadDisplayState, DownloadKind, DownloadStatus, DownloadableAttachment, PendingDownload, PendingDownloadState, TimelineUpdateSenderOption, TransferKind, media_source_mxc, start_attachment_download, start_attachment_download_and_open, start_attachment_share}, avatar::{AvatarState, AvatarWidgetRefExt}, confirmation_modal::ConfirmationModalContent, downloaded_files::{DownloadedFiles, SUPPORTS_SHOW_IN_FOLDER}, emoji_picker_popup::get_emoji_picker_popup, file_upload_modal::FileUploadAttemptId, hover_highlight::handle_hover_hit, html_or_plaintext::{HtmlOrPlaintextRef, HtmlOrPlaintextWidgetRefExt, RobrixHtmlLinkAction}, image_viewer::{ImageViewerAction, ImageViewerError, ImageViewerMetaData, LoadState}, inline_image::hide_inline_images, jump_to_bottom_button::{JumpToBottomButtonRef, JumpToBottomButtonWidgetExt, UnreadMessageCount, JUMP_TO_BOTTOM_BUTTON_HEIGHT, JUMP_TO_BOTTOM_BUTTON_WIDTH, SCROLL_TO_BOTTOM_SPEED}, lazy_view::{LazyViewRef, LazyViewWidgetExt, LazyViewWidgetRefExt}, popup_list::{PopupKind, enqueue_popup_notification}, restore_status_view::RestoreStatusViewWidgetExt, room_input_popup_menu::{RoomInputPopupMenuAction, RoomInputPopupMenuRef, RoomInputPopupMenuWidgetExt}, styles::set_view_bg_color, text_or_image::{TextOrImageAction, TextOrImageRef, TextOrImageWidgetRefExt}, timestamp::TimestampWidgetRefExt, username_label::{UsernameLabelRef, UsernameLabelWidgetExt, UsernameLabelWidgetRefExt}, verification_badge::UserVerificationBadgeWidgetRefExt
     },
     sliding_sync::{BackwardsPaginateUntilEventRequest, MatrixRequest, MessageToSend, PaginationDirection, TimelineEndpoints, TimelineKind, TimelineRequestSender, UserPowerLevels, current_user_id, is_offline, submit_async_request, take_timeline_endpoints, TimelineEndpointsRecreated}, utils::{self, ANIMATED_MEDIA_THUMBNAIL_FORMAT, MEDIA_THUMBNAIL_FORMAT, RoomNameId, unix_time_millis_to_datetime}
 };
@@ -315,6 +315,13 @@ script_mod! {
                 width: Fit{min: FitBound.Abs(84.0)}
                 draw_icon.svg: (ICON_EXTERNAL_LINK)
                 text: #(crate::i18n::tr("Open", "打开"))
+            }
+
+            show_in_folder_button := SecondaryFileButton {
+                visible: false,
+                width: Fit,
+                draw_icon.svg: (ICON_FOLDER)
+                text: #(crate::i18n::tr("Show in Folder", "打开文件夹"))
             }
 
             share_button := SecondaryFileButton {
@@ -4061,6 +4068,22 @@ impl RoomScreen {
                         // The file that the attachment was downloaded to was moved or deleted,
                         // so download it again and then open it. This also redraws the message.
                         self.begin_media_transfer(cx, portal_list, info, TransferKind::Download, start_attachment_download_and_open);
+                    }
+                }
+                MessageAction::ShowAttachmentInFolder(info) => {
+                    let showed_downloaded_file = scope.data.get_mut::<AppState>()
+                        .is_some_and(|app_state| app_state.downloaded_files.show_in_folder(info));
+                    if !showed_downloaded_file {
+                        enqueue_popup_notification(
+                            if crate::i18n::is_zh() {
+                                format!("未找到已下载的「{}」，请重新下载。", info.filename)
+                            } else {
+                                format!("Couldn't find the downloaded \"{}\". Please download it again.", info.filename)
+                            },
+                            PopupKind::Warning,
+                            Some(4.0),
+                        );
+                        portal_list.redraw(cx);
                     }
                 }
                 MessageAction::ShareAttachment(info) => {
@@ -8340,6 +8363,8 @@ pub enum MessageAction {
     DownloadAttachment(DownloadableAttachment),
     /// The user clicked the "Open" button on a media/file message that they already downloaded.
     OpenAttachment(DownloadableAttachment),
+    /// The user clicked the "Show in Folder" button on a media/file message that they already downloaded.
+    ShowAttachmentInFolder(DownloadableAttachment),
     /// The user clicked the "Share" button on a media/file message.
     ShareAttachment(DownloadableAttachment),
     /// User clicked the cancel × next to the in-progress spinner.
@@ -8699,6 +8724,12 @@ impl Widget for Message {
                     cx.widget_action(
                         room_screen_widget_uid,
                         MessageAction::OpenAttachment(info.clone()),
+                    );
+                }
+                if section.button(cx, ids!(show_in_folder_button)).clicked(actions) {
+                    cx.widget_action(
+                        room_screen_widget_uid,
+                        MessageAction::ShowAttachmentInFolder(info.clone()),
                     );
                 }
                 if section.button(cx, ids!(share_button)).clicked(actions) {
@@ -9068,6 +9099,7 @@ impl Message {
                 (DownloadButtons::Download, ids!(download_button)),
                 (DownloadButtons::CancelDownload, ids!(cancel_download_button)),
                 (DownloadButtons::Open, ids!(open_button)),
+                (DownloadButtons::ShowInFolder, ids!(show_in_folder_button)),
                 (DownloadButtons::Share, ids!(share_button)),
                 (DownloadButtons::CancelShare, ids!(cancel_share_button)),
             ] {
@@ -9127,6 +9159,7 @@ bitflags! {
         const Open = 1 << 2;
         const Share = 1 << 3;
         const CancelShare = 1 << 4;
+        const ShowInFolder = 1 << 5;
     }
 }
 
@@ -9140,7 +9173,11 @@ impl DownloadButtons {
         let download_slot = if in_progress == Some(TransferKind::Download) {
             Self::CancelDownload
         } else if state.is_downloaded {
-            Self::Open
+            if SUPPORTS_SHOW_IN_FOLDER {
+                Self::Open | Self::ShowInFolder
+            } else {
+                Self::Open
+            }
         } else {
             Self::Download
         };
