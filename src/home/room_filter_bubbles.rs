@@ -16,7 +16,6 @@ use crate::{
     i18n::{self, tr},
     room::room_display_filter::FilterableRoom,
     settings::app_preferences::{AppPreferencesAction, AppPreferencesGlobal},
-    shared::styles::apply_lavender_button_style,
     sliding_sync::UserPowerLevels,
     utils,
 };
@@ -25,11 +24,11 @@ script_mod! {
     use mod.prelude.widgets.*
     use mod.widgets.*
 
-    // A button that filters the rooms list, which is purple while its filter is included and red while it's excluded.
+    // A button that filters the rooms list, which uses brand blue while included and red while excluded.
     mod.widgets.RoomFilterBubble = RobrixIconButton {
-        height: 28
+        height: 26
         margin: 0
-        padding: Inset{left: 12, right: 12}
+        padding: Inset{left: 11, right: 11}
         spacing: 0
         align: Align{x: 0.5, y: 0.5}
         // Pressing one leaves the filter bar focused, so swiping the bubbles keeps the soft keyboard up (a tap still hides it).
@@ -37,32 +36,32 @@ script_mod! {
         // A long press excludes its filter, and only a tap toggles it, not a drag that scrolls the bubbles.
         enable_long_press: true
         draw_bg +: {
-            border_radius: 14.0
+            border_radius: 13.0
             border_size: 1.0
-            color: (COLOR_BG_LAVENDER)
-            color_hover: (COLOR_BG_LAVENDER_HOVER)
-            color_down: (COLOR_BG_LAVENDER_DOWN)
-            border_color: (COLOR_LAVENDER_BUTTON_BORDER)
-            border_color_hover: (COLOR_LAVENDER_BUTTON_BORDER)
-            border_color_down: (COLOR_LAVENDER_BUTTON_BORDER)
+            color: (COLOR_FILTER_PILL_BG)
+            color_hover: (COLOR_FILTER_PILL_BG_HOVER)
+            color_down: (COLOR_FILTER_PILL_BG_DOWN)
+            border_color: (COLOR_FILTER_PILL_BORDER)
+            border_color_hover: (COLOR_BORDER_STRONG)
+            border_color_down: (COLOR_BORDER_STRONG)
         }
         draw_text +: {
-            color: (ROOM_NAME_TEXT_COLOR)
+            color: (COLOR_FILTER_PILL_TEXT)
             color_hover: (ROOM_NAME_TEXT_COLOR)
             color_down: (ROOM_NAME_TEXT_COLOR)
-            text_style: REGULAR_TEXT {font_size: 9.5}
+            text_style: REGULAR_TEXT {font_size: 9.2}
         }
     }
 
     // The round "X" bubble in front of the active ones, which deactivates them all.
     mod.widgets.RoomFilterClearBubble = mod.widgets.RoomFilterBubble {
-        width: 28
+        width: 26
         padding: 0
         // It disappears once clicked, so it shouldn't still look hovered when it comes back.
         reset_hover_on_click: true
         draw_icon +: {
             svg: (ICON_CLOSE)
-            color: (ROOM_NAME_TEXT_COLOR)
+            color: (COLOR_FILTER_PILL_TEXT)
         }
         icon_walk: Walk{width: 9, height: 9}
     }
@@ -449,7 +448,39 @@ impl Widget for RoomFilterBubbles {
                     bubble.set_text(cx, &format!("Not {label}"));
                 }
             } else {
-                apply_lavender_button_style(cx, &mut bubble, selection.included.contains(filter));
+                if selection.included.contains(filter) {
+                    script_apply_eval!(cx, bubble, {
+                        draw_bg +: {
+                            color: mod.widgets.COLOR_ACTIVE_PRIMARY,
+                            color_hover: mod.widgets.COLOR_ACTIVE_PRIMARY_HOVER,
+                            color_down: mod.widgets.COLOR_ACTIVE_PRIMARY_DOWN,
+                            border_color: mod.widgets.COLOR_ACTIVE_PRIMARY,
+                            border_color_hover: mod.widgets.COLOR_ACTIVE_PRIMARY_HOVER,
+                            border_color_down: mod.widgets.COLOR_ACTIVE_PRIMARY_DOWN,
+                        }
+                        draw_text +: {
+                            color: mod.widgets.COLOR_TEXT_ON_ACCENT,
+                            color_hover: mod.widgets.COLOR_TEXT_ON_ACCENT,
+                            color_down: mod.widgets.COLOR_TEXT_ON_ACCENT,
+                        }
+                    });
+                } else {
+                    script_apply_eval!(cx, bubble, {
+                        draw_bg +: {
+                            color: mod.widgets.COLOR_FILTER_PILL_BG,
+                            color_hover: mod.widgets.COLOR_FILTER_PILL_BG_HOVER,
+                            color_down: mod.widgets.COLOR_FILTER_PILL_BG_DOWN,
+                            border_color: mod.widgets.COLOR_FILTER_PILL_BORDER,
+                            border_color_hover: mod.widgets.COLOR_BORDER_STRONG,
+                            border_color_down: mod.widgets.COLOR_BORDER_STRONG,
+                        }
+                        draw_text +: {
+                            color: mod.widgets.COLOR_FILTER_PILL_TEXT,
+                            color_hover: mod.widgets.ROOM_NAME_TEXT_COLOR,
+                            color_down: mod.widgets.ROOM_NAME_TEXT_COLOR,
+                        }
+                    });
+                }
                 bubble.set_text(cx, bubble_label(filter));
             }
         }

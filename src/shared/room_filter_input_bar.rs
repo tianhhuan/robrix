@@ -88,6 +88,15 @@ script_mod! {
                 empty_text: #(tr("Filter rooms & spaces...", "筛选房间和空间..."))
                 autocapitalize: None,
 
+                draw_bg +: {
+                    color: (COLOR_INPUT_CARD_BG)
+                    border_radius: 8.0
+                    border_size: 1.0
+                    border_color: (COLOR_BORDER_SUBTLE)
+                    border_color_hover: (COLOR_BORDER_STRONG)
+                    border_color_focus: (COLOR_ACTIVE_PRIMARY)
+                }
+
                 draw_text +: {
                     text_style: theme.font_regular { font_size: 10 },
                 }

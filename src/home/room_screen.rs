@@ -159,117 +159,183 @@ script_mod! {
         }
     }
 
-    // The buttons for an attachment shown beneath a message, followed by its download status.
-    // Each button keeps its place and width as the download progresses, and the status
-    // comes last, so that changing any of them doesn't move anything else.
-    mod.widgets.MessageDownloadSection = View {
+    // Secondary light-gray outlined button for file attachment actions (reduces visual noise).
+    let SecondaryFileButton = RobrixIconButton {
+        height: 32,
+        padding: Inset{left: 10, right: 10}
+        margin: 0
+        spacing: 6
+        align: Align{x: 0.5, y: 0.5}
+        draw_bg +: {
+            border_radius: 8.0
+            border_size: 1.0
+            color: (COLOR_SECONDARY_BTN_BG)
+            color_hover: (COLOR_SECONDARY_BTN_BG_HOVER)
+            color_down: (COLOR_SECONDARY_BTN_BG_DOWN)
+            border_color: (COLOR_SECONDARY_BTN_BORDER)
+            border_color_hover: (COLOR_BORDER_STRONG)
+            border_color_down: (COLOR_BORDER_STRONG)
+        }
+        draw_icon +: {
+            color: (COLOR_SECONDARY_BTN_FG)
+        }
+        icon_walk: Walk{width: 14, height: 14}
+        draw_text +: {
+            color: (COLOR_SECONDARY_BTN_FG)
+            color_hover: (ROOM_NAME_TEXT_COLOR)
+            color_down: (ROOM_NAME_TEXT_COLOR)
+            text_style: REGULAR_TEXT { font_size: 9.5 }
+        }
+    }
+
+    // Structured file attachment card: file icon + metadata header + 1px divider + secondary action buttons.
+    mod.widgets.MessageDownloadSection = RoundedView {
         visible: false,
-        width: Fill, height: Fit,
-        flow: Flow.Right{wrap: true, row_align: RowAlign.Center},
-        spacing: 8,
-        wrap_spacing: 8
+        width: Fill{max: 520.0}, height: Fit,
+        flow: Down,
+        padding: Inset{top: 10, bottom: 10, left: 12, right: 12}
         margin: Inset{top: 8, bottom: 2}
-
-        // The first slot holds the download button, which becomes a cancel button
-        // while downloading, and an open button once the attachment has been downloaded.
-        download_button := RobrixIconButton {
-            width: Fit{min: FitBound.Abs(#(DOWNLOAD_SLOT_MIN_WIDTH))}
-            height: mod.widgets.SETTINGS_BUTTON_HEIGHT,
-            padding: Inset{left: 12, right: 12}
-            margin: 0
-            align: Align{x: 0.5, y: 0.5}
-            draw_icon.svg: (ICON_DOWNLOAD)
-            icon_walk: Walk{width: 16, height: 16}
-            text: #(crate::i18n::tr("Download", "下载"))
+        show_bg: true
+        draw_bg +: {
+            color: (COLOR_FILE_CARD_BG)
+            border_radius: 10.0
+            border_size: 1.0
+            border_color: (COLOR_FILE_CARD_BORDER)
         }
 
-        cancel_download_button := RobrixNegativeIconButton {
-            visible: false,
-            width: Fit{min: FitBound.Abs(#(DOWNLOAD_SLOT_MIN_WIDTH))}
-            height: mod.widgets.SETTINGS_BUTTON_HEIGHT,
-            padding: Inset{left: 12, right: 12}
-            margin: 0
-            align: Align{x: 0.5, y: 0.5}
-            draw_icon.svg: (ICON_CLOSE)
-            icon_walk: Walk{width: 16, height: 16}
-            text: #(crate::i18n::tr("Cancel", "取消"))
-        }
+        // Top metadata row: file icon badge + label + download status pill.
+        file_card_header := View {
+            width: Fill, height: Fit
+            flow: Right
+            align: Align{y: 0.5}
+            spacing: 8
+            padding: Inset{bottom: 8}
 
-        open_button := RobrixIconButton {
-            visible: false,
-            width: Fit{min: FitBound.Abs(#(DOWNLOAD_SLOT_MIN_WIDTH))}
-            height: mod.widgets.SETTINGS_BUTTON_HEIGHT,
-            padding: Inset{left: 12, right: 12}
-            margin: 0
-            align: Align{x: 0.5, y: 0.5}
-            draw_icon.svg: (ICON_EXTERNAL_LINK)
-            icon_walk: Walk{width: 16, height: 16}
-            text: #(crate::i18n::tr("Open", "打开"))
-        }
-
-        // The second slot holds the share button, which becomes a cancel button while sharing.
-        share_button := RobrixIconButton {
-            width: Fit{min: FitBound.Abs(#(SHARE_SLOT_MIN_WIDTH))}
-            height: mod.widgets.SETTINGS_BUTTON_HEIGHT,
-            padding: Inset{left: 12, right: 12}
-            margin: 0
-            align: Align{x: 0.5, y: 0.5}
-            draw_icon.svg: (ICON_SHARE)
-            icon_walk: Walk{width: 16, height: 16}
-            text: #(crate::i18n::tr("Share", "分享"))
-        }
-
-        cancel_share_button := RobrixNegativeIconButton {
-            visible: false,
-            width: Fit{min: FitBound.Abs(#(SHARE_SLOT_MIN_WIDTH))}
-            height: mod.widgets.SETTINGS_BUTTON_HEIGHT,
-            padding: Inset{left: 12, right: 12}
-            margin: 0
-            align: Align{x: 0.5, y: 0.5}
-            draw_icon.svg: (ICON_CLOSE)
-            icon_walk: Walk{width: 16, height: 16}
-            text: #(crate::i18n::tr("Cancel", "取消"))
-        }
-
-        // After the buttons comes the status: whether the attachment is downloading or has been
-        // downloaded, or whether its download just failed. Only one status is shown at a time,
-        // and only its icon if its text doesn't fit in the rest of the row.
-        // These are in the same row as the buttons so that the text can tell whether it fits.
-        in_progress_icon := LoadingSpinner {
-            visible: false,
-            width: 16, height: 16
-            margin: Inset{left: 4}
-            draw_bg.color: (COLOR_ACTIVE_PRIMARY)
-        }
-        in_progress_label := mod.widgets.DownloadStatusLabel {
-            text: #(crate::i18n::tr("Downloading…", "下载中…"))
-            draw_text +: { color: (COLOR_TEXT_MUTED) }
-        }
-        downloaded_icon := DownloadStatusIcon {
-            Icon {
-                draw_icon +: {
-                    svg: (ICON_CHECKMARK)
-                    color: (COLOR_FG_ACCEPT_GREEN)
+            RoundedView {
+                width: 30, height: 30
+                align: Align{x: 0.5, y: 0.5}
+                show_bg: true
+                draw_bg +: {
+                    color: (COLOR_BG_ACCENT_TINT)
+                    border_radius: 8.0
                 }
-                icon_walk: Walk{width: 16, height: 16}
+                Icon {
+                    draw_icon +: {
+                        svg: (ICON_FILE)
+                        color: (COLOR_ACTIVE_PRIMARY)
+                    }
+                    icon_walk: Walk{width: 16, height: 16}
+                }
+            }
+
+            Label {
+                width: Fill, height: Fit
+                padding: 0
+                text: #(crate::i18n::tr("File attachment", "文件附件"))
+                draw_text +: {
+                    color: (COLOR_TEXT_MUTED)
+                    text_style: REGULAR_TEXT { font_size: 9.5 }
+                }
+            }
+
+            in_progress_icon := LoadingSpinner {
+                visible: false,
+                width: 15, height: 15
+                margin: Inset{left: 4}
+                draw_bg.color: (COLOR_ACTIVE_PRIMARY)
+            }
+            in_progress_label := mod.widgets.DownloadStatusLabel {
+                text: #(crate::i18n::tr("Downloading…", "下载中…"))
+                draw_text +: { color: (COLOR_TEXT_MUTED) }
+            }
+            downloaded_icon := DownloadStatusIcon {
+                Icon {
+                    draw_icon +: {
+                        svg: (ICON_CHECKMARK)
+                        color: (COLOR_FG_ACCEPT_GREEN)
+                    }
+                    icon_walk: Walk{width: 14, height: 14}
+                }
+            }
+            downloaded_label := mod.widgets.DownloadStatusLabel {
+                text: #(crate::i18n::tr("Downloaded", "已下载"))
+                draw_text +: { color: (COLOR_FG_ACCEPT_GREEN) }
+            }
+            failed_icon := DownloadStatusIcon {
+                Icon {
+                    draw_icon +: {
+                        svg: (ICON_WARNING)
+                        color: (COLOR_FG_DANGER_RED)
+                    }
+                    icon_walk: Walk{width: 14, height: 14}
+                }
+            }
+            failed_label := mod.widgets.DownloadStatusLabel {
+                text: #(crate::i18n::tr("Download failed", "下载失败"))
+                draw_text +: { color: (COLOR_FG_DANGER_RED) }
             }
         }
-        downloaded_label := mod.widgets.DownloadStatusLabel {
-            text: #(crate::i18n::tr("Downloaded", "已下载"))
-            draw_text +: { color: (COLOR_FG_ACCEPT_GREEN) }
+
+        // Subtle 1px divider between file info and action buttons.
+        LineH {
+            height: 1.0
+            margin: Inset{bottom: 8}
+            draw_bg.color: (COLOR_BORDER_SUBTLE)
         }
-        failed_icon := DownloadStatusIcon {
-            Icon {
-                draw_icon +: {
-                    svg: (ICON_WARNING)
-                    color: (COLOR_FG_DANGER_RED)
-                }
-                icon_walk: Walk{width: 16, height: 16}
+
+        // Bottom action row with low-noise secondary outlined buttons.
+        file_card_actions := View {
+            width: Fill, height: Fit
+            flow: Flow.Right{wrap: true, row_align: RowAlign.Center}
+            spacing: 8
+            wrap_spacing: 6
+
+            download_button := SecondaryFileButton {
+                width: Fit{min: FitBound.Abs(#(DOWNLOAD_SLOT_MIN_WIDTH))}
+                draw_icon.svg: (ICON_DOWNLOAD)
+                text: #(crate::i18n::tr("Download", "下载"))
             }
-        }
-        failed_label := mod.widgets.DownloadStatusLabel {
-            text: #(crate::i18n::tr("Download failed", "下载失败"))
-            draw_text +: { color: (COLOR_FG_DANGER_RED) }
+
+            cancel_download_button := RobrixNegativeIconButton {
+                visible: false,
+                width: Fit{min: FitBound.Abs(#(DOWNLOAD_SLOT_MIN_WIDTH))}
+                height: 32,
+                padding: Inset{left: 10, right: 10}
+                margin: 0
+                spacing: 6
+                align: Align{x: 0.5, y: 0.5}
+                draw_bg +: { border_radius: 8.0, border_size: 1.0 }
+                draw_icon.svg: (ICON_CLOSE)
+                icon_walk: Walk{width: 14, height: 14}
+                text: #(crate::i18n::tr("Cancel", "取消"))
+            }
+
+            open_button := SecondaryFileButton {
+                visible: false,
+                width: Fit{min: FitBound.Abs(84.0)}
+                draw_icon.svg: (ICON_EXTERNAL_LINK)
+                text: #(crate::i18n::tr("Open", "打开"))
+            }
+
+            share_button := SecondaryFileButton {
+                width: Fit{min: FitBound.Abs(#(SHARE_SLOT_MIN_WIDTH))}
+                draw_icon.svg: (ICON_SHARE)
+                text: #(crate::i18n::tr("Share", "分享"))
+            }
+
+            cancel_share_button := RobrixNegativeIconButton {
+                visible: false,
+                width: Fit{min: FitBound.Abs(#(SHARE_SLOT_MIN_WIDTH))}
+                height: 32,
+                padding: Inset{left: 10, right: 10}
+                margin: 0
+                spacing: 6
+                align: Align{x: 0.5, y: 0.5}
+                draw_bg +: { border_radius: 8.0, border_size: 1.0 }
+                draw_icon.svg: (ICON_CLOSE)
+                icon_walk: Walk{width: 14, height: 14}
+                text: #(crate::i18n::tr("Cancel", "取消"))
+            }
         }
     }
 
@@ -353,7 +419,7 @@ script_mod! {
 
         thread_summary_bg_color: (COLOR_THREAD_SUMMARY_BG)
         thread_summary_bg_color_hover: (COLOR_THREAD_SUMMARY_BG_HOVER)
-        transfer_icon_color: (COLOR_TEXT_ON_ACCENT)
+        transfer_icon_color: (COLOR_SECONDARY_BTN_FG)
         transfer_icon_color_disabled: (COLOR_FG_DISABLED)
         // Floats over this message while the mouse hovers over it.
         // It isn't part of this message's layout, so showing it never moves anything.
@@ -516,14 +582,22 @@ script_mod! {
                 tsp_sign_indicator := TspSignIndicator { }
             }
 
-            content := View {
-                width: Fill,
+            content := RoundedView {
+                width: Fill{max: 720.0},
                 height: Fit
                 flow: Down,
-                padding: 0.0
+                padding: Inset{top: 10.0, bottom: 10.0, left: 14.0, right: 14.0}
                 clip_y: false
                 // Link preview cards size themselves by this view's width (`cqw`).
                 container_id: @message_content
+
+                show_bg: true
+                draw_bg +: {
+                    color: (COLOR_MESSAGE_BUBBLE_BG)
+                    border_radius: 12.0
+                    border_size: 1.0
+                    border_color: (COLOR_MESSAGE_BUBBLE_BORDER)
+                }
 
                 message := HtmlOrPlaintext { }
                 link_preview_view := mod.widgets.LinkPreview {}
@@ -623,28 +697,44 @@ script_mod! {
         } }
     }
 
-    // The view used for a notice message, which is sent by an automated bot,
-    // so we show it in a different font color.
+    // The view used for a notice message (system / bot / important callout),
+    // highlighted with a warm pale amber card.
     mod.widgets.NoticeMessage = mod.widgets.Message {
-        header +: { username +: { draw_text +: { color: (COLOR_MESSAGE_NOTICE_TEXT) } } }
-        body +: { content +: { message +: {
-            html_view +: { html +: {
-                font_color: (COLOR_MESSAGE_NOTICE_TEXT)
-                draw_block +: { quote_fg_color: (COLOR_MESSAGE_NOTICE_TEXT) }
-            } }
-            plaintext_view +: { pt_label +: { draw_text +: { color: (COLOR_MESSAGE_NOTICE_TEXT) } } }
-        } } }
+        header +: { username +: { draw_text +: { color: (COLOR_NOTICE_CARD_TEXT) } } }
+        body +: { content +: {
+            draw_bg +: {
+                color: (COLOR_NOTICE_CARD_BG)
+                border_color: (COLOR_NOTICE_CARD_BORDER)
+                border_size: 1.0
+                border_radius: 12.0
+            }
+            message +: {
+                html_view +: { html +: {
+                    font_color: (COLOR_NOTICE_CARD_TEXT)
+                    draw_block +: { quote_fg_color: (COLOR_NOTICE_CARD_TEXT) }
+                } }
+                plaintext_view +: { pt_label +: { draw_text +: { color: (COLOR_NOTICE_CARD_TEXT) } } }
+            }
+        } }
     }
 
     // The condensed version of `NoticeMessage`.
     mod.widgets.CondensedNoticeMessage = mod.widgets.CondensedMessage {
-        body +: { content +: { message +: {
-            html_view +: { html +: {
-                font_color: (COLOR_MESSAGE_NOTICE_TEXT)
-                draw_block +: { quote_fg_color: (COLOR_MESSAGE_NOTICE_TEXT) }
-            } }
-            plaintext_view +: { pt_label +: { draw_text +: { color: (COLOR_MESSAGE_NOTICE_TEXT) } } }
-        } } }
+        body +: { content +: {
+            draw_bg +: {
+                color: (COLOR_NOTICE_CARD_BG)
+                border_color: (COLOR_NOTICE_CARD_BORDER)
+                border_size: 1.0
+                border_radius: 12.0
+            }
+            message +: {
+                html_view +: { html +: {
+                    font_color: (COLOR_NOTICE_CARD_TEXT)
+                    draw_block +: { quote_fg_color: (COLOR_NOTICE_CARD_TEXT) }
+                } }
+                plaintext_view +: { pt_label +: { draw_text +: { color: (COLOR_NOTICE_CARD_TEXT) } } }
+            }
+        } }
     }
 
     // The view used for a server notice, which always has the same red header.
@@ -742,12 +832,20 @@ script_mod! {
 
     // The view used for a text message that only contains a few emoji.
     mod.widgets.EmojiMessage = mod.widgets.Message {
-        body +: { content +: { message := mod.widgets.LargeEmojiText {} } }
+        body +: { content +: {
+            show_bg: false
+            padding: Inset{top: 2.0, bottom: 2.0, left: 2.0, right: 2.0}
+            message := mod.widgets.LargeEmojiText {}
+        } }
     }
 
     // The condensed version of `EmojiMessage`.
     mod.widgets.CondensedEmojiMessage = mod.widgets.CondensedMessage {
-        body +: { content +: { message := mod.widgets.LargeEmojiText {} } }
+        body +: { content +: {
+            show_bg: false
+            padding: Inset{top: 2.0, bottom: 2.0, left: 2.0, right: 2.0}
+            message := mod.widgets.LargeEmojiText {}
+        } }
     }
 
 
@@ -878,12 +976,91 @@ script_mod! {
     }
 
 
+    let RoomToolbarIconButton = RobrixIconButton {
+        width: 32, height: 32
+        padding: 7
+        margin: 0
+        spacing: 0
+        align: Align{x: 0.5, y: 0.5}
+        icon_walk: Walk{width: 16, height: 16}
+        draw_icon +: {
+            color: (COLOR_TOOLBAR_ICON)
+        }
+        draw_bg +: {
+            border_radius: 8.0
+            border_size: 0.0
+            color: (COLOR_TRANSPARENT)
+            color_hover: (COLOR_ROOM_ACTION_BUTTON_BG_HOVER)
+            color_down: (COLOR_ROOM_ACTION_BUTTON_BG_DOWN)
+        }
+        draw_text +: {
+            color: (COLOR_TOOLBAR_ICON)
+            color_hover: (COLOR_TOOLBAR_ICON_HOVER)
+            color_down: (COLOR_TOOLBAR_ICON_HOVER)
+            text_style: REGULAR_TEXT { font_size: 9.5 }
+        }
+    }
+
+    mod.widgets.RoomToolbar = View {
+        width: Fill, height: 44
+        flow: Right
+        align: Align{y: 0.5}
+        padding: Inset{left: 16, right: 12}
+        spacing: 4
+        show_bg: true
+        draw_bg +: {
+            color: (COLOR_TOOLBAR_BG)
+            border_color: uniform(COLOR_BORDER_SUBTLE)
+            pixel: fn() {
+                let sdf = Sdf2d.viewport(self.pos * self.rect_size)
+                sdf.rect(0.0, 0.0, self.rect_size.x, self.rect_size.y)
+                sdf.fill(self.color)
+                sdf.rect(0.0, self.rect_size.y - 1.0, self.rect_size.x, 1.0)
+                sdf.fill(self.border_color)
+                return sdf.result
+            }
+        }
+
+        toolbar_room_name := Label {
+            width: Fill, height: Fit
+            padding: 0
+            max_lines: 1
+            text_overflow: TextOverflow.Ellipsis
+            text: ""
+            draw_text +: {
+                color: (COLOR_TEXT_TITLE)
+                text_style: theme.font_bold { font_size: 11.5 }
+            }
+        }
+
+        toolbar_search_button := RoomToolbarIconButton {
+            draw_icon.svg: (ICON_SEARCH)
+        }
+        toolbar_pinned_button := RoomToolbarIconButton {
+            draw_icon.svg: (ICON_PIN)
+        }
+        toolbar_members_button := RoomToolbarIconButton {
+            width: Fit
+            padding: Inset{left: 8, right: 8}
+            spacing: 5
+            draw_icon.svg: (ICON_MEMBERS)
+            text: ""
+        }
+        toolbar_notifications_button := RoomToolbarIconButton {
+            draw_icon.svg: (ICON_NOTIFICATIONS)
+        }
+        toolbar_settings_button := RoomToolbarIconButton {
+            draw_icon.svg: (ICON_SETTINGS)
+        }
+    }
+
     mod.widgets.RoomScreen = #(RoomScreen::register_widget(vm)) {
         width: Fill, height: Fill,
         cursor: MouseCursor.Default,
         flow: Down,
         spacing: 0.0
 
+        room_toolbar := mod.widgets.RoomToolbar {}
         room_actions := mod.widgets.RoomActionBar {}
 
         // We shrink above the soft keyboard while one of our text inputs has the key focus.
@@ -1951,6 +2128,30 @@ impl Widget for RoomScreen {
 
         // Here, we handle and remove any general actions that are relevant to only this RoomScreen.
         // Removing the handled actions ensures they are not mistakenly handled by other RoomScreen widget instances.
+        if self.view.button(cx, ids!(room_toolbar.toolbar_pinned_button)).clicked(&actions_generated_within_this_room_screen) {
+            self.handle_room_action_bar_action(cx, RoomActionBarAction::TogglePane(RoomPaneKind::PinnedMessages));
+        }
+        if self.view.button(cx, ids!(room_toolbar.toolbar_members_button)).clicked(&actions_generated_within_this_room_screen) {
+            self.handle_room_action_bar_action(cx, RoomActionBarAction::TogglePane(RoomPaneKind::Members));
+        }
+        if self.view.button(cx, ids!(room_toolbar.toolbar_settings_button)).clicked(&actions_generated_within_this_room_screen) {
+            self.handle_room_action_bar_action(cx, RoomActionBarAction::TogglePane(RoomPaneKind::RoomInfo));
+        }
+        if self.view.button(cx, ids!(room_toolbar.toolbar_search_button)).clicked(&actions_generated_within_this_room_screen) {
+            enqueue_popup_notification(
+                crate::i18n::tr("Message search is coming soon.", "聊天记录搜索功能即将上线。"),
+                PopupKind::Info,
+                Some(3.0),
+            );
+        }
+        if self.view.button(cx, ids!(room_toolbar.toolbar_notifications_button)).clicked(&actions_generated_within_this_room_screen) {
+            enqueue_popup_notification(
+                crate::i18n::tr("Notification preferences can be adjusted in Room Info or Settings.", "可在房间信息或应用设置中调整通知开关。"),
+                PopupKind::Info,
+                Some(3.0),
+            );
+        }
+
         actions_generated_within_this_room_screen.retain(|action| {
             if self.handle_link_clicked(cx, action, &user_profile_sliding_pane, &loading_pane, &portal_list) {
                 return false;
@@ -4932,6 +5133,9 @@ impl RoomScreen {
 
         self.room_name_id = Some(room_name_id.clone());
         self.timeline_kind = Some(timeline_kind.clone());
+        self.view.label(cx, ids!(room_toolbar.toolbar_room_name)).set_text(cx, &room_name_id.display());
+        let is_desktop = crate::home::home_screen::effective_is_desktop(cx);
+        self.view.view(cx, ids!(room_toolbar)).set_visible(cx, is_desktop);
         self.not_joined = get_room_membership(cx, room_name_id.room_id())
             .filter(|membership| membership.state != RoomState::Joined);
         self.view.room_action_bar(cx, ids!(room_actions)).set_room_id(cx, Some(room_name_id.room_id().clone()));

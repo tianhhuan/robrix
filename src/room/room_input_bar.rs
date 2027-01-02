@@ -28,7 +28,7 @@ use matrix_sdk::room::reply::{EnforceThread, Reply};
 use ruma::events::room::message::AddMentions;
 use matrix_sdk_ui::timeline::{EmbeddedEvent, EventTimelineItem, TimelineEventItemId};
 use ruma::{events::room::message::ReplyWithinThread, OwnedEventId, OwnedRoomId, OwnedTransactionId, TransactionId, UserId};
-use crate::{block_user_modal::{BlockUserModalAction, BlockUserRequest}, home::{editing_pane::{EditingPaneRef, EditingPaneState, EditingPaneWidgetExt, EditingPaneWidgetRefExt}, location_preview::{LocationPreviewWidgetExt, LocationPreviewWidgetRefExt}, room_screen::{MessageAction, display_name_or_user_id, populate_preview_of_timeline_item}, rooms_list::RoomsListRef, tombstone_footer::{SuccessorRoomDetails, TombstoneFooterWidgetExt}, upload_progress::{UploadProgressViewWidgetRefExt, UploadState}}, location::init_location_subscriber, moderation::MemberModeration, moderation_modal::{ModerationModalAction, ModerationRequest}, notifications::RejectedEdit, profile::user_profile::{ShowUserProfileAction, UserProfile, UserProfileAndRoomId}, room::{BasicRoomDetails, attachment_buttons::{AttachmentButtonsRef, AttachmentButtonsWidgetExt}}, settings::{app_preferences::{AppPreferencesAction, AppPreferencesGlobal}, media_preview_config::RoomMediaRules}, shared::{avatar::{AvatarState, AvatarWidgetRefExt}, file_upload_modal::{AttachmentUpload, FileUploadAttemptId, PendingUpload, handle_picked_file, handle_picker_launch_errors}, html_or_plaintext::HtmlOrPlaintextWidgetRefExt, mentionable_text_input::{MentionableTextInputRef, MentionableTextInputWidgetExt, MentionableTextInputWidgetRefExt, MentionableTextInputState}, popup_list::{PopupKind, enqueue_popup_notification}, room_input_popup_menu::RoomInputPopupMenuAction, slash_commands::{SlashCommandAction, SlashCommandOutcome}, styles::{apply_positive_button_style, apply_primary_button_style}, username_label::UsernameLabelWidgetRefExt}, sliding_sync::{MatrixRequest, MessageToSend, TimelineKind, UserPowerLevels, submit_async_request}, utils};
+use crate::{block_user_modal::{BlockUserModalAction, BlockUserRequest}, home::{editing_pane::{EditingPaneRef, EditingPaneState, EditingPaneWidgetExt, EditingPaneWidgetRefExt}, location_preview::{LocationPreviewWidgetExt, LocationPreviewWidgetRefExt}, room_screen::{MessageAction, display_name_or_user_id, populate_preview_of_timeline_item}, rooms_list::RoomsListRef, tombstone_footer::{SuccessorRoomDetails, TombstoneFooterWidgetExt}, upload_progress::{UploadProgressViewWidgetRefExt, UploadState}}, location::init_location_subscriber, moderation::MemberModeration, moderation_modal::{ModerationModalAction, ModerationRequest}, notifications::RejectedEdit, profile::user_profile::{ShowUserProfileAction, UserProfile, UserProfileAndRoomId}, room::{BasicRoomDetails, attachment_buttons::{AttachmentButtonsRef, AttachmentButtonsWidgetExt}}, settings::{app_preferences::{AppPreferencesAction, AppPreferencesGlobal}, media_preview_config::RoomMediaRules}, shared::{avatar::{AvatarState, AvatarWidgetRefExt}, file_upload_modal::{AttachmentUpload, FileUploadAttemptId, PendingUpload, handle_picked_file, handle_picker_launch_errors}, html_or_plaintext::HtmlOrPlaintextWidgetRefExt, mentionable_text_input::{MentionableTextInputRef, MentionableTextInputWidgetExt, MentionableTextInputWidgetRefExt, MentionableTextInputState}, popup_list::{PopupKind, enqueue_popup_notification}, room_input_popup_menu::RoomInputPopupMenuAction, slash_commands::{SlashCommandAction, SlashCommandOutcome}, styles::apply_primary_button_style, username_label::UsernameLabelWidgetRefExt}, sliding_sync::{MatrixRequest, MessageToSend, TimelineKind, UserPowerLevels, submit_async_request}, utils};
 use crate::i18n::tr;
 use crate::room::{membership::RoomMembership, room_membership_footer::RoomMembershipFooterWidgetExt};
 use crate::room::reply_preview::CollapsiblePreviewWidgetRefExt;
@@ -39,27 +39,24 @@ script_mod! {
 
 
     mod.widgets.RoomInputBar = set_type_default() do #(RoomInputBar::register_widget(vm)) {
-        ..mod.widgets.RoundedView
+        ..mod.widgets.RoundedShadowView
 
         width: Fill,
         height: Fit{max: FitBound.Rel{base: Base.Full, factor: 0.75}}
         flow: Down,
         new_batch: true
 
-        // These margins are a hack to make the borders of the RoomInputBar
-        // line up with the boundaries of its parent widgets.
-        // This only works if the border_color is the same as its parents,
-        // which is currently `COLOR_SECONDARY`.
-        margin: Inset{left: -4, right: -4, bottom: -4 }
+        // Independent floating rounded multi-line input card with subtle elevation.
+        margin: Inset{left: 16, right: 16, top: 6, bottom: 14}
         show_bg: true,
         draw_bg +: {
-            color: (COLOR_PRIMARY)
-            border_radius: 5.0
-            border_color: (COLOR_SECONDARY)
-            border_size: 2.0
-            // shadow_color: #0006
-            // shadow_radius: 0.0
-            // shadow_offset: vec2(0.0,0.0)
+            color: (COLOR_INPUT_CARD_BG)
+            border_radius: 12.0
+            border_color: (COLOR_INPUT_CARD_BORDER)
+            border_size: 1.0
+            shadow_color: (COLOR_INPUT_CARD_SHADOW)
+            shadow_radius: 10.0
+            shadow_offset: vec2(0.0, 2.0)
         }
 
         // Everything above the message input, which always leaves room for one line of it.
@@ -136,51 +133,81 @@ script_mod! {
             height: Fit{max: FitBound.Rel{base: Base.Unused, factor: 1.0}}
             flow: Overlay,
 
-            // Below that, display a view that holds the message input bar and send button.
+            // Two-tier floating card layout:
+            // Top: borderless multi-line text input area.
+            // Bottom: left linear attachment/tool icons, right prominent circular primary send button.
             input_bar := View {
                 width: Fill,
                 height: Fit
-                flow: Right
-                // Bottom-align everything to ensure that buttons always stick to the bottom
-                // even when the mentionable_text_input box is very tall.
-                align: Align{y: 1.0},
-                padding: 6,
-
-                attachment_buttons := AttachmentButtons {
-                    margin: Inset { top: 4, left: 4, right: 4, bottom: 5}
-                }
-
-                // A checkbox that enables TSP signing for the outgoing message.
-                // If TSP is not enabled, this will be an empty invisible view.
-                tsp_sign_checkbox := TspSignAnycastCheckbox {
-                    margin: Inset{bottom: 9, left: 6, right: 0}
-                }
+                flow: Down
+                padding: Inset{top: 8, bottom: 8, left: 12, right: 10}
+                spacing: 6
 
                 mentionable_text_input := MentionableTextInput {
                     width: Fill,
-                    margin: Inset {
-                        top: 3, // add some space between the top border of the text input and the top border of the room input bar
-                        bottom: 5.75, // to line up the middle of the text input with the middle of the buttons
-                        left: 3, right: 3 // to give a bit of breathing room between the text input and the buttons on the sides
-                    },
+                    margin: Inset{top: 0, bottom: 0, left: 0, right: 0},
 
                     speech_text_input +: {
+                        text_padding: Inset{top: 4, bottom: 4, left: 4, right: 8}
                         text_input +: {
                             empty_text: #(tr("Message (in Markdown)…", "输入消息（支持 Markdown）…"))
                             keep_focus_on_submit: true
+                            draw_bg +: {
+                                color: (COLOR_TRANSPARENT)
+                                color_hover: (COLOR_TRANSPARENT)
+                                color_focus: (COLOR_TRANSPARENT)
+                                border_size: 0.0
+                                border_color: (COLOR_TRANSPARENT)
+                                border_color_hover: (COLOR_TRANSPARENT)
+                                border_color_focus: (COLOR_TRANSPARENT)
+                            }
                         }
                     }
                 }
 
-                send_message_button := RobrixPositiveIconButton {
-                    // Disabled by default; enabled when text is inputted
-                    enabled: false,
-                    hide_keyboard_on_tap: false
-                    padding: 8
-                    margin: Inset { top: 4, left: 4, right: 4, bottom: 5}
-                    spacing: 0,
-                    draw_icon +: { svg: (ICON_SEND) }
-                    icon_walk: Walk{width: 23, height: 23},
+                // Bottom toolbar row inside the floating input card.
+                input_toolbar := View {
+                    width: Fill,
+                    height: Fit,
+                    flow: Right,
+                    align: Align{y: 0.5}
+                    spacing: 4
+
+                    attachment_buttons := AttachmentButtons {
+                        margin: 0
+                    }
+
+                    // A checkbox that enables TSP signing for the outgoing message.
+                    // If TSP is not enabled, this will be an empty invisible view.
+                    tsp_sign_checkbox := TspSignAnycastCheckbox {
+                        margin: Inset{left: 4, right: 0}
+                    }
+
+                    // Push the send button to the bottom-right corner.
+                    View { width: Fill, height: 1 }
+
+                    send_message_button := RobrixIconButton {
+                        // Disabled by default; enabled when text is inputted
+                        enabled: false,
+                        width: 34, height: 34
+                        hide_keyboard_on_tap: false
+                        padding: 0
+                        margin: 0
+                        spacing: 0
+                        align: Align{x: 0.5, y: 0.5}
+                        draw_bg +: {
+                            border_radius: 17.0
+                            border_size: 0.0
+                            color: (COLOR_BG_DISABLED)
+                            color_hover: (COLOR_ACTIVE_PRIMARY_HOVER)
+                            color_down: (COLOR_ACTIVE_PRIMARY_DOWN)
+                        }
+                        draw_icon +: {
+                            svg: (ICON_SEND)
+                            color: (COLOR_FG_DISABLED)
+                        }
+                        icon_walk: Walk{width: 17, height: 17},
+                    }
                 }
             }
 
@@ -1047,17 +1074,11 @@ impl RoomInputBar {
                 draw_icon.color: mod.widgets.COLOR_FG_DISABLED,
                 draw_bg.color: mod.widgets.COLOR_BG_DISABLED,
             });
-        } else if self.is_encrypted {
+        } else {
             script_apply_eval!(cx, send_message_button, {
                 enabled: true,
                 draw_icon.color: mod.widgets.COLOR_TEXT_ON_ACCENT,
                 draw_bg.color: mod.widgets.COLOR_ACTIVE_PRIMARY,
-            });
-        } else {
-            script_apply_eval!(cx, send_message_button, {
-                enabled: true,
-                draw_icon.color: mod.widgets.COLOR_FG_ACCEPT_GREEN,
-                draw_bg.color: mod.widgets.COLOR_BG_ACCEPT_GREEN,
             });
         }
     }
@@ -1066,16 +1087,13 @@ impl RoomInputBar {
     fn update_encryption_state(&mut self, cx: &mut Cx, is_encrypted: bool) {
         self.is_encrypted = is_encrypted;
 
-        // The send button is a blue "primary" button with a closed-lock badge when encrypted,
-        // and a "positive" green with an opened-lock badge when not encrypted.
         let mut send_message_button = self.view.button(cx, ids!(send_message_button));
+        apply_primary_button_style(cx, &mut send_message_button);
         if is_encrypted {
-            apply_primary_button_style(cx, &mut send_message_button);
             script_apply_eval!(cx, send_message_button, {
                 draw_icon.svg: mod.widgets.ICON_SEND_ENCRYPTED,
             });
         } else {
-            apply_positive_button_style(cx, &mut send_message_button);
             script_apply_eval!(cx, send_message_button, {
                 draw_icon.svg: mod.widgets.ICON_SEND_UNENCRYPTED,
             });

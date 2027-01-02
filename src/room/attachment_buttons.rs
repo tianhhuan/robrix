@@ -7,7 +7,6 @@
 
 use makepad_widgets::{animator::Ease, text_input::TextInputAction, *};
 use crate::shared::{
-    emoji_picker_popup::get_emoji_picker_popup,
     room_input_popup_menu::RoomInputPopupMenuAction,
     speech_text_input::SpeechTextInputRef,
 };
@@ -23,18 +22,19 @@ script_mod! {
     use mod.widgets.*
 
     mod.widgets.AttachmentButton = RobrixIconButton {
-        width: 39, height: 39
+        width: 32, height: 32
         margin: 0
-        padding: 9
+        padding: 7
         spacing: 0,
-        icon_walk: Walk{width: 21, height: 21}
+        icon_walk: Walk{width: 17, height: 17}
         draw_icon +: {
-            color: (COLOR_INPUT_BAR_ADD_BUTTON_ICON)
+            color: (COLOR_TOOLBAR_ICON)
         },
         draw_bg +: {
-            color: (COLOR_BG_PREVIEW)
-            color_hover: (COLOR_INPUT_BAR_ADD_BUTTON_BG_HOVER)
-            color_down: (COLOR_INPUT_BAR_ADD_BUTTON_BG_DOWN)
+            border_radius: 8.0
+            color: (COLOR_TRANSPARENT)
+            color_hover: (COLOR_ROOM_ACTION_BUTTON_BG_HOVER)
+            color_down: (COLOR_ROOM_ACTION_BUTTON_BG_DOWN)
         }
     }
 
@@ -220,14 +220,10 @@ impl AttachmentButtons {
         action
     }
 
-    /// Expands the buttons if the message input is empty, nobody's writing in it, and there's room; or collapses them.
+    /// Expands the buttons when the bottom toolbar has enough room, or collapses them on ultra-narrow views.
     fn update_for_input(&mut self, cx: &mut Cx, should_animate: bool) {
-        // Our popup menu and the emoji picker take the input's focus while the user is still writing.
         let is_expanded = !self.is_popup_menu_open
-            && !cx.has_key_focus_from_user(self.text_input.area())
-            && !get_emoji_picker_popup(cx).is_currently_shown()
-            && self.text_input.text().is_empty()
-            && self.does_expanded_row_fit(cx);
+            && (self.last_bar_width <= 0.0 || self.last_bar_width >= 260.0 || self.does_expanded_row_fit(cx));
         let to_fraction = if is_expanded { 1.0 } else { 0.0 };
         if self.animation.as_ref().map_or(self.expanded_fraction, |animation| animation.to_fraction) == to_fraction {
             return;

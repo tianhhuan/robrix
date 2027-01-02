@@ -171,10 +171,11 @@ script_mod! {
 
     mod.widgets.COLOR_META = #xccc
 
-    mod.widgets.COLOR_DIVIDER = #00000018
+    mod.widgets.COLOR_DIVIDER = #xE5E7EB
 
-    mod.widgets.COLOR_DIVIDER_DARK = #00000044
-    mod.widgets.COLOR_DATE_DIVIDER_TEXT = #x737373
+    mod.widgets.COLOR_DIVIDER_DARK = #xD1D5DB
+    mod.widgets.COLOR_DATE_DIVIDER_TEXT = #x6B7280
+    mod.widgets.COLOR_DATE_DIVIDER_PILL_BG = #xEEF2F6
 
     mod.widgets.COLOR_FG_ACCEPT_GREEN = #x0E6B06
     mod.widgets.COLOR_BG_ACCEPT_GREEN_SOLID = #x138808
@@ -208,11 +209,55 @@ script_mod! {
     mod.widgets.COLOR_SELECT_TEXT = #087DFC33
     // mod.widgets.COLOR_SELECT_TEXT = #4D9BFD88 // results in #A6CDFE when mixed halfway with white
 
-    mod.widgets.COLOR_PRIMARY = #ffffff
+    mod.widgets.COLOR_PRIMARY = #xFFFFFF
 
-    mod.widgets.COLOR_PRIMARY_DARKER = #fefefe
-    mod.widgets.COLOR_SECONDARY = #E3E3E3
+    mod.widgets.COLOR_PRIMARY_DARKER = #xF9FAFB
+    mod.widgets.COLOR_SECONDARY = #xF5F7FA
     mod.widgets.COLOR_SECONDARY_DARKER = #x8F8F8F
+
+    // Modern 3-tier surface hierarchy (Slack / Linear / Feishu style)
+    mod.widgets.COLOR_NAV_BAR_BG = #x1E2430
+    mod.widgets.COLOR_NAV_BAR_FG = #xFFFFFF
+    mod.widgets.COLOR_NAV_BAR_FG_MUTED = #x94A3B8
+    mod.widgets.COLOR_NAV_BAR_BG_HOVER = #xFFFFFF1A
+    mod.widgets.COLOR_NAV_BAR_BG_ACTIVE = #x2563EB
+    mod.widgets.COLOR_NAV_BAR_DIVIDER = #xFFFFFF1F
+
+    mod.widgets.COLOR_SIDEBAR_BG = #xF5F7FA
+    mod.widgets.COLOR_CHAT_CANVAS_BG = #xF9FAFB
+    mod.widgets.COLOR_BORDER_SUBTLE = #xE5E7EB
+    mod.widgets.COLOR_BORDER_STRONG = #xD1D5DB
+
+    // Message bubbles, notice cards, file cards, and secondary outlined buttons
+    mod.widgets.COLOR_MESSAGE_BUBBLE_BG = #xFFFFFF
+    mod.widgets.COLOR_MESSAGE_BUBBLE_BORDER = #xE5E7EB
+    mod.widgets.COLOR_MESSAGE_BUBBLE_SHADOW = #x0F172A0A
+    mod.widgets.COLOR_NOTICE_CARD_BG = #xFFFBEB
+    mod.widgets.COLOR_NOTICE_CARD_BORDER = #xFDE68A
+    mod.widgets.COLOR_NOTICE_CARD_TEXT = #x92400E
+    mod.widgets.COLOR_FILE_CARD_BG = #xF9FAFB
+    mod.widgets.COLOR_FILE_CARD_BORDER = #xE5E7EB
+
+    mod.widgets.COLOR_SECONDARY_BTN_BG = #xFFFFFF
+    mod.widgets.COLOR_SECONDARY_BTN_BG_HOVER = #xF3F4F6
+    mod.widgets.COLOR_SECONDARY_BTN_BG_DOWN = #xE5E7EB
+    mod.widgets.COLOR_SECONDARY_BTN_BORDER = #xD1D5DB
+    mod.widgets.COLOR_SECONDARY_BTN_FG = #x374151
+
+    mod.widgets.COLOR_TOOLBAR_BG = #xFFFFFF
+    mod.widgets.COLOR_TOOLBAR_ICON = #x6B7280
+    mod.widgets.COLOR_TOOLBAR_ICON_HOVER = #x111827
+
+    mod.widgets.COLOR_INPUT_CARD_BG = #xFFFFFF
+    mod.widgets.COLOR_INPUT_CARD_BORDER = #xE5E7EB
+    mod.widgets.COLOR_INPUT_CARD_SHADOW = #x0F172A12
+
+    // Filter pill palette (light neutral unselected, brand blue selected)
+    mod.widgets.COLOR_FILTER_PILL_BG = #xFFFFFF
+    mod.widgets.COLOR_FILTER_PILL_BG_HOVER = #xEEF2F6
+    mod.widgets.COLOR_FILTER_PILL_BG_DOWN = #xE2E8F0
+    mod.widgets.COLOR_FILTER_PILL_BORDER = #xE5E7EB
+    mod.widgets.COLOR_FILTER_PILL_TEXT = #x4B5563
 
     // Modals, menus, popups, and other surfaces that float above the panes.
     mod.widgets.COLOR_BG_FLOATING = #xFFFFFF
@@ -226,19 +271,19 @@ script_mod! {
     mod.widgets.COLOR_FLOATING_CARD_BUTTON_BG_DOWN = #xB5B5B5
 
     // What a list item, e.g., a room, message, or menu item, darkens to on hover or press.
-    mod.widgets.COLOR_LIST_ITEM_BG_HOVER = #xEFF3F8
+    mod.widgets.COLOR_LIST_ITEM_BG_HOVER = #xEAEFF5
 
-    mod.widgets.COLOR_ACTIVE_PRIMARY = #x0A7EEE
+    mod.widgets.COLOR_ACTIVE_PRIMARY = #x2563EB
 
-    mod.widgets.COLOR_ACTIVE_PRIMARY_DARKER = #x0858AD
+    mod.widgets.COLOR_ACTIVE_PRIMARY_DARKER = #x1E40AF
 
-    mod.widgets.COLOR_ACTIVE_PRIMARY_HOVER = #x0A6BC8
-    mod.widgets.COLOR_ACTIVE_PRIMARY_DOWN = #x085CAC
+    mod.widgets.COLOR_ACTIVE_PRIMARY_HOVER = #x1D4ED8
+    mod.widgets.COLOR_ACTIVE_PRIMARY_DOWN = #x1E40AF
 
     // Translucent tints of COLOR_ACTIVE_PRIMARY, so they work atop any background.
-    mod.widgets.COLOR_BG_ACCENT_TINT = #x0A7EEE21
-    mod.widgets.COLOR_BG_ACCENT_TINT_HOVER = #x0A7EEE38
-    mod.widgets.COLOR_BG_ACCENT_TINT_DOWN = #x0A7EEE4D
+    mod.widgets.COLOR_BG_ACCENT_TINT = #x2563EB1A
+    mod.widgets.COLOR_BG_ACCENT_TINT_HOVER = #x2563EB2E
+    mod.widgets.COLOR_BG_ACCENT_TINT_DOWN = #x2563EB40
 
     mod.widgets.COLOR_BG_PREVIEW = #F0F5FF
     // Looks like COLOR_BG_PREVIEW atop white, but it also darkens a hovered or highlighted message behind it.
@@ -322,17 +367,17 @@ script_mod! {
     mod.widgets.COLOR_ROOM_PREVIEW_CODE_BG = #xEDEDED
     mod.widgets.COLOR_ROOM_PREVIEW_CODE_BG_SELECTED = #x4D4D4D
 
-    mod.widgets.COLOR_ROOM_TAB_BUTTON_BG_HOVER = #x0000001F
-    mod.widgets.COLOR_ROOM_TAB_BUTTON_BG_DOWN = #x00000033
-    mod.widgets.COLOR_ROOM_TAB_BUTTON_BG_ACTIVE_HOVER = #xFFFFFF33
-    mod.widgets.COLOR_ROOM_TAB_BUTTON_BG_ACTIVE_DOWN = #xFFFFFF4D
+    mod.widgets.COLOR_ROOM_TAB_BUTTON_BG_HOVER = #x00000010
+    mod.widgets.COLOR_ROOM_TAB_BUTTON_BG_DOWN = #x0000001F
+    mod.widgets.COLOR_ROOM_TAB_BUTTON_BG_ACTIVE_HOVER = #x00000010
+    mod.widgets.COLOR_ROOM_TAB_BUTTON_BG_ACTIVE_DOWN = #x0000001F
 
-    mod.widgets.COLOR_ROOM_ACTION_BUTTON_BG_HOVER = #x00000011
-    mod.widgets.COLOR_ROOM_ACTION_BUTTON_BG_DOWN = #x00000022
-    mod.widgets.COLOR_HEADER_SHADOW = #x00000055
+    mod.widgets.COLOR_ROOM_ACTION_BUTTON_BG_HOVER = #xF3F4F6
+    mod.widgets.COLOR_ROOM_ACTION_BUTTON_BG_DOWN = #xE5E7EB
+    mod.widgets.COLOR_HEADER_SHADOW = #x00000014
 
-    mod.widgets.COLOR_PANE_DIVIDER = #x4D4D4D
-    mod.widgets.COLOR_PANE_DIVIDER_GRIP = #xE3E3E3
+    mod.widgets.COLOR_PANE_DIVIDER = #xE5E7EB
+    mod.widgets.COLOR_PANE_DIVIDER_GRIP = #xCBD5E1
 
     mod.widgets.COLOR_SPEECH_BUTTON_ICON = #x555555
     mod.widgets.COLOR_SPEECH_BUTTON_BG_HOVER = #xE0E8F0
@@ -457,15 +502,18 @@ script_mod! {
     mod.widgets.COLOR_POPUP_CLOSE_BORDER_DOWN = #x00000038
     mod.widgets.COLOR_POPUP_CLOSE_ICON = #x000000D0
 
-    mod.widgets.COLOR_DOCK_TAB_FG = #x000000
-    mod.widgets.COLOR_DOCK_TAB_BG = #xE1EEFA
-    mod.widgets.COLOR_DOCK_TAB_BG_HOVER = #xC8DDEF
-    mod.widgets.COLOR_DOCK_TAB_BG_ACTIVE_UNFOCUSED = #xB8CEF6
-    mod.widgets.COLOR_DOCK_TAB_BG_ACTIVE_UNFOCUSED_HOVER = #x9FBDEB
-    mod.widgets.COLOR_DOCK_TAB_FG_ACTIVE_UNFOCUSED = #x0B3592
-    mod.widgets.COLOR_DOCK_TAB_EDGE_ACTIVE_UNFOCUSED = #x0660FE
-    mod.widgets.COLOR_DOCK_TAB_BAR_BG = #xF4F4F4F4
-    mod.widgets.COLOR_DOCK_TAB_BAR_BG_DRAG = #x000000
+    mod.widgets.COLOR_DOCK_TAB_FG = #x6B7280
+    mod.widgets.COLOR_DOCK_TAB_BG = #x00000000
+    mod.widgets.COLOR_DOCK_TAB_BG_HOVER = #xEAEFF5
+    mod.widgets.COLOR_DOCK_TAB_BG_ACTIVE = #xFFFFFF
+    mod.widgets.COLOR_DOCK_TAB_BG_ACTIVE_HOVER = #xFFFFFF
+    mod.widgets.COLOR_DOCK_TAB_FG_ACTIVE = #x111827
+    mod.widgets.COLOR_DOCK_TAB_BG_ACTIVE_UNFOCUSED = #xF3F4F6
+    mod.widgets.COLOR_DOCK_TAB_BG_ACTIVE_UNFOCUSED_HOVER = #xE5E7EB
+    mod.widgets.COLOR_DOCK_TAB_FG_ACTIVE_UNFOCUSED = #x374151
+    mod.widgets.COLOR_DOCK_TAB_EDGE_ACTIVE_UNFOCUSED = #x2563EB
+    mod.widgets.COLOR_DOCK_TAB_BAR_BG = #xF5F7FA
+    mod.widgets.COLOR_DOCK_TAB_BAR_BG_DRAG = #x1E2430
     mod.widgets.COLOR_DOCK_DROP_PREVIEW_MIX = #xFFFFFF00
     mod.widgets.COLOR_PANE_GRAB_HANDLE_DOTS = vec4(1.0, 1.0, 1.0, 0.92)
 

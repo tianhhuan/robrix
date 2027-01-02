@@ -59,12 +59,17 @@ script_mod! {
 
     // The base style definition for icon buttons in the NavigationTabBar.
     mod.widgets.NavigationTabButton = mod.widgets.NavigationBarButton {
-        width: Fill,
-        height: (NAVIGATION_TAB_BAR_SIZE - 4),
-        padding: 5,
-        margin: 2,
+        width: 42,
+        height: 42,
+        padding: 8,
+        margin: Inset{top: 3, bottom: 3},
         align: Align{x: 0.5, y: 0.5}
         flow: Down,
+        draw_bg +: {
+            border_radius: 10.0
+            color_hover: (COLOR_NAV_BAR_BG_HOVER)
+            color_active: (COLOR_NAV_BAR_BG_ACTIVE)
+        }
     }
 
     mod.widgets.ProfileIcon = #(ProfileIcon::register_widget(vm)) {
@@ -126,7 +131,7 @@ script_mod! {
     // A nav bar button's icon. Its size is on this box rather than on the icon itself,
     // so that the mobile nav bar can shrink it into its floating pill.
     mod.widgets.NavigationTabIcon = View {
-        width: 30, height: 30
+        width: 22, height: 22
         // Like an Icon, this doesn't clip, which would cut off the icon's anti-aliased edges.
         clip_x: false, clip_y: false
         icon := Icon {
@@ -138,7 +143,7 @@ script_mod! {
                 height: Fill
             }
             draw_icon +: {
-                color: (COLOR_NAVIGATION_TAB_FG)
+                color: (COLOR_NAV_BAR_FG)
             }
         }
     }
@@ -153,8 +158,16 @@ script_mod! {
     mod.widgets.AddRoomButton = mod.widgets.NavigationTabButton {
         tooltip_text: #(tr("Add/Join Room", "添加/加入房间"))
         icon_box := mod.widgets.NavigationTabIcon {
-            width: 27, height: 27
+            width: 20, height: 20
             icon +: { draw_icon +: { svg: (ICON_ADD) } }
+        }
+    }
+
+    mod.widgets.SettingsNavButton = mod.widgets.NavigationTabButton {
+        tooltip_text: #(tr("Settings", "设置"))
+        icon_box := mod.widgets.NavigationTabIcon {
+            width: 21, height: 21
+            icon +: { draw_icon +: { svg: (ICON_SETTINGS) } }
         }
     }
 
@@ -168,7 +181,12 @@ script_mod! {
         }
     }
 
-    mod.widgets.Separator = LineH { margin: 8 }
+    mod.widgets.Separator = LineH {
+        margin: Inset{top: 8, bottom: 8, left: 10, right: 10}
+        draw_bg +: {
+            color: (COLOR_NAV_BAR_DIVIDER)
+        }
+    }
 
     mod.widgets.NavigationTabBar = #(NavigationTabBar::register_widget(vm)) {
         Desktop := RoundedView {
@@ -176,20 +194,26 @@ script_mod! {
             flow: Down,
             align: Align{x: 0.5}
             padding: Inset{
-                top: 8.,
-                bottom: (8.0 + mod.widgets.SAFE_INSET_PAD_BOTTOM),
+                top: 10.,
+                bottom: (10.0 + mod.widgets.SAFE_INSET_PAD_BOTTOM),
                 left: (mod.widgets.SAFE_INSET_PAD_LEFT),
             }
             width: (mod.widgets.NAVIGATION_TAB_BAR_SIZE + mod.widgets.SAFE_INSET_PAD_LEFT),
             height: Fill
 
             draw_bg +: {
-                color: (COLOR_SECONDARY)
-                border_radius: 4.0
+                color: (COLOR_NAV_BAR_BG)
+                border_radius: 0.0
             }
 
             CachedWidget {
-                profile_icon := mod.widgets.ProfileIcon {}
+                profile_icon := mod.widgets.ProfileIcon {
+                    draw_bg +: {
+                        border_radius: 10.0
+                        color_hover: (COLOR_NAV_BAR_BG_HOVER)
+                        color_active: (COLOR_NAV_BAR_BG_ACTIVE)
+                    }
+                }
             }
             CachedWidget {
                 home_button := mod.widgets.HomeButton {}
@@ -203,6 +227,9 @@ script_mod! {
             CachedWidget {
                 root_spaces_bar := mod.widgets.SpacesBar {}
             }
+
+            // Pinned settings button at the bottom of the dark navigation rail.
+            settings_button := mod.widgets.SettingsNavButton {}
         }
 
         Mobile := View {
@@ -471,29 +498,34 @@ impl NavigationTabBar {
         if let Some(t) = tab {
             self.selected_tab = t;
         }
-        let home    = self.view.navigation_bar_button(cx, ids!(home_button));
-        let add     = self.view.navigation_bar_button(cx, ids!(add_room_button));
-        let profile = self.view.profile_icon(cx, ids!(profile_icon));
+        let home     = self.view.navigation_bar_button(cx, ids!(home_button));
+        let add      = self.view.navigation_bar_button(cx, ids!(add_room_button));
+        let profile  = self.view.profile_icon(cx, ids!(profile_icon));
+        let settings = self.view.navigation_bar_button(cx, ids!(settings_button));
         match &self.selected_tab {
             SelectedTab::Home => {
                 home.set_selected(cx, true);
                 add.set_selected(cx, false);
                 profile.set_selected(cx, false);
+                settings.set_selected(cx, false);
             }
             SelectedTab::AddRoom => {
                 home.set_selected(cx, false);
                 add.set_selected(cx, true);
                 profile.set_selected(cx, false);
+                settings.set_selected(cx, false);
             }
             SelectedTab::Settings => {
                 home.set_selected(cx, false);
                 add.set_selected(cx, false);
-                profile.set_selected(cx, true);
+                profile.set_selected(cx, false);
+                settings.set_selected(cx, true);
             }
             SelectedTab::Space { .. } => {
                 home.set_selected(cx, false);
                 add.set_selected(cx, false);
                 profile.set_selected(cx, false);
+                settings.set_selected(cx, false);
             }
         }
     }
@@ -518,6 +550,10 @@ impl Widget for NavigationTabBar {
             else if self.view.navigation_bar_button(cx, ids!(add_room_button)).clicked(actions) {
                 self.apply_selected_tab(cx, Some(SelectedTab::AddRoom));
                 cx.action(NavigationBarAction::GoToAddRoom { search_for: None });
+            }
+            else if self.view.navigation_bar_button(cx, ids!(settings_button)).clicked(actions) {
+                self.apply_selected_tab(cx, Some(SelectedTab::Settings));
+                cx.action(NavigationBarAction::OpenSettings);
             }
             else {
                 // ProfileIcon's inner NavigationBarButton emits the click action,

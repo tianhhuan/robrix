@@ -21,24 +21,40 @@ script_mod! {
     mod.widgets.DateDivider = View {
         width: Fill,
         height: Fit,
-        margin: Inset{top: 7.0, bottom: 7.0}
+        margin: Inset{top: 12.0, bottom: 10.0}
         flow: Right,
-        padding: Inset{left: 7.0, right: 7.0},
-        spacing: 0.0,
+        padding: Inset{left: 16.0, right: 16.0},
+        spacing: 10.0,
         align: Align{x: 0.5, y: 0.5}
 
-        left_line := LineH { }
-
-        date := Label {
-            padding: Inset{left: 7.0, right: 7.0}
-            draw_text +: {
-                text_style: TEXT_SUB {},
-                color: (COLOR_DATE_DIVIDER_TEXT)
-            }
-            text: "<date>"
+        left_line := LineH {
+            height: 1.0
+            draw_bg.color: (COLOR_BORDER_SUBTLE)
         }
 
-        right_line := LineH { }
+        date_pill := RoundedView {
+            width: Fit, height: Fit
+            padding: Inset{top: 3.0, bottom: 3.0, left: 10.0, right: 10.0}
+            show_bg: true
+            draw_bg +: {
+                color: (COLOR_DATE_DIVIDER_PILL_BG)
+                border_radius: 12.0
+            }
+
+            date := Label {
+                padding: 0
+                draw_text +: {
+                    text_style: TEXT_SUB { font_size: 9.0 },
+                    color: (COLOR_DATE_DIVIDER_TEXT)
+                }
+                text: "<date>"
+            }
+        }
+
+        right_line := LineH {
+            height: 1.0
+            draw_bg.color: (COLOR_BORDER_SUBTLE)
+        }
     }
 
     mod.widgets.ReadMarker = #(ReadMarker::register_widget(vm)) {
@@ -47,16 +63,19 @@ script_mod! {
         flow: Down,
 
         divider := mod.widgets.DateDivider {
-            left_line := LineH {
+            left_line +: {
                 draw_bg.color: (mod.widgets.COLOR_READ_MARKER)
             }
 
-            date := Label {
-                draw_text.color: (mod.widgets.COLOR_READ_MARKER)
-                text: #(tr("New Messages", "新消息"))
+            date_pill +: {
+                draw_bg.color: (mod.widgets.COLOR_BG_DANGER_RED)
+                date +: {
+                    draw_text.color: (mod.widgets.COLOR_READ_MARKER)
+                    text: #(tr("New Messages", "新消息"))
+                }
             }
 
-            right_line := LineH {
+            right_line +: {
                 draw_bg.color: (mod.widgets.COLOR_READ_MARKER)
             }
         }

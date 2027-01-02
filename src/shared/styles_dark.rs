@@ -30,6 +30,7 @@ script_mod! {
 
     mod.widgets.COLOR_DIVIDER_DARK = #xFFFFFF56
     mod.widgets.COLOR_DATE_DIVIDER_TEXT = #xA8A8A8
+    mod.widgets.COLOR_DATE_DIVIDER_PILL_BG = #x2A2D36
 
     mod.widgets.COLOR_FG_ACCEPT_GREEN = #x5BD06C
     mod.widgets.COLOR_BG_ACCEPT_GREEN_SOLID = #x138808
@@ -58,9 +59,50 @@ script_mod! {
 
     mod.widgets.COLOR_PRIMARY = #x1E1E1E
 
-    mod.widgets.COLOR_PRIMARY_DARKER = #x1D1D1D
-    mod.widgets.COLOR_SECONDARY = #x141414
+    mod.widgets.COLOR_PRIMARY_DARKER = #x181A20
+    mod.widgets.COLOR_SECONDARY = #x14161C
     mod.widgets.COLOR_SECONDARY_DARKER = #x737373
+
+    mod.widgets.COLOR_NAV_BAR_BG = #x11141B
+    mod.widgets.COLOR_NAV_BAR_FG = #xFFFFFF
+    mod.widgets.COLOR_NAV_BAR_FG_MUTED = #x94A3B8
+    mod.widgets.COLOR_NAV_BAR_BG_HOVER = #xFFFFFF1A
+    mod.widgets.COLOR_NAV_BAR_BG_ACTIVE = #x2563EB
+    mod.widgets.COLOR_NAV_BAR_DIVIDER = #xFFFFFF1F
+
+    mod.widgets.COLOR_SIDEBAR_BG = #x181B22
+    mod.widgets.COLOR_CHAT_CANVAS_BG = #x14161C
+    mod.widgets.COLOR_BORDER_SUBTLE = #x2A2F3A
+    mod.widgets.COLOR_BORDER_STRONG = #x3B4252
+
+    mod.widgets.COLOR_MESSAGE_BUBBLE_BG = #x1E222B
+    mod.widgets.COLOR_MESSAGE_BUBBLE_BORDER = #x2C3240
+    mod.widgets.COLOR_MESSAGE_BUBBLE_SHADOW = #x00000024
+    mod.widgets.COLOR_NOTICE_CARD_BG = #x332A18
+    mod.widgets.COLOR_NOTICE_CARD_BORDER = #x6B5326
+    mod.widgets.COLOR_NOTICE_CARD_TEXT = #xFDE68A
+    mod.widgets.COLOR_FILE_CARD_BG = #x1A1E26
+    mod.widgets.COLOR_FILE_CARD_BORDER = #x2C3240
+
+    mod.widgets.COLOR_SECONDARY_BTN_BG = #x252A36
+    mod.widgets.COLOR_SECONDARY_BTN_BG_HOVER = #x2F3645
+    mod.widgets.COLOR_SECONDARY_BTN_BG_DOWN = #x394152
+    mod.widgets.COLOR_SECONDARY_BTN_BORDER = #x3B4252
+    mod.widgets.COLOR_SECONDARY_BTN_FG = #xE5E7EB
+
+    mod.widgets.COLOR_TOOLBAR_BG = #x1A1D24
+    mod.widgets.COLOR_TOOLBAR_ICON = #x9CA3AF
+    mod.widgets.COLOR_TOOLBAR_ICON_HOVER = #xF3F4F6
+
+    mod.widgets.COLOR_INPUT_CARD_BG = #x1E222B
+    mod.widgets.COLOR_INPUT_CARD_BORDER = #x2E3442
+    mod.widgets.COLOR_INPUT_CARD_SHADOW = #x00000033
+
+    mod.widgets.COLOR_FILTER_PILL_BG = #x232732
+    mod.widgets.COLOR_FILTER_PILL_BG_HOVER = #x2D3342
+    mod.widgets.COLOR_FILTER_PILL_BG_DOWN = #x373E50
+    mod.widgets.COLOR_FILTER_PILL_BORDER = #x2E3442
+    mod.widgets.COLOR_FILTER_PILL_TEXT = #xCBD5E1
 
     // Modals, menus, popups, and other surfaces that float above the panes.
     mod.widgets.COLOR_BG_FLOATING = #x282828
@@ -430,6 +472,9 @@ script_mod! {
     mod.widgets.COLOR_NAVIGATION_PILL_BG = #x2C2C2C
     mod.widgets.COLOR_NAVIGATION_PILL_RING = #xFFFFFF2E
 
+    mod.widgets.COLOR_DOCK_TAB_BG_ACTIVE = #x252A36
+    mod.widgets.COLOR_DOCK_TAB_BG_ACTIVE_HOVER = #x2B3140
+    mod.widgets.COLOR_DOCK_TAB_FG_ACTIVE = #xF9FAFB
     mod.widgets.COLOR_IMAGE_VIEWER_BACKGROUND = #x121212E6
 
     mod.widgets.COLOR_IMAGE_VIEWER_META_BACKGROUND = #x1E1E1ECC

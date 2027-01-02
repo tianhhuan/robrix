@@ -529,20 +529,18 @@ impl Widget for SpacesBar {
 
             let num_invited = self.displayed_invited_spaces.len();
             let len = num_invited + self.displayed_joined_spaces.len();
-            // While filtering, the "Clear filter" button comes right after the status label.
-            let num_status_items = 1 + self.is_filtered as usize;
+            // Avoid showing verbose wrapping status text ("Found no joined spaces.") in the narrow rail
+            // unless the user is actively filtering spaces.
+            let show_status = self.is_filtered;
+            let num_status_items = if show_status { 2 } else { 0 };
             if len == 0 {
                 list.set_item_range(cx, 0, num_status_items);
                 while let Some(portal_list_index) = list.next_visible_item(cx) {
-                    let item = if portal_list_index == 0 {
+                    let item = if portal_list_index == 0 && show_status {
                         let item = list.item(cx, portal_list_index, id!(StatusLabel));
                         item.label(cx, ids!(label)).set_text(
                             cx,
-                            if self.is_filtered {
-                                "No spaces\nmatch."
-                            } else {
-                                "Found no\njoined spaces."
-                            }
+                            if i18n::is_zh() { "无匹配\n空间" } else { "No match" }
                         );
                         item
                     } else if self.is_filtered && portal_list_index == 1 {

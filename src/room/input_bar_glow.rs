@@ -17,7 +17,7 @@ script_mod! {
         show_bg: true
         draw_bg +: {
             color: instance((COLOR_TRANSPARENT))
-            glow_color: instance((COLOR_SECONDARY))
+            glow_color: instance((COLOR_CHAT_CANVAS_BG))
             opacity: instance(1.0)
             // How much of the glow has slid down beneath the input bar, from 0.0 to 1.0.
             offset: instance(0.0)
@@ -37,8 +37,8 @@ script_mod! {
         height: Fill
         show_bg: true
         draw_bg +: {
-            color: instance((COLOR_PRIMARY_DARKER))
-            glow_color: instance((COLOR_SECONDARY))
+            color: instance((COLOR_CHAT_CANVAS_BG))
+            glow_color: instance((COLOR_CHAT_CANVAS_BG))
             glow_opacity: instance(0.0)
             // Where the glow ends and goes on behind the input bar. There might be panes beside it.
             glow_left: instance(0.0)

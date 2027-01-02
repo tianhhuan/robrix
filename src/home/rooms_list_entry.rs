@@ -74,10 +74,11 @@ script_mod! {
             color_hover: instance(COLOR_LIST_ITEM_BG_HOVER)
             color_selected: instance(COLOR_ACTIVE_PRIMARY)
             color_selected_hover: instance(COLOR_ACTIVE_PRIMARY_HOVER)
+            shadow_color: uniform(#x2563EB2E)
             border_color: instance(COLOR_TRANSPARENT)
             border_size: uniform(0.0)
-            border_radius: uniform(4.0)
-            border_inset: uniform(vec4(0.0))
+            border_radius: uniform(10.0)
+            border_inset: uniform(vec4(2.0, 2.0, 2.0, 3.0))
 
             get_color: fn() -> vec4 {
                 return mix(
@@ -89,13 +90,18 @@ script_mod! {
 
             pixel: fn() {
                 let sdf = Sdf2d.viewport(self.pos * self.rect_size)
-                sdf.box(
-                    self.border_inset.x + self.border_size,
-                    self.border_inset.y + self.border_size,
-                    self.rect_size.x - (self.border_inset.x + self.border_inset.z + self.border_size * 2.0),
-                    self.rect_size.y - (self.border_inset.y + self.border_inset.w + self.border_size * 2.0),
-                    max(1.0, self.border_radius)
-                )
+                let bx = self.border_inset.x + self.border_size
+                let by = self.border_inset.y + self.border_size
+                let bw = self.rect_size.x - (self.border_inset.x + self.border_inset.z + self.border_size * 2.0)
+                let bh = self.rect_size.y - (self.border_inset.y + self.border_inset.w + self.border_size * 2.0)
+                // Soft elevation shadow beneath selected room card
+                if self.active > 0.5 {
+                    sdf.box(bx, by + 1.5, bw, bh, max(1.0, self.border_radius))
+                    sdf.blur = 4.0
+                    sdf.fill(self.shadow_color)
+                    sdf.blur = 0.0
+                }
+                sdf.box(bx, by, bw, bh, max(1.0, self.border_radius))
                 sdf.fill_keep(self.get_color())
                 if self.border_size > 0.0 {
                     sdf.stroke(self.border_color, self.border_size)
@@ -211,16 +217,18 @@ script_mod! {
 
                     bottom := View {
                         width: Fill, height: Fill,
-                        spacing: 2,
+                        spacing: 6,
                         flow: Right,
+                        align: Align{ y: 0.5 }
                         // Don't clip (cut-off) the unread badge's glow
                         clip_x: false, clip_y: false
                         preview := mod.widgets.MessagePreview {
-                            margin: Inset{ top: 2.5 }
+                            margin: Inset{ top: 1.0 }
                         }
                         View {
                             width: Fit, height: Fit
-                            align: Align{ x: 1.0 }
+                            align: Align{ x: 1.0, y: 0.5 }
+                            margin: Inset{ left: 2 }
                             // Don't clip the unread badge's glow off the top/bottom.
                             clip_x: false, clip_y: false
                             unread_badge := UnreadBadge {}

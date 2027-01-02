@@ -295,7 +295,7 @@ impl RoomTabs {
                 for mut button in [controls.expand_button.clone(), controls.collapse_button.clone()] {
                     if is_focused {
                         script_apply_eval!(cx, button, {
-                            draw_icon +: {color: mod.widgets.COLOR_TEXT_ON_ACCENT}
+                            draw_icon +: {color: mod.widgets.COLOR_DOCK_TAB_FG_ACTIVE}
                             draw_bg +: {color_hover: mod.widgets.COLOR_ROOM_TAB_BUTTON_BG_ACTIVE_HOVER, color_down: mod.widgets.COLOR_ROOM_TAB_BUTTON_BG_ACTIVE_DOWN}
                         });
                     } else if is_active {
@@ -305,19 +305,14 @@ impl RoomTabs {
                         });
                     } else {
                         script_apply_eval!(cx, button, {
-                            draw_icon +: {color: mod.widgets.ROOM_NAME_TEXT_COLOR}
+                            draw_icon +: {color: mod.widgets.COLOR_DOCK_TAB_FG}
                             draw_bg +: {color_hover: mod.widgets.COLOR_ROOM_TAB_BUTTON_BG_HOVER, color_down: mod.widgets.COLOR_ROOM_TAB_BUTTON_BG_DOWN}
                         });
                     }
                 }
-                // Red doesn't stand out against the focused tab's blue, so there it takes the tab's text color instead.
                 let mut tombstone_icon = controls.tombstone_icon.widget(cx, ids!(icon));
-                if is_focused {
-                    script_apply_eval!(cx, tombstone_icon, { draw_icon +: {color: mod.widgets.COLOR_TEXT_ON_ACCENT} });
-                } else {
-                    script_apply_eval!(cx, tombstone_icon, { draw_icon +: {color: mod.widgets.COLOR_FG_DANGER_RED} });
-                }
-                controls.dm_verification_badge.as_user_verification_badge().set_on_accent(cx, is_focused);
+                script_apply_eval!(cx, tombstone_icon, { draw_icon +: {color: mod.widgets.COLOR_FG_DANGER_RED} });
+                controls.dm_verification_badge.as_user_verification_badge().set_on_accent(cx, false);
             }
             let controls_rect = Rect {
                 pos: dvec2(rect.pos.x + rect.size.x - 33.0, rect.pos.y),

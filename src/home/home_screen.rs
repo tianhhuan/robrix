@@ -223,28 +223,8 @@ script_mod! {
                         width: Fill, height: Fill
                         flow: Down
 
-                        View {
-                            width: Fill,
-                            height: 39,
-                            flow: Right
-                            padding: Inset{top: 2, bottom: 2}
-                            spacing: 2
-                            align: Align{y: 0.5}
-
-                            // These are only shown if there's no window caption bar to show them, like on Android.
-                            title_bar_buttons := LargeTitleBarButtons { visible: false, margin: Inset{left: -0.3} }
-
-                            CachedWidget {
-                                room_filter_input_bar := RoomFilterInputBar { is_main_filter: true }
-                            }
-
-                            // Hide this until it's implemented.
-                            // search_messages_button := SearchMessagesButton {
-                            //     // make this button match/align with the RoomFilterInputBar
-                            //     height: 32.5,
-                            //     margin: Inset{right: 2}
-                            // }
-                        }
+                        // Only shown if there's no window caption bar (e.g. Android tablet).
+                        title_bar_buttons := LargeTitleBarButtons { visible: false, margin: Inset{left: -0.3} }
 
                         mod.widgets.MainDesktopUI {}
                     }
